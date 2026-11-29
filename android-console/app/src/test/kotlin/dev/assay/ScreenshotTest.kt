@@ -111,4 +111,10 @@ class ScreenshotTest {
 
     @Test
     fun findingDetailLightAndDarkAtNormalAndDoubleFontSize() = captureStates("finding_detail", TestFixtures.findingDetailState)
+
+    @Test
+    fun firstRunFreshLightAndDarkAtNormalAndDoubleFontSize() = captureStates("first_run_fresh", TestFixtures.firstRunFresh)
+
+    @Test
+    fun firstRunAfterConnectingLightAndDarkAtNormalAndDoubleFontSize() = captureStates("first_run_connected", TestFixtures.firstRunHalfway)
 }

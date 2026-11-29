@@ -53,6 +53,8 @@ data class ConsoleUiState(
     val banner: UiMessage? = null,
     val picker: PickerState? = null,
     val findingsView: FindingsView? = null,
+    /** True on a fresh install: the three-step path is shown instead of Home until finished or skipped. */
+    val firstRun: Boolean = false,
 )
 
 class ConsoleViewModel(
@@ -61,6 +63,7 @@ class ConsoleViewModel(
     private val client: GitHubClient,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val hiddenStore: HiddenStore = InMemoryHiddenStore(),
+    private val onboarding: OnboardingStore = InMemoryOnboardingStore(),
 ) : ViewModel() {
     // Every write to `ui` goes through [mutate], so the main thread and IO coroutines cannot
     // overwrite each other's read-modify-write.
@@ -69,6 +72,9 @@ class ConsoleViewModel(
     var ui by mutableStateOf(
         ConsoleUiState(
             tokenSaved = tokens.get() != null,
+            // Fresh install: nothing finished and no repository added. Sticky until the user finishes or
+            // skips, so saving a token does not make the path vanish before repositories are picked.
+            firstRun = !onboarding.isDone() && repos.list().isEmpty(),
             targets = repos.list().map { TargetState(it, hidden = hiddenStore.hidden(it.repo.slug)) },
         ),
     )
@@ -162,6 +168,12 @@ class ConsoleViewModel(
 
     private fun mutatePicker(change: (PickerState) -> PickerState) {
         mutate { state -> state.picker?.let { state.copy(picker = change(it)) } ?: state }
+    }
+
+    /** Leaves the first-run path for Home, and remembers that. */
+    fun finishFirstRun() {
+        onboarding.markDone()
+        mutate { it.copy(firstRun = false) }
     }
 
     // ---- findings screens: local state only ----
