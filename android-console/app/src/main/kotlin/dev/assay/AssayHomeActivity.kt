@@ -24,7 +24,12 @@ class AssayHomeActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val tokens = KeystoreTokenStore(applicationContext)
-                ConsoleViewModel(tokens, PreferencesRepoStore(applicationContext), GitHubClient({ tokens.get() }))
+                ConsoleViewModel(
+                    tokens,
+                    PreferencesRepoStore(applicationContext),
+                    GitHubClient({ tokens.get() }),
+                    hiddenStore = PreferencesHiddenStore(applicationContext),
+                )
             }
         }
     }
@@ -65,6 +70,20 @@ class AssayHomeActivity : ComponentActivity() {
         override fun togglePicked(slug: String) = viewModel.togglePicked(slug)
         override fun setSelfHostedPrivate(enabled: Boolean, label: String) = viewModel.setSelfHostedPrivate(enabled, label)
         override fun proposeSelected() = viewModel.proposeSelected()
+
+        override fun openFindings(key: String) = viewModel.openFindings(key)
+        override fun closeFindings() = viewModel.closeFindings()
+        override fun setFindingsScanner(scanner: String?) = viewModel.setFindingsScanner(scanner)
+        override fun setOnlyNew(enabled: Boolean) = viewModel.setOnlyNew(enabled)
+        override fun setShowHidden(enabled: Boolean) = viewModel.setShowHidden(enabled)
+        override fun openFinding(fingerprint: String?) = viewModel.openFinding(fingerprint)
+        override fun hideFinding(fingerprint: String) = viewModel.hideFinding(fingerprint)
+        override fun unhideFinding(fingerprint: String) = viewModel.unhideFinding(fingerprint)
+        override fun loadFindings(key: String) = viewModel.loadFindings(key)
+        override fun loadFleet() = viewModel.loadFleet()
+        override fun requestIssue(fingerprint: String) = viewModel.requestIssue(fingerprint)
+        override fun confirmIssue() = viewModel.confirmIssue()
+        override fun cancelIssue() = viewModel.cancelIssue()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

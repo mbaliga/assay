@@ -17,6 +17,24 @@ object TestFixtures {
         explanation = explanation, finishedAt = "2026-11-04T01:09:00Z", findingCount = findings, provingTestCount = 0,
     )
 
+    private fun snapshotOf(sarif: String, runId: String, completeness: String = "COMPLETE", explanation: String? = null, previous: String? = null): FindingsSnapshot {
+        val index = FindingsParser.parseIndex(FindingsFixtures.index(sarif, runId, completeness, explanation))
+        val findings = FindingsParser.parseFindings(sarif, index)
+        val diff = previous?.let {
+            val before = FindingsParser.parseFindings(it, FindingsParser.parseIndex(FindingsFixtures.index(it, "20261103T010000Z-bbbbbbb")))
+            FindingsComparer.compare(findings, completeness == "COMPLETE", "20261103T010000Z-bbbbbbb", before)
+        }
+        return FindingsSnapshot(index, findings, diff, if (diff == null) "No earlier complete run could be read, so \"new since last run\" is unavailable." else null)
+    }
+
+    val widgetFindings: FindingsSnapshot = snapshotOf(
+        FindingsFixtures.sample70(), "20261104T035532Z-cccbd69",
+        previous = FindingsFixtures.sarif(keep = { it >= 5 }),
+    )
+    private val gadgetFindings: FindingsSnapshot = snapshotOf(
+        FindingsFixtures.sarif(keep = { it < 67 }), "20261104T034741Z-6270718", "PARTIAL", "mobsf failed: MobSF did not become ready",
+    )
+
     val state: ConsoleUiState = ConsoleUiState(
         tokenSaved = true,
         account = "octocat",
@@ -29,6 +47,8 @@ object TestFixtures {
                 index = index("COMPLETE", null, 70),
                 display = RunDisplay.COMPLETE,
                 candidates = DemoData.snapshot(),
+                findings = FindingsLoad.Ready(widgetFindings),
+                hidden = setOf(widgetFindings.findings.last().fingerprint),
             ),
             TargetState(
                 target = RepoTarget(RepoRef("octo", "gadget"), "assay/output"),
@@ -37,6 +57,7 @@ object TestFixtures {
                 index = index("PARTIAL", "mobsf failed: MobSF did not become ready", 67),
                 display = RunDisplay.PARTIAL,
                 message = UiMessage("Audit requested. Tap Refresh to follow it.", false),
+                findings = FindingsLoad.Ready(gadgetFindings),
             ),
             TargetState(
                 target = RepoTarget(RepoRef("octo", "gizmo"), "assay/output"),
@@ -45,6 +66,15 @@ object TestFixtures {
                 display = RunDisplay.RUNNING,
                 message = UiMessage("Could not reach GitHub: timeout", true),
             ),
+        ),
+    )
+
+    val findingsListState: ConsoleUiState = state.copy(findingsView = FindingsView("octo/widget@assay/output"))
+
+    val findingDetailState: ConsoleUiState = state.copy(
+        findingsView = FindingsView(
+            "octo/widget@assay/output",
+            detail = widgetFindings.findings.first { it.scanner == "Semgrep" }.fingerprint,
         ),
     )
 
@@ -99,5 +129,18 @@ object TestFixtures {
         override fun togglePicked(slug: String) = Unit
         override fun setSelfHostedPrivate(enabled: Boolean, label: String) = Unit
         override fun proposeSelected() = Unit
+        override fun openFindings(key: String) = Unit
+        override fun closeFindings() = Unit
+        override fun setFindingsScanner(scanner: String?) = Unit
+        override fun setOnlyNew(enabled: Boolean) = Unit
+        override fun setShowHidden(enabled: Boolean) = Unit
+        override fun openFinding(fingerprint: String?) = Unit
+        override fun hideFinding(fingerprint: String) = Unit
+        override fun unhideFinding(fingerprint: String) = Unit
+        override fun loadFindings(key: String) = Unit
+        override fun loadFleet() = Unit
+        override fun requestIssue(fingerprint: String) = Unit
+        override fun confirmIssue() = Unit
+        override fun cancelIssue() = Unit
     }
 }

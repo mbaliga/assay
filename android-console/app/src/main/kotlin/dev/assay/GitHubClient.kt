@@ -62,6 +62,23 @@ sealed interface FleetOutcome {
 data class FleetRequest(val repo: RepoRef, val workflowText: String)
 data class FleetResult(val repo: RepoRef, val outcome: FleetOutcome)
 
+/** Result of reading a repository's published findings. */
+sealed interface FindingsLoad {
+    data class Ready(val snapshot: FindingsSnapshot) : FindingsLoad
+
+    /** Nothing is published yet (no branch, no index). Not an error and not an empty list. */
+    data class NoOutput(val reason: String) : FindingsLoad
+
+    /** The engine itself reported the run FAILED; its own explanation is shown instead of a list. */
+    data class EngineFailed(val index: FindingsIndex) : FindingsLoad
+
+    /** Integrity or schema validation failed, so nothing is shown. */
+    data class Rejected(val reason: String) : FindingsLoad
+}
+
+data class CommitRef(val sha: String, val subject: String)
+data class RepoInfo(val isPrivate: Boolean, val defaultBranch: String)
+
 data class WorkflowRun(
     val id: Long,
     val status: String,
@@ -182,6 +199,103 @@ class GitHubClient(
         return results
     }
 
+    /** Newest-first commits of [branch]. A missing branch is a [GitHubException.NotFound]. */
+    fun listCommits(repo: RepoRef, branch: String, perPage: Int = 30): List<CommitRef> = parsing("commits") {
+        require(perPage in 1..100) { "Invalid page size" }
+        val array = JSONArray(
+            request(
+                "GET",
+                "/repos/${repo.slug}/commits?sha=${URLEncoder.encode(branch, "UTF-8")}&per_page=$perPage",
+                what = "Branch $branch of ${repo.slug}",
+            ).body,
+        )
+        List(array.length()) { index ->
+            val item = array.getJSONObject(index)
+            CommitRef(item.getString("sha"), item.getJSONObject("commit").getString("message").lineSequence().first())
+        }
+    }
+
+    /**
+     * Reads the findings the engine published to [branch]. Every read is pinned to the head commit's
+     * SHA, so a publication landing mid-read cannot mix two runs. The previous COMPLETE run is found
+     * by walking the branch's corrected commits (each run is published as a provisional commit then a
+     * corrected one); an earlier run that fails its own integrity check is skipped, never trusted.
+     */
+    fun loadFindings(repo: RepoRef, branch: String): FindingsLoad {
+        val commits = try {
+            listCommits(repo, branch)
+        } catch (e: GitHubException.NotFound) {
+            return FindingsLoad.NoOutput("The branch $branch does not exist yet. Run an audit first.")
+        }
+        val head = commits.firstOrNull()?.sha ?: return FindingsLoad.NoOutput("The branch $branch has no commits.")
+        val indexText = readFile(repo, FindingsParser.INDEX_PATH, head)
+            ?: return FindingsLoad.NoOutput("The branch $branch has no ${FindingsParser.INDEX_PATH}.")
+        val index = try {
+            FindingsParser.parseIndex(indexText)
+        } catch (e: FindingsFormatException) {
+            return FindingsLoad.Rejected(e.message.orEmpty())
+        }
+        if (index.completeness == "FAILED") return FindingsLoad.EngineFailed(index)
+        val findings = try {
+            readRunFindings(repo, head, index)
+        } catch (e: FindingsFormatException) {
+            return FindingsLoad.Rejected(e.message.orEmpty())
+        }
+
+        var diff: FindingsDiff? = null
+        var note: String? = null
+        var skipped = false
+        val candidates = commits.drop(1).filterNot { it.subject.contains("(provisional") }.take(MAX_PREVIOUS_CANDIDATES)
+        for (candidate in candidates) {
+            try {
+                val text = readFile(repo, FindingsParser.INDEX_PATH, candidate.sha) ?: continue
+                val earlier = FindingsParser.parseIndex(text)
+                if (earlier.runId == index.runId || earlier.completeness != "COMPLETE") continue
+                diff = FindingsComparer.compare(findings, index.completeness == "COMPLETE", earlier.runId, readRunFindings(repo, candidate.sha, earlier))
+                break
+            } catch (e: FindingsFormatException) {
+                skipped = true
+            } catch (e: GitHubException.Unauthorized) {
+                throw e
+            } catch (e: GitHubException) {
+                skipped = true
+            }
+        }
+        if (diff == null) {
+            note = "No earlier complete run could be read, so \"new since last run\" is unavailable." +
+                if (skipped) " An earlier run was skipped because it failed validation or could not be read." else ""
+        }
+        return FindingsLoad.Ready(FindingsSnapshot(index, findings, diff, note))
+    }
+
+    private fun readRunFindings(repo: RepoRef, ref: String, index: FindingsIndex): List<AuditFinding> {
+        val path = index.findingsFile ?: return emptyList<AuditFinding>().also {
+            if (index.findingsCount != 0) throw FindingsFormatException("The index counts findings but lists no findings file.")
+        }
+        val text = readFile(repo, path, ref, maxBytes = FindingsParser.MAX_BYTES)
+            ?: throw FindingsFormatException("The index lists $path but it is not on the branch.")
+        return FindingsParser.parseFindings(text, index)
+    }
+
+    fun repoInfo(repo: RepoRef): RepoInfo = parsing("repository") {
+        val json = JSONObject(request("GET", "/repos/${repo.slug}", what = repo.slug).body)
+        RepoInfo(isPrivate = json.getBoolean("private"), defaultBranch = json.getString("default_branch"))
+    }
+
+    /** Opens an issue and returns its URL. The caller decides whether that is appropriate. */
+    fun createIssue(repo: RepoRef, title: String, body: String): String = parsing("issue") {
+        require(title.isNotBlank() && title.length <= 256) { "Invalid issue title" }
+        JSONObject(
+            request(
+                "POST",
+                "/repos/${repo.slug}/issues",
+                body = JSONObject().put("title", title).put("body", body.take(60_000)).toString(),
+                what = "Issues of ${repo.slug}",
+                expect = setOf(201),
+            ).body,
+        ).getString("html_url")
+    }
+
     /** Starts the caller workflow via `workflow_dispatch`. GitHub answers 204 with no body. */
     fun dispatchWorkflow(repo: RepoRef, workflowFile: String, ref: String, inputs: Map<String, String>) {
         require(workflowFile.matches(Regex("[A-Za-z0-9_.-]{1,100}\\.ya?ml"))) { "Invalid workflow file name" }
@@ -230,7 +344,7 @@ class GitHubClient(
     }
 
     /** Reads a text file at [ref], or null when it does not exist. */
-    fun readFile(repo: RepoRef, path: String, ref: String): String? {
+    fun readFile(repo: RepoRef, path: String, ref: String, maxBytes: Int = MAX_RESPONSE_BYTES): String? {
         require(!path.startsWith("/") && path.split('/').none { it == ".." }) { "Invalid path" }
         val encodedPath = path.split('/').joinToString("/") { URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
         return try {
@@ -239,6 +353,7 @@ class GitHubClient(
                 "/repos/${repo.slug}/contents/$encodedPath?ref=${URLEncoder.encode(ref, "UTF-8")}",
                 what = "$path on $ref",
                 accept = "application/vnd.github.raw+json",
+                maxBytes = maxBytes,
             ).body
         } catch (_: GitHubException.NotFound) {
             null
@@ -327,6 +442,7 @@ class GitHubClient(
         what: String,
         expect: Set<Int> = setOf(200),
         accept: String = "application/vnd.github+json",
+        maxBytes: Int = MAX_RESPONSE_BYTES,
     ): Response {
         val token = tokenProvider()?.takeIf { it.isNotBlank() } ?: throw GitHubException.NoToken()
         val url = if (pathOrUrl.startsWith("http")) pathOrUrl else base + pathOrUrl
@@ -347,7 +463,7 @@ class GitHubClient(
             }
             val code = connection.responseCode
             val stream = if (code >= 400) connection.errorStream else connection.inputStream
-            val text = stream?.use(::readBounded).orEmpty()
+            val text = stream?.use { readBounded(it, maxBytes) }.orEmpty()
             if (code in expect) {
                 return Response(code, text, nextLink(connection.getHeaderField("Link")))
             }
@@ -375,7 +491,7 @@ class GitHubClient(
         }
     }
 
-    private fun readBounded(input: java.io.InputStream): String {
+    private fun readBounded(input: java.io.InputStream, maxBytes: Int): String {
         val output = ByteArrayOutputStream()
         val buffer = ByteArray(16 * 1024)
         var total = 0
@@ -383,7 +499,7 @@ class GitHubClient(
             val read = input.read(buffer)
             if (read < 0) break
             total += read
-            if (total > MAX_RESPONSE_BYTES) throw GitHubException.Unexpected("it was larger than 2 MB")
+            if (total > maxBytes) throw GitHubException.Unexpected("it was larger than ${maxBytes / (1024 * 1024)} MB")
             output.write(buffer, 0, read)
         }
         return output.toString(Charsets.UTF_8.name())
@@ -406,5 +522,6 @@ class GitHubClient(
         private const val MAX_RESPONSE_BYTES = 2 * 1024 * 1024
         private const val PROPOSAL_BRANCH = "assay/add-audit-workflow"
         private const val MAX_BRANCH_ATTEMPTS = 5
+        private const val MAX_PREVIOUS_CANDIDATES = 6
     }
 }

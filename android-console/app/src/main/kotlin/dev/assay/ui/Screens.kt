@@ -83,6 +83,20 @@ interface ConsoleActions {
     fun togglePicked(slug: String)
     fun setSelfHostedPrivate(enabled: Boolean, label: String)
     fun proposeSelected()
+
+    fun openFindings(key: String)
+    fun closeFindings()
+    fun setFindingsScanner(scanner: String?)
+    fun setOnlyNew(enabled: Boolean)
+    fun setShowHidden(enabled: Boolean)
+    fun openFinding(fingerprint: String?)
+    fun hideFinding(fingerprint: String)
+    fun unhideFinding(fingerprint: String)
+    fun loadFindings(key: String)
+    fun loadFleet()
+    fun requestIssue(fingerprint: String)
+    fun confirmIssue()
+    fun cancelIssue()
 }
 
 @Composable
@@ -90,11 +104,15 @@ fun AssayRoot(ui: ConsoleUiState, actions: ConsoleActions, initialTab: Tab = Tab
     var tab by rememberSaveable { mutableStateOf(initialTab) }
     val overlay = ui.overlay
     val picker = ui.picker
+    val view = ui.findingsView
     BackHandler(enabled = overlay != null) { actions.closeOverlay() }
     BackHandler(enabled = overlay == null && picker != null) { actions.closePicker() }
+    BackHandler(enabled = overlay == null && picker == null && view != null) {
+        if (view?.detail != null) actions.openFinding(null) else actions.closeFindings()
+    }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = { if (overlay == null && picker == null) TabBar(tab) { tab = it } },
+        bottomBar = { if (overlay == null && picker == null && view == null) TabBar(tab) { tab = it } },
     ) { padding ->
         Column(
             Modifier
@@ -108,7 +126,9 @@ fun AssayRoot(ui: ConsoleUiState, actions: ConsoleActions, initialTab: Tab = Tab
                 is Overlay.Loading -> LoadingScreen(overlay)
                 is Overlay.LocalReport -> LocalReportScreen(overlay.report, actions)
                 is Overlay.Snapshot -> SnapshotScreen(overlay.snapshot, overlay.trust, actions)
-                null -> if (picker != null) AddFromGitHubScreen(picker, actions) else when (tab) {
+                null -> if (picker != null) AddFromGitHubScreen(picker, actions) else if (view != null) {
+                    FindingsRoute(ui, view, actions)
+                } else when (tab) {
                     Tab.HOME -> HomeScreen(ui, actions) { tab = it }
                     Tab.REPOS -> ReposScreen(ui, actions)
                     Tab.RUNS -> RunsScreen(ui, actions)
@@ -185,7 +205,9 @@ private fun HomeScreen(ui: ConsoleUiState, actions: ConsoleActions, goTo: (Tab) 
     Text("ASSAY", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
     VerticalGap(10)
     ScreenTitle("Audit your Android repos")
-    Muted("Start an audit from here, watch it, and hand the findings to Fonebrew. Findings are never browsed on this phone.")
+    Muted("Audit your repositories with GitHub Actions, then read the findings here, worst first.")
+
+    FleetSection(ui.targets, actions)
 
     SectionTitle("Start here")
     ActionRow(
@@ -456,4 +478,18 @@ private fun SettingsScreen(ui: ConsoleUiState, actions: ConsoleActions) {
     )
     SectionTitle("Privacy")
     Muted("No analytics and no background network activity. The only network calls are the ones you start.")
+}
+
+@Composable
+private fun FindingsRoute(ui: ConsoleUiState, view: dev.assay.FindingsView, actions: ConsoleActions) {
+    val state = ui.targets.firstOrNull { it.target.key == view.key }
+    if (state == null) {
+        Muted("That repository is no longer in your list.")
+        TextButton(onClick = { actions.closeFindings() }) { Text("Back") }
+        return
+    }
+    val snapshot = (state.findings as? dev.assay.FindingsLoad.Ready)?.snapshot
+    val finding = view.detail?.let { fp -> snapshot?.findings?.firstOrNull { it.fingerprint == fp } }
+    if (snapshot != null && finding != null) FindingDetailScreen(state, snapshot, finding, view, actions)
+    else FindingsListScreen(state, view, actions)
 }
