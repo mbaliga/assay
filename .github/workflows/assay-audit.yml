@@ -33,6 +33,10 @@ on:
         description: AI mode. Only "off" is implemented until WP4.
         type: string
         default: 'off'
+      runs_on:
+        description: Runner label. ubuntu-latest (GitHub-hosted) or the label of a self-hosted Linux x64 runner.
+        type: string
+        default: ubuntu-latest
       assay_ref:
         description: Ref of mbaliga/assay to build the CLI from. Pin a commit SHA in production.
         type: string
@@ -69,7 +73,7 @@ env:
 
 jobs:
   audit:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runs_on }}
     timeout-minutes: 60
     permissions:
       contents: write
@@ -79,6 +83,7 @@ jobs:
       INPUT_OUTPUT_BRANCH: ${{ inputs.output_branch }}
       INPUT_SCANNERS: ${{ inputs.scanners }}
       INPUT_AI: ${{ inputs.ai }}
+      INPUT_RUNS_ON: ${{ inputs.runs_on }}
       INPUT_SEMGREP_CONFIG: ${{ inputs.semgrep_config }}
     steps:
       - name: Validate inputs
@@ -89,6 +94,7 @@ jobs:
           [[ "$INPUT_OUTPUT_BRANCH" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$ && "$INPUT_OUTPUT_BRANCH" != *..* ]] || { echo "invalid output_branch"; exit 1; }
           [[ "$INPUT_TARGET_DIR" =~ ^[A-Za-z0-9._/-]+$ && "$INPUT_TARGET_DIR" != *..* ]] || { echo "invalid target_dir"; exit 1; }
           [[ "$INPUT_SEMGREP_CONFIG" =~ ^[A-Za-z0-9._/-]+$ && "$INPUT_SEMGREP_CONFIG" != *..* ]] || { echo "invalid semgrep_config"; exit 1; }
+          [[ "$INPUT_RUNS_ON" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ ]] || { echo "invalid runs_on"; exit 1; }
           [[ "$INPUT_AI" == "off" ]] || { echo "ai=$INPUT_AI is not available until WP4; use off"; exit 1; }
 
       # The scanned repository is untrusted. Its checkout carries no credentials.

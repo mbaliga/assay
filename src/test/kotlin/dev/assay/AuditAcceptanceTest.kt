@@ -219,6 +219,10 @@ fun main() {
         check(text.contains("assay_ref: 0123456789abcdef0123456789abcdef01234567"))
         check(text.contains("output_branch: ${'$'}{{ inputs.output_branch }}")) { "template placeholder not expanded" }
         check(!text.contains("@@") && !text.contains("§"))
+        check(text.contains("schedule:") && text.contains("workflow_dispatch:")) { "weekly schedule plus manual dispatch" }
+        check(text.contains("scanners: ${'$'}{{ inputs.scanners || 'gitleaks,semgrep,osv' }}")) { "scheduled runs need a scanners default" }
+        check(text.contains("runs_on: ${'$'}{{ inputs.runs_on || 'ubuntu-latest' }}")) { "runs_on input" }
+        check(!text.contains("mobsf,") && !text.contains("default: gitleaks,semgrep,osv,mobsf")) { "mobsf is off by default" }
         check(runCatching { InitActionsCli.write(target, "main") }.isFailure)
         InitActionsCli.write(target, "main", force = true)
         check(runCatching { InitActionsCli.write(target, "bad ref; rm -rf") }.isFailure)
