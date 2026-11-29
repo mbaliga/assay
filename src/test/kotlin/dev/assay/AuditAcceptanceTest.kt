@@ -217,7 +217,7 @@ fun main() {
         val text = Files.readString(written)
         check(text.contains("uses: mbaliga/assay/.github/workflows/assay-audit.yml@0123456789abcdef0123456789abcdef01234567"))
         check(text.contains("assay_ref: 0123456789abcdef0123456789abcdef01234567"))
-        check(text.contains("output_branch: ${'$'}{{ inputs.output_branch }}")) { "template placeholder not expanded" }
+        check(text.contains("output_branch: ${'$'}{{ inputs.output_branch || 'assay/output' }}")) { "template placeholder not expanded" }
         check(!text.contains("@@") && !text.contains("§"))
         check(text.contains("schedule:") && text.contains("workflow_dispatch:")) { "weekly schedule plus manual dispatch" }
         check(text.contains("scanners: ${'$'}{{ inputs.scanners || 'gitleaks,semgrep,osv' }}")) { "scheduled runs need a scanners default" }
