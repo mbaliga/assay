@@ -17,6 +17,7 @@ class NetworkPolicyTest {
 
     private val clientApi = listOf(
         "currentUser", "defaultBranch", "dispatchWorkflow", "listWorkflowRuns", "readFile", "proposeCallerWorkflow",
+        "listRepositories", "proposeFleet",
     )
     private val networkActions: List<String> = Regex("@NetworkAction\\s+fun\\s+(\\w+)")
         .findAll(sources.getValue("dev/assay/ConsoleViewModel.kt")).map { it.groupValues[1] }.toList()
@@ -25,7 +26,10 @@ class NetworkPolicyTest {
     fun `sources were found and the expected network actions are annotated`() {
         assertTrue(sources.size >= 10)
         assertEquals(
-            setOf("verifyToken", "checkWorkflow", "proposeWorkflow", "runAudit", "refresh", "loadCandidates"),
+            setOf(
+                "verifyToken", "checkWorkflow", "proposeWorkflow", "runAudit", "refresh", "loadCandidates",
+                "loadRepositories", "proposeSelected",
+            ),
             networkActions.toSet(),
         )
     }

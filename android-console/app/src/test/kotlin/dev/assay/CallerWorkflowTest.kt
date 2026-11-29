@@ -1,0 +1,42 @@
+package dev.assay
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CallerWorkflowTest {
+    private val sha = "0123456789abcdef0123456789abcdef01234567"
+
+    @Test
+    fun `the template is weekly and manual, pins by sha, and scans without mobsf by default`() {
+        val text = CallerWorkflow.render(sha)
+        assertTrue(text.contains("schedule:") && text.contains("workflow_dispatch:"))
+        assertTrue(text.contains("assay-audit.yml@$sha"))
+        assertTrue(text.contains("assay_ref: $sha"))
+        assertTrue(text.contains("scanners: \${{ inputs.scanners || 'gitleaks,semgrep,osv' }}"))
+        assertTrue(text.contains("build_apk: \${{ inputs.build_apk || false }}"))
+        assertFalse(text.contains("default: gitleaks,semgrep,osv,mobsf"))
+        assertFalse(text.contains("@@") || text.contains("§"))
+    }
+
+    @Test
+    fun `runs_on defaults to hosted and takes a self-hosted label`() {
+        assertTrue(CallerWorkflow.render(sha).contains("runs_on: \${{ inputs.runs_on || 'ubuntu-latest' }}"))
+        val own = CallerWorkflow.render(sha, "self-hosted")
+        assertTrue(own.contains("runs_on: \${{ inputs.runs_on || 'self-hosted' }}"))
+        assertTrue(own.contains("default: self-hosted"))
+    }
+
+    @Test
+    fun `bad refs and runner labels are rejected`() {
+        assertThrows(IllegalArgumentException::class.java) { CallerWorkflow.render("a b") }
+        assertThrows(IllegalArgumentException::class.java) { CallerWorkflow.render(sha, "x; rm -rf /") }
+        assertThrows(IllegalArgumentException::class.java) { CallerWorkflow.render(sha, "") }
+    }
+
+    @Test
+    fun `the pinned console ref is a full commit sha`() {
+        assertTrue(ConsoleViewModel.ASSAY_REF.matches(Regex("[0-9a-f]{40}")))
+    }
+}

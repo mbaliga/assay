@@ -226,6 +226,9 @@ fun main() {
         check(runCatching { InitActionsCli.write(target, "main") }.isFailure)
         InitActionsCli.write(target, "main", force = true)
         check(runCatching { InitActionsCli.write(target, "bad ref; rm -rf") }.isFailure)
+        val selfHosted = InitActionsCli.render("0123456789abcdef0123456789abcdef01234567", "self-hosted")
+        check(selfHosted.contains("runs_on: ${'$'}{{ inputs.runs_on || 'self-hosted' }}")) { "runner label default" }
+        check(runCatching { InitActionsCli.render("main", "x; rm -rf /") }.isFailure) { "runner label is validated" }
     }
 
     println("$passed audit assertions passed")

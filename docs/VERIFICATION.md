@@ -125,3 +125,5 @@ Added from `docs/EXECUTION_BRIEF.md` section 5. Each item stays NEEDS-DEVICE-VAL
 6. Run again; "new since last run" is empty.
 7. Rotate, background and return mid-run; state is still correct.
 8. Force-stop and reopen; token and repos persist.
+
+Stage 1 additions (NEEDS-DEVICE-VALIDATION): the Add-from-GitHub list scrolls and "Load more" works with more than 30 repositories; selecting a private repository with the self-hosted switch on writes that runner label into its pull request, and a public repository never does; the weekly schedule produces a run on a merged repository.

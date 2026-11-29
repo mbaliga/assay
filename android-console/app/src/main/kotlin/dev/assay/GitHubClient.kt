@@ -1,6 +1,7 @@
 package dev.assay
 
 import android.util.Base64
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -36,6 +37,31 @@ data class RepoRef(val owner: String, val repo: String) {
 
 data class GitHubUser(val login: String, val id: Long)
 
+/** A repository the signed-in user can see, as listed by `GET /user/repos`. */
+data class RepoSummary(
+    val ref: RepoRef,
+    val isPrivate: Boolean,
+    val defaultBranch: String,
+    val archived: Boolean,
+    val canPush: Boolean,
+    /** True/false when the caller workflow was looked up on the default branch; null when it could not be. */
+    val hasWorkflow: Boolean?,
+)
+
+/** One page of [RepoSummary]; [nextPage] is null on the last page. */
+data class RepoPage(val items: List<RepoSummary>, val nextPage: Int?)
+
+/** What happened to one repository in a fleet setup. */
+sealed interface FleetOutcome {
+    data class Opened(val pullRequestUrl: String) : FleetOutcome
+    data object AlreadyPresent : FleetOutcome
+    data class Failed(val message: String, val statusCode: Int?) : FleetOutcome
+    data class NotAttempted(val reason: String) : FleetOutcome
+}
+
+data class FleetRequest(val repo: RepoRef, val workflowText: String)
+data class FleetResult(val repo: RepoRef, val outcome: FleetOutcome)
+
 data class WorkflowRun(
     val id: Long,
     val status: String,
@@ -51,7 +77,8 @@ sealed class GitHubException(message: String, val statusCode: Int? = null) : IOE
     class Unauthorized : GitHubException("GitHub rejected the token (HTTP 401). Check it in Settings.", 401)
     class Forbidden(detail: String) : GitHubException("GitHub refused the request (HTTP 403): $detail", 403)
     class NotFound(what: String) : GitHubException("$what was not found (HTTP 404).", 404)
-    class Validation(detail: String) : GitHubException("GitHub rejected the request (HTTP 422): $detail", 422)
+    open class Validation(detail: String) : GitHubException("GitHub rejected the request (HTTP 422): $detail", 422)
+    class AlreadyExists(path: String, branch: String) : Validation("$path already exists on $branch")
     class Http(code: Int, detail: String) : GitHubException("GitHub returned HTTP $code: $detail", code)
     class Network(detail: String) : GitHubException("Could not reach GitHub: $detail")
     class NoToken : GitHubException("No GitHub token is saved. Add one in Settings first.")
@@ -86,6 +113,73 @@ class GitHubClient(
 
     fun defaultBranch(repo: RepoRef): String = parsing("repository") {
         JSONObject(request("GET", "/repos/${repo.slug}", what = repo.slug).body).getString("default_branch")
+    }
+
+    /**
+     * One page of the repositories the user can see, most recently updated first, each with whether
+     * the caller workflow is already on its default branch. A failed lookup for one repository leaves
+     * that repository's flag null; only a rejected token (401) stops the page.
+     */
+    fun listRepositories(page: Int = 1, perPage: Int = 30): RepoPage = parsing("repositories") {
+        require(page >= 1 && perPage in 1..100) { "Invalid page" }
+        val response = request(
+            "GET",
+            "/user/repos?per_page=$perPage&page=$page&sort=updated&affiliation=owner,collaborator,organization_member",
+            what = "Your repositories",
+        )
+        val array = JSONArray(response.body)
+        val items = mutableListOf<RepoSummary>()
+        for (index in 0 until array.length()) {
+            val item = array.getJSONObject(index)
+            val ref = runCatching { RepoRef.parse(item.getString("full_name")) }.getOrNull() ?: continue
+            val branch = item.optString("default_branch").ifBlank { "main" }
+            val present = try {
+                readFile(ref, CallerWorkflow.PATH, branch) != null
+            } catch (e: GitHubException.Unauthorized) {
+                throw e
+            } catch (e: GitHubException) {
+                null
+            }
+            items += RepoSummary(
+                ref = ref,
+                isPrivate = item.optBoolean("private", false),
+                defaultBranch = branch,
+                archived = item.optBoolean("archived", false),
+                canPush = item.optJSONObject("permissions")?.optBoolean("push", false) ?: false,
+                hasWorkflow = present,
+            )
+        }
+        RepoPage(items, if (response.nextPath != null) page + 1 else null)
+    }
+
+    /**
+     * Opens one caller-workflow pull request per request. A failure on one repository is recorded and
+     * the rest still run. The exception is a rejected token (401): every later request would fail the
+     * same way, so those are marked not attempted instead.
+     */
+    fun proposeFleet(requests: List<FleetRequest>): List<FleetResult> {
+        val results = mutableListOf<FleetResult>()
+        var tokenRejected = false
+        for (request in requests) {
+            if (tokenRejected) {
+                results += FleetResult(request.repo, FleetOutcome.NotAttempted("GitHub rejected the token on an earlier repository."))
+                continue
+            }
+            val outcome = try {
+                FleetOutcome.Opened(proposeCallerWorkflow(request.repo, CallerWorkflow.PATH, request.workflowText))
+            } catch (e: GitHubException.AlreadyExists) {
+                FleetOutcome.AlreadyPresent
+            } catch (e: GitHubException.Unauthorized) {
+                tokenRejected = true
+                FleetOutcome.Failed(e.message.orEmpty(), e.statusCode)
+            } catch (e: GitHubException) {
+                FleetOutcome.Failed(e.message.orEmpty(), e.statusCode)
+            } catch (e: IllegalArgumentException) {
+                FleetOutcome.Failed(e.message ?: "Invalid request.", null)
+            }
+            results += FleetResult(request.repo, outcome)
+        }
+        return results
     }
 
     /** Starts the caller workflow via `workflow_dispatch`. GitHub answers 204 with no body. */
@@ -159,7 +253,7 @@ class GitHubClient(
     fun proposeCallerWorkflow(repo: RepoRef, workflowPath: String, workflowText: String): String = parsing("pull request") {
         val baseBranch = defaultBranch(repo)
         if (readFile(repo, workflowPath, baseBranch) != null) {
-            throw GitHubException.Validation("$workflowPath already exists on $baseBranch")
+            throw GitHubException.AlreadyExists(workflowPath, baseBranch)
         }
         val baseSha = JSONObject(
             request("GET", "/repos/${repo.slug}/git/ref/heads/${encodeRef(baseBranch)}", what = "Branch $baseBranch").body,

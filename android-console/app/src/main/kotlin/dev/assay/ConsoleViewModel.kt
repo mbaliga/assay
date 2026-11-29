@@ -48,6 +48,7 @@ data class ConsoleUiState(
     val selectedKey: String? = null,
     val overlay: Overlay? = null,
     val banner: UiMessage? = null,
+    val picker: PickerState? = null,
 )
 
 class ConsoleViewModel(
@@ -134,6 +135,30 @@ class ConsoleViewModel(
         mutate { it.copy(selectedKey = key) }
     }
 
+    // ---- "Add from GitHub" picker: local state ----
+
+    fun openPicker() = mutate { it.copy(picker = it.picker ?: PickerState()) }
+
+    fun closePicker() = mutate { it.copy(picker = null) }
+
+    fun setPickerQuery(query: String) = mutatePicker { it.copy(query = query.take(100)) }
+
+    fun togglePicked(slug: String) = mutatePicker { picker ->
+        val item = picker.items.firstOrNull { it.ref.slug == slug }
+        when {
+            item == null || !PickerState.selectable(item) -> picker
+            slug in picker.selected -> picker.copy(selected = picker.selected - slug)
+            else -> picker.copy(selected = picker.selected + slug)
+        }
+    }
+
+    fun setSelfHostedPrivate(enabled: Boolean, label: String) =
+        mutatePicker { it.copy(selfHostedPrivate = enabled, runnerLabel = label.trim().take(64)) }
+
+    private fun mutatePicker(change: (PickerState) -> PickerState) {
+        mutate { state -> state.picker?.let { state.copy(picker = change(it)) } ?: state }
+    }
+
     fun showOverlay(overlay: Overlay?) {
         mutate { it.copy(overlay = overlay) }
     }
@@ -158,6 +183,90 @@ class ConsoleViewModel(
                 mutate { it.copy(account = null, banner = UiMessage(e.message.orEmpty(), true)) }
             } catch (e: Exception) {
                 mutate { it.copy(account = null, banner = UiMessage(unexpected(e), true)) }
+            }
+        }
+    }
+
+    /** Loads the first page, or the next one when [more]. A second tap while loading is ignored. */
+    @NetworkAction
+    fun loadRepositories(more: Boolean) {
+        val page = synchronized(lock) {
+            val picker = ui.picker ?: return
+            if (picker.loading) return
+            val next = if (more) picker.nextPage ?: return else 1
+            ui = ui.copy(picker = picker.copy(loading = true, message = null))
+            next
+        }
+        viewModelScope.launch(io) {
+            try {
+                val result = client.listRepositories(page)
+                mutatePicker { picker ->
+                    val merged = if (page == 1) result.items else picker.items + result.items.filter { new -> picker.items.none { it.ref == new.ref } }
+                    picker.copy(items = merged, nextPage = result.nextPage, loaded = true)
+                }
+            } catch (e: GitHubException) {
+                mutatePicker { it.copy(message = UiMessage(e.message.orEmpty(), true)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                mutatePicker { it.copy(message = UiMessage(unexpected(e), true)) }
+            } finally {
+                mutatePicker { it.copy(loading = false) }
+            }
+        }
+    }
+
+    /** Opens one caller-workflow pull request per selected repository and records each result. */
+    @NetworkAction
+    fun proposeSelected() {
+        val requests: List<FleetRequest> = synchronized(lock) {
+            val picker = ui.picker ?: return
+            if (picker.loading || picker.selected.isEmpty()) return
+            val chosen = picker.items.filter { it.ref.slug in picker.selected && PickerState.selectable(it) }
+            val built = try {
+                chosen.map { item ->
+                    val runsOn = if (item.isPrivate && picker.selfHostedPrivate) picker.runnerLabel else CallerWorkflow.HOSTED_RUNNER
+                    FleetRequest(item.ref, CallerWorkflow.render(ASSAY_REF, runsOn))
+                }
+            } catch (e: IllegalArgumentException) {
+                ui = ui.copy(picker = picker.copy(message = UiMessage(e.message ?: "Invalid runner label.", true)))
+                return
+            }
+            if (built.isEmpty()) return
+            ui = ui.copy(picker = picker.copy(loading = true, message = null, results = null))
+            built
+        }
+        viewModelScope.launch(io) {
+            try {
+                val results = client.proposeFleet(requests)
+                val keep = results.filter { it.outcome is FleetOutcome.Opened || it.outcome == FleetOutcome.AlreadyPresent }
+                keep.forEach { repos.add(RepoTarget(it.repo, RepoTarget.DEFAULT_BRANCH)) }
+                mutate { state ->
+                    val saved = repos.list()
+                    val targets = saved.map { s -> state.targets.firstOrNull { it.target.key == s.key } ?: TargetState(s) }
+                        .map { t ->
+                            if (results.any { it.repo == t.target.repo && it.outcome == FleetOutcome.AlreadyPresent }) t.copy(hasWorkflow = true) else t
+                        }
+                    val done = results.filter { it.outcome !is FleetOutcome.Failed && it.outcome !is FleetOutcome.NotAttempted }
+                        .map { it.repo.slug }.toSet()
+                    state.copy(
+                        targets = targets,
+                        selectedKey = state.selectedKey ?: targets.firstOrNull()?.target?.key,
+                        picker = state.picker?.copy(
+                            results = results,
+                            selected = state.picker.selected - done,
+                            items = state.picker.items.map { item ->
+                                if (results.any { it.repo == item.ref && it.outcome == FleetOutcome.AlreadyPresent }) item.copy(hasWorkflow = true) else item
+                            },
+                        ),
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                mutatePicker { it.copy(message = UiMessage(unexpected(e), true)) }
+            } finally {
+                mutatePicker { it.copy(loading = false) }
             }
         }
     }
@@ -273,10 +382,10 @@ class ConsoleViewModel(
 
         /**
          * The commit of mbaliga/assay whose reusable workflow the proposed caller runs. Pinned to
-         * a commit that passed the hosted sample end-to-end run, never a branch: the caller grants
+         * a commit that passed the hosted sample end-to-end run (8094c9b: schedule, runs_on), never a branch: the caller grants
          * that workflow a write token, so it must not change underneath a merged pull request.
          * Update it deliberately when a newer workflow is verified.
          */
-        const val ASSAY_REF = "17e51fde6c08bd5f4aac68e12403a0254abf83a7"
+        const val ASSAY_REF = "8094c9bd5403bf5c2f7c3ebab1302f44d3356889"
     }
 }

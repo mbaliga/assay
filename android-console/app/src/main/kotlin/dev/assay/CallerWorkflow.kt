@@ -9,9 +9,13 @@ object CallerWorkflow {
     const val PATH = ".github/workflows/assay.yml"
     const val FILE = "assay.yml"
 
-    fun render(assayRef: String): String {
+    const val HOSTED_RUNNER = "ubuntu-latest"
+
+    /** [runsOn] is the runner label the workflow defaults to: GitHub-hosted, or a self-hosted runner's label. */
+    fun render(assayRef: String, runsOn: String = HOSTED_RUNNER): String {
         require(assayRef.matches(Regex("[A-Za-z0-9._/-]{1,100}")) && !assayRef.contains("..")) { "Invalid ref" }
-        return TEMPLATE.replace("@@REF@@", assayRef).replace("§", "$")
+        require(runsOn.matches(Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,63}"))) { "Invalid runner label" }
+        return TEMPLATE.replace("@@REF@@", assayRef).replace("@@RUNS_ON@@", runsOn).replace("§", "$")
     }
 
     // `§` stands in for `$` so Kotlin does not treat `${{ ... }}` as a string template.
@@ -35,7 +39,7 @@ on:
         default: false
       runs_on:
         description: Runner label (ubuntu-latest, or a self-hosted Linux x64 runner for private repositories)
-        default: ubuntu-latest
+        default: @@RUNS_ON@@
 permissions:
   contents: read
 jobs:
@@ -48,6 +52,6 @@ jobs:
       output_branch: §{{ inputs.output_branch || 'assay/output' }}
       scanners: §{{ inputs.scanners || 'gitleaks,semgrep,osv' }}
       build_apk: §{{ inputs.build_apk || false }}
-      runs_on: §{{ inputs.runs_on || 'ubuntu-latest' }}
+      runs_on: §{{ inputs.runs_on || '@@RUNS_ON@@' }}
 """.trimStart()
 }
