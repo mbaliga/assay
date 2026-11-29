@@ -25,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.assay.AuditFinding
@@ -172,18 +173,14 @@ private fun ReadyList(state: TargetState, snapshot: FindingsSnapshot, view: Find
             FilterChip(selected = filter.scanner == name, onClick = { actions.setFindingsScanner(name) }, label = { Text(name) })
         }
     }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 8.dp)) {
-        Switch(checked = filter.onlyNew, onCheckedChange = { actions.setOnlyNew(it) }, enabled = snapshot.diff != null)
-        Text(
-            if (snapshot.diff != null) "Only new since the previous complete run" else "New since last run: unavailable",
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.weight(1f),
-        )
-    }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Switch(checked = filter.showHidden, onCheckedChange = { actions.setShowHidden(it) })
-        Text("Show the $hiddenCount hidden on this device", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-    }
+    LabeledSwitch(
+        checked = filter.onlyNew,
+        onCheckedChange = { actions.setOnlyNew(it) },
+        label = if (snapshot.diff != null) "Only new since the previous complete run" else "New since last run: unavailable",
+        modifier = Modifier.padding(top = 8.dp),
+        enabled = snapshot.diff != null,
+    )
+    LabeledSwitch(filter.showHidden, { actions.setShowHidden(it) }, "Show the $hiddenCount hidden on this device")
 
     SectionTitle("${visible.size} finding${if (visible.size == 1) "" else "s"}")
     if (visible.isEmpty()) {
@@ -219,7 +216,7 @@ private fun ReadyList(state: TargetState, snapshot: FindingsSnapshot, view: Find
 
 @Composable
 private fun FindingRow(finding: AuditFinding, isNew: Boolean, isHidden: Boolean, onClick: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp)) {
+    Column(Modifier.fillMaxWidth().clickable(onClickLabel = "Open finding", role = Role.Button, onClick = onClick).padding(vertical = 8.dp)) {
         Mono("${finding.file}:${finding.startLine}")
         Muted(
             buildList {

@@ -36,6 +36,8 @@ jobs:
         run: gradle -p android-console :app:lintDebug --no-daemon
       - name: Unit tests (GitHub client, run mapping, network policy, state-not-colour-only)
         run: gradle -p android-console :app:testDebugUnitTest --no-daemon
+      - name: Release build (minified and shrunk, unsigned here)
+        run: gradle -p android-console :app:assembleRelease :app:lintRelease --no-daemon
       - name: Verify screenshots (five screens, light/dark, 100% and 200% font)
         run: gradle -p android-console :app:verifyRoborazziDebug --no-daemon
       - uses: actions/upload-artifact@v4

@@ -10,16 +10,31 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "dev.assay"
+        // Owner decision D1 (2026-11-29): com.asoc.assay. The namespace and Kotlin package stay dev.assay.
+        applicationId = "com.asoc.assay"
         minSdk = 31
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.2.0-wp3"
+        versionCode = 4
+        versionName = "1.3.0"
     }
 
     buildFeatures {
         buildConfig = true
         compose = true
+    }
+
+    // Release signing comes only from the environment (CI secrets); nothing about it is committed. Without
+    // ASSAY_KEYSTORE_FILE the release build is still minified and shrunk, but left unsigned.
+    signingConfigs {
+        val keystoreFile = System.getenv("ASSAY_KEYSTORE_FILE")
+        if (!keystoreFile.isNullOrBlank()) {
+            create("release") {
+                storeFile = file(keystoreFile)
+                storePassword = System.getenv("ASSAY_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ASSAY_KEY_ALIAS")
+                keyPassword = System.getenv("ASSAY_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -31,6 +46,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfigs.findByName("release")?.let { signingConfig = it }
         }
     }
 

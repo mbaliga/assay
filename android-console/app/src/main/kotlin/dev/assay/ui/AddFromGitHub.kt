@@ -88,13 +88,11 @@ fun AddFromGitHubScreen(picker: PickerState, actions: ConsoleActions) {
 @Composable
 private fun RunnerChoice(picker: PickerState, actions: ConsoleActions) {
     Column(Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Switch(
-                checked = picker.selfHostedPrivate,
-                onCheckedChange = { actions.setSelfHostedPrivate(it, picker.runnerLabel) },
-            )
-            Text("Private repositories use a self-hosted runner", style = MaterialTheme.typography.bodyMedium)
-        }
+        LabeledSwitch(
+            checked = picker.selfHostedPrivate,
+            onCheckedChange = { actions.setSelfHostedPrivate(it, picker.runnerLabel) },
+            label = "Private repositories use a self-hosted runner",
+        )
         Muted(
             if (picker.selfHostedPrivate) "Private repositories will target the runner label below. Public repositories always use GitHub-hosted runners."
             else "Private repositories use GitHub-hosted runners, which spend your Actions minutes.",
