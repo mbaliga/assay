@@ -33,6 +33,9 @@ data class TargetState(
     val candidates: ConsoleSnapshot? = null,
     val candidatesNote: String? = null,
     val message: UiMessage? = null,
+    val findings: FindingsLoad? = null,
+    /** Fingerprints hidden on this device for this repository. */
+    val hidden: Set<String> = emptySet(),
 )
 
 sealed interface Overlay {
@@ -49,6 +52,7 @@ data class ConsoleUiState(
     val overlay: Overlay? = null,
     val banner: UiMessage? = null,
     val picker: PickerState? = null,
+    val findingsView: FindingsView? = null,
 )
 
 class ConsoleViewModel(
@@ -56,6 +60,7 @@ class ConsoleViewModel(
     private val repos: RepoStore,
     private val client: GitHubClient,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val hiddenStore: HiddenStore = InMemoryHiddenStore(),
 ) : ViewModel() {
     // Every write to `ui` goes through [mutate], so the main thread and IO coroutines cannot
     // overwrite each other's read-modify-write.
@@ -64,7 +69,7 @@ class ConsoleViewModel(
     var ui by mutableStateOf(
         ConsoleUiState(
             tokenSaved = tokens.get() != null,
-            targets = repos.list().map { TargetState(it) },
+            targets = repos.list().map { TargetState(it, hidden = hiddenStore.hidden(it.repo.slug)) },
         ),
     )
         private set
@@ -112,7 +117,7 @@ class ConsoleViewModel(
         repos.add(target)
         mutate { state ->
             state.copy(
-                targets = repos.list().map { saved -> state.targets.firstOrNull { it.target.key == saved.key } ?: TargetState(saved) },
+                targets = repos.list().map { saved -> state.targets.firstOrNull { it.target.key == saved.key } ?: TargetState(saved, hidden = hiddenStore.hidden(saved.repo.slug)) },
                 selectedKey = state.selectedKey ?: target.key,
                 banner = null,
             )
@@ -157,6 +162,41 @@ class ConsoleViewModel(
 
     private fun mutatePicker(change: (PickerState) -> PickerState) {
         mutate { state -> state.picker?.let { state.copy(picker = change(it)) } ?: state }
+    }
+
+    // ---- findings screens: local state only ----
+
+    fun openFindings(key: String) = mutate { state ->
+        if (state.targets.none { it.target.key == key }) state else state.copy(findingsView = FindingsView(key), picker = null)
+    }
+
+    fun closeFindings() = mutate { it.copy(findingsView = null) }
+
+    fun setFindingsScanner(scanner: String?) = mutateView { it.copy(filter = it.filter.copy(scanner = scanner), detail = null) }
+
+    fun setOnlyNew(enabled: Boolean) = mutateView { it.copy(filter = it.filter.copy(onlyNew = enabled), detail = null) }
+
+    fun setShowHidden(enabled: Boolean) = mutateView { it.copy(filter = it.filter.copy(showHidden = enabled)) }
+
+    fun openFinding(fingerprint: String?) = mutateView { it.copy(detail = fingerprint, issueDraft = null, message = null) }
+
+    fun hideFinding(fingerprint: String) = changeHidden(fingerprint, hide = true)
+
+    fun unhideFinding(fingerprint: String) = changeHidden(fingerprint, hide = false)
+
+    private fun changeHidden(fingerprint: String, hide: Boolean) {
+        val key = ui.findingsView?.key ?: return
+        val state = ui.targets.firstOrNull { it.target.key == key } ?: return
+        val repo = state.target.repo.slug
+        if (hide) hiddenStore.hide(repo, fingerprint) else hiddenStore.unhide(repo, fingerprint)
+        val now = hiddenStore.hidden(repo)
+        mutate { s -> s.copy(targets = s.targets.map { if (it.target.repo.slug == repo) it.copy(hidden = now) else it }) }
+    }
+
+    fun cancelIssue() = mutateView { it.copy(issueDraft = null) }
+
+    private fun mutateView(change: (FindingsView) -> FindingsView) {
+        mutate { state -> state.findingsView?.let { state.copy(findingsView = change(it)) } ?: state }
     }
 
     fun showOverlay(overlay: Overlay?) {
@@ -243,7 +283,7 @@ class ConsoleViewModel(
                 keep.forEach { repos.add(RepoTarget(it.repo, RepoTarget.DEFAULT_BRANCH)) }
                 mutate { state ->
                     val saved = repos.list()
-                    val targets = saved.map { s -> state.targets.firstOrNull { it.target.key == s.key } ?: TargetState(s) }
+                    val targets = saved.map { s -> state.targets.firstOrNull { it.target.key == s.key } ?: TargetState(s, hidden = hiddenStore.hidden(s.repo.slug)) }
                         .map { t ->
                             if (results.any { it.repo == t.target.repo && it.outcome == FleetOutcome.AlreadyPresent }) t.copy(hasWorkflow = true) else t
                         }
@@ -267,6 +307,105 @@ class ConsoleViewModel(
                 mutatePicker { it.copy(message = UiMessage(unexpected(e), true)) }
             } finally {
                 mutatePicker { it.copy(loading = false) }
+            }
+        }
+    }
+
+    /** Reads the published findings for one repository. */
+    @NetworkAction
+    fun loadFindings(key: String) = withTarget(key) { target ->
+        val result = client.loadFindings(target.repo, target.outputBranch)
+        // The latest Actions run feeds the status chip. A repository without the workflow has no runs to show.
+        val run = try {
+            client.listWorkflowRuns(target.repo, CallerWorkflow.FILE, limit = 1, perPage = 1).firstOrNull()
+        } catch (e: GitHubException.NotFound) {
+            null
+        }
+        val summary = (result as? FindingsLoad.Ready)?.snapshot?.let { snap ->
+            IndexSummary(
+                runId = snap.index.runId, sourceCommit = snap.index.sourceCommit, completeness = snap.index.completeness,
+                explanation = snap.index.explanation, finishedAt = snap.index.finishedAt,
+                findingCount = snap.findings.size, provingTestCount = 0,
+            )
+        } ?: (result as? FindingsLoad.EngineFailed)?.index?.let { idx ->
+            IndexSummary(idx.runId, idx.sourceCommit, idx.completeness, idx.explanation, idx.finishedAt, 0, 0)
+        }
+        update(key) {
+            it.copy(
+                findings = result,
+                latestRun = run ?: it.latestRun,
+                index = summary ?: it.index,
+                display = if (run != null) RunDisplayMapper.map(run, summary) else it.display,
+            )
+        }
+    }
+
+    /** Reads the findings of every added repository (one tap on Home). */
+    @NetworkAction
+    fun loadFleet() {
+        ui.targets.forEach { loadFindings(it.target.key) }
+    }
+
+    /**
+     * Prepares an issue for a non-secret finding and finds out whether the repository is public, so the
+     * confirmation can say so. Nothing is posted until [confirmIssue].
+     */
+    @NetworkAction
+    fun requestIssue(fingerprint: String) {
+        val view = ui.findingsView ?: return
+        if (view.busy) return
+        val state = ui.targets.firstOrNull { it.target.key == view.key } ?: return
+        val snapshot = (state.findings as? FindingsLoad.Ready)?.snapshot ?: return
+        val finding = snapshot.findings.firstOrNull { it.fingerprint == fingerprint } ?: return
+        if (finding.isSecret) {
+            mutateView { it.copy(message = UiMessage("Secret findings never get an issue: an issue would publish the secret's location.", true)) }
+            return
+        }
+        mutateView { it.copy(busy = true, message = null) }
+        viewModelScope.launch(io) {
+            try {
+                val info = client.repoInfo(state.target.repo)
+                val draft = IssueDraft(fingerprint, IssueText.title(finding), IssueText.body(state.target.repo, snapshot.index, finding), isPublic = !info.isPrivate)
+                mutateView { it.copy(issueDraft = draft) }
+            } catch (e: GitHubException) {
+                mutateView { it.copy(message = UiMessage(e.message.orEmpty(), true)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                mutateView { it.copy(message = UiMessage(unexpected(e), true)) }
+            } finally {
+                mutateView { it.copy(busy = false) }
+            }
+        }
+    }
+
+    /** Posts the drafted issue. Only reachable after the user has seen the confirmation. */
+    @NetworkAction
+    fun confirmIssue() {
+        val view = ui.findingsView ?: return
+        val draft = view.issueDraft ?: return
+        if (view.busy) return
+        val state = ui.targets.firstOrNull { it.target.key == view.key } ?: return
+        val finding = (state.findings as? FindingsLoad.Ready)?.snapshot?.findings?.firstOrNull { it.fingerprint == draft.fingerprint }
+        if (finding == null || finding.isSecret) {
+            mutateView { it.copy(issueDraft = null) }
+            return
+        }
+        mutateView { it.copy(busy = true, message = null) }
+        viewModelScope.launch(io) {
+            try {
+                val url = client.createIssue(state.target.repo, draft.title, draft.body)
+                mutateView { it.copy(issueDraft = null, message = UiMessage("Issue created.", false, url)) }
+            } catch (e: GitHubException) {
+                mutateView { it.copy(message = UiMessage(e.message.orEmpty(), true)) }
+            } catch (e: IllegalArgumentException) {
+                mutateView { it.copy(message = UiMessage(e.message ?: "Invalid issue.", true)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                mutateView { it.copy(message = UiMessage(unexpected(e), true)) }
+            } finally {
+                mutateView { it.copy(busy = false) }
             }
         }
     }

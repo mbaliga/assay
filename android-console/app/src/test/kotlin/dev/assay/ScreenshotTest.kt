@@ -84,4 +84,31 @@ class ScreenshotTest {
             }
         }
     }
+
+    private fun captureStates(prefix: String, ui: ConsoleUiState) {
+        val options = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.005f))
+        compose.setContent {
+            key(dark.value, scale.value) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, scale.value)) {
+                    AssayTheme(darkTheme = dark.value) { AssayRoot(ui, TestFixtures.NoopActions) }
+                }
+            }
+        }
+        for (isDark in listOf(false, true)) {
+            for (fontScale in listOf(1f, 2f)) {
+                dark.value = isDark
+                scale.value = fontScale
+                compose.waitForIdle()
+                val name = "${prefix}_${if (isDark) "dark" else "light"}_${fontScale.toInt()}x"
+                compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = options)
+            }
+        }
+    }
+
+    @Test
+    fun findingsListLightAndDarkAtNormalAndDoubleFontSize() = captureStates("findings_list", TestFixtures.findingsListState)
+
+    @Test
+    fun findingDetailLightAndDarkAtNormalAndDoubleFontSize() = captureStates("finding_detail", TestFixtures.findingDetailState)
 }

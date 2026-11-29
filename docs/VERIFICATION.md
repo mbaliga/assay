@@ -127,3 +127,5 @@ Added from `docs/EXECUTION_BRIEF.md` section 5. Each item stays NEEDS-DEVICE-VAL
 8. Force-stop and reopen; token and repos persist.
 
 Stage 1 additions (NEEDS-DEVICE-VALIDATION): the Add-from-GitHub list scrolls and "Load more" works with more than 30 repositories; selecting a private repository with the self-hosted switch on writes that runner label into its pull request, and a public repository never does; the weekly schedule produces a run on a merged repository.
+
+Stage 2 additions (NEEDS-DEVICE-VALIDATION): after a real audit run, Home shows that run's state and counts; Open findings lists them worst first; the finding detail's "Open on GitHub" lands on the audited commit at the right line; Hide removes a finding from the counts and the hidden count shows; "Create issue" is absent on a Gitleaks finding and, on a public repository, asks for confirmation that says the issue will be public.
