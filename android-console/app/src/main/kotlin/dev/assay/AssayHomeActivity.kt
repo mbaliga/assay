@@ -29,6 +29,7 @@ class AssayHomeActivity : ComponentActivity() {
                     PreferencesRepoStore(applicationContext),
                     GitHubClient({ tokens.get() }),
                     hiddenStore = PreferencesHiddenStore(applicationContext),
+                    onboarding = PreferencesOnboardingStore(applicationContext),
                 )
             }
         }
@@ -71,6 +72,7 @@ class AssayHomeActivity : ComponentActivity() {
         override fun setSelfHostedPrivate(enabled: Boolean, label: String) = viewModel.setSelfHostedPrivate(enabled, label)
         override fun proposeSelected() = viewModel.proposeSelected()
 
+        override fun finishFirstRun() = viewModel.finishFirstRun()
         override fun openFindings(key: String) = viewModel.openFindings(key)
         override fun closeFindings() = viewModel.closeFindings()
         override fun setFindingsScanner(scanner: String?) = viewModel.setFindingsScanner(scanner)

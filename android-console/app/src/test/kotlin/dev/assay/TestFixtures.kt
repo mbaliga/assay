@@ -69,6 +69,10 @@ object TestFixtures {
         ),
     )
 
+    val firstRunFresh: ConsoleUiState = ConsoleUiState(firstRun = true)
+
+    val firstRunHalfway: ConsoleUiState = ConsoleUiState(firstRun = true, tokenSaved = true, account = "octocat")
+
     val findingsListState: ConsoleUiState = state.copy(findingsView = FindingsView("octo/widget@assay/output"))
 
     val findingDetailState: ConsoleUiState = state.copy(
@@ -129,6 +133,7 @@ object TestFixtures {
         override fun togglePicked(slug: String) = Unit
         override fun setSelfHostedPrivate(enabled: Boolean, label: String) = Unit
         override fun proposeSelected() = Unit
+        override fun finishFirstRun() = Unit
         override fun openFindings(key: String) = Unit
         override fun closeFindings() = Unit
         override fun setFindingsScanner(scanner: String?) = Unit

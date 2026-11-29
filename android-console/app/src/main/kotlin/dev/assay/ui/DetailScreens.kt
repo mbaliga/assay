@@ -146,7 +146,7 @@ fun SnapshotScreen(snapshot: ConsoleSnapshot, trust: SnapshotTrust, actions: Con
 @Composable
 fun CandidateList(snapshot: ConsoleSnapshot) {
     if (snapshot.candidates.isEmpty()) {
-        Muted("No candidates yet.")
+        Muted("No candidates yet. Candidates are fixes proposed for a finding; none are published for this repository. Open Runs and start an audit to produce findings first.")
         return
     }
     snapshot.candidates.forEachIndexed { index, candidate ->

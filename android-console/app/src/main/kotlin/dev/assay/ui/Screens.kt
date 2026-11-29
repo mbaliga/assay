@@ -42,6 +42,7 @@ import dev.assay.ConsoleUiState
 import dev.assay.Overlay
 import dev.assay.RepoTarget
 import dev.assay.RunDisplay
+import dev.assay.TokenGuide
 import dev.assay.TargetState
 import dev.assay.UiMessage
 
@@ -84,6 +85,7 @@ interface ConsoleActions {
     fun setSelfHostedPrivate(enabled: Boolean, label: String)
     fun proposeSelected()
 
+    fun finishFirstRun()
     fun openFindings(key: String)
     fun closeFindings()
     fun setFindingsScanner(scanner: String?)
@@ -112,7 +114,7 @@ fun AssayRoot(ui: ConsoleUiState, actions: ConsoleActions, initialTab: Tab = Tab
     }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = { if (overlay == null && picker == null && view == null) TabBar(tab) { tab = it } },
+        bottomBar = { if (overlay == null && picker == null && view == null && !ui.firstRun) TabBar(tab) { tab = it } },
     ) { padding ->
         Column(
             Modifier
@@ -126,7 +128,9 @@ fun AssayRoot(ui: ConsoleUiState, actions: ConsoleActions, initialTab: Tab = Tab
                 is Overlay.Loading -> LoadingScreen(overlay)
                 is Overlay.LocalReport -> LocalReportScreen(overlay.report, actions)
                 is Overlay.Snapshot -> SnapshotScreen(overlay.snapshot, overlay.trust, actions)
-                null -> if (picker != null) AddFromGitHubScreen(picker, actions) else if (view != null) {
+                null -> if (picker != null) AddFromGitHubScreen(picker, actions) else if (ui.firstRun) {
+                    FirstRunScreen(ui, actions)
+                } else if (view != null) {
                     FindingsRoute(ui, view, actions)
                 } else when (tab) {
                     Tab.HOME -> HomeScreen(ui, actions) { tab = it }
@@ -299,7 +303,7 @@ private fun ReposScreen(ui: ConsoleUiState, actions: ConsoleActions) {
 
     SectionTitle("Your repositories")
     if (ui.targets.isEmpty()) {
-        Muted("None yet. Add one above.")
+        Muted("No repositories yet. Tap Add from GitHub above to pick some, or type owner/repo below.")
     }
     ui.targets.forEachIndexed { index, state ->
         if (index > 0) Hairline()
@@ -472,10 +476,11 @@ private fun SettingsScreen(ui: ConsoleUiState, actions: ConsoleActions) {
     VerticalGap(8)
     InfoLine(
         "What the token needs",
-        "Contents: read and write, and Actions: write, on the repositories you audit. It is encrypted " +
-            "with a key in the Android Keystore, kept out of backups, and sent only to api.github.com " +
-            "when you tap a button that says GitHub.",
+        TokenGuide.PERMISSIONS.joinToString("; ") { "${it.label}: ${it.access}" } + ", on the repositories you audit. " +
+            "It is encrypted with a key in the Android Keystore, kept out of backups, and sent only to " +
+            "api.github.com when you tap a button that says GitHub.",
     )
+    TextButton(onClick = { actions.openUrl(TokenGuide.PREFILLED_URL) }) { Text("Create a token on GitHub (pre-filled)") }
     SectionTitle("Privacy")
     Muted("No analytics and no background network activity. The only network calls are the ones you start.")
 }
