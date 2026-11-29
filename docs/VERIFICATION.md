@@ -112,3 +112,16 @@ Limitations or follow-up:
 ```
 
 A failed or partial result remains failed or partial. It must not be summarized as certified.
+
+## Owner checks: phone readiness (NEEDS-DEVICE-VALIDATION)
+
+Added from `docs/EXECUTION_BRIEF.md` section 5. Each item stays NEEDS-DEVICE-VALIDATION until the owner reports a result.
+
+1. Install the debug APK on the phone; the first-run screen appears.
+2. Paste a fine-grained PAT; your login shows.
+3. "Add from GitHub" lists your repos; pick two public ones; two PRs appear on GitHub.
+4. Merge one PR, tap Run; state moves queued -> running -> complete.
+5. Fleet home shows counts; open the list; open one finding; "Open on GitHub" lands on the right line.
+6. Run again; "new since last run" is empty.
+7. Rotate, background and return mid-run; state is still correct.
+8. Force-stop and reopen; token and repos persist.

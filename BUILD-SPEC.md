@@ -120,7 +120,7 @@ Keep the three existing paths (Scan an APK locally; Open verified audit snapshot
 
 ### 3.8 Toolchain lockstep
 
-Move the console to **AGP 8.9.1 / Gradle 8.14.3 / Kotlin 2.1.20 / compileSdk 36 / targetSdk 36 / minSdk 31** (constellation lockstep with Shared-Libraries-asoc and Core; the owner ruled Kotlin 2.1.20 "staged pin"). Add `shared-libraries` as a submodule (`https://github.com/mbaliga/Shared-Libraries-asoc.git`, pin to its current HEAD) and `includeBuild` it **only for `dev.aarso:crash-recovery`** (`CrashRecovery.install(app, "Assay")`). The JVM engine stays on Gradle 8.10.2/Kotlin 2.1.20 as today. CI needs `secrets.CORE_SUBMODULE_TOKEN` if the submodule repo is private — record as `OWNER-ACTION-NEEDED` if checkout fails; do not work around it by vendoring.
+Move the console to **AGP 8.9.1 / Gradle 8.14.3 / Kotlin 2.1.20 / compileSdk 36 / targetSdk 36 / minSdk 31** (constellation lockstep with Shared-Libraries-asoc and Core; the owner ruled Kotlin 2.1.20 "staged pin"). Add `shared-libraries` as a submodule (`https://github.com/mbaliga/Shared-Libraries-asoc.git`, pin to its current HEAD) and `includeBuild` it **only for `com.asystemofcells:crash-recovery`** (`CrashRecovery.install(app, "Assay")`). The JVM engine stays on Gradle 8.10.2/Kotlin 2.1.20 as today. CI needs `secrets.CORE_SUBMODULE_TOKEN` if the submodule repo is private — record as `OWNER-ACTION-NEEDED` if checkout fails; do not work around it by vendoring.
 
 ---
 

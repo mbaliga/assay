@@ -1,7 +1,7 @@
 name: Android console
 on:
   push:
-    branches: [main, trunk, 'agent/**', 'ccr-*']
+    branches: [main]
   pull_request:
 permissions:
   contents: read
@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # dev.aarso:crash-recovery comes from the pinned shared-libraries submodule (public repo).
+          # com.asystemofcells:crash-recovery comes from the pinned shared-libraries submodule (public repo).
           submodules: true
       - uses: actions/setup-java@v4
         with:

@@ -1,7 +1,7 @@
 package dev.assay
 
 import android.app.Application
-import dev.aarso.crashrecovery.CrashRecovery
+import com.asystemofcells.crashrecovery.CrashRecovery
 
 class AssayApplication : Application() {
     override fun onCreate() {

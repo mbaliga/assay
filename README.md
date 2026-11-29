@@ -4,6 +4,15 @@ Assay is a standalone deterministic security-audit, proof and remediation-contro
 
 AI is optional and downstream. It cannot originate findings, record proof, approve candidates, apply fixes or publish audit evidence.
 
+## Quick start (phone)
+
+1. Install the debug APK from the latest `main` run of the **Android console** workflow (artifact `assay-android-console-debug`).
+2. Open Assay, connect GitHub with a fine-grained token, pick repositories.
+3. Assay opens one pull request per repository that adds its audit workflow; merge it, then tap **Run**.
+4. Read the findings on the phone, worst first.
+
+Steps 2-4 arrive stage by stage; see `docs/EXECUTION_BRIEF.md` for the order and `docs/STATUS.md` for what is verified. Developer gates: `LANG=C.UTF-8 gradle check --no-daemon` and `git submodule update --init && gradle -p android-console :app:assembleDebug :app:lintDebug :app:testDebugUnitTest --no-daemon`.
+
 ## Android app: useful immediately
 
 Assay 1.1 opens with three explicit paths:

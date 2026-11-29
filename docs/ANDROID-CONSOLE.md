@@ -72,7 +72,7 @@ The app is an independent Gradle project so Android dependencies cannot affect t
 gradle -p android-console :app:lintDebug :app:assembleDebug :app:testDebugUnitTest :app:verifyRoborazziDebug --no-daemon
 ```
 
-The project needs `git submodule update --init` first: `dev.aarso:crash-recovery` is consumed from the pinned `android-console/shared-libraries` submodule (Shared-Libraries-asoc) through a composite build, as elsewhere in the constellation. Re-record screenshots after an intentional UI change with `:app:recordRoborazziDebug`. On a host where Maven Central rate-limits, pre-download Robolectric's `android-all-instrumented` jar and pass `-ProbolectricDependencyDir=<dir>`.
+The project needs `git submodule update --init` first: `com.asystemofcells:crash-recovery` is consumed from the pinned `android-console/shared-libraries` submodule (Shared-Libraries-asoc) through a composite build, as elsewhere in the constellation. Re-record screenshots after an intentional UI change with `:app:recordRoborazziDebug`. On a host where Maven Central rate-limits, pre-download Robolectric's `android-all-instrumented` jar and pass `-ProbolectricDependencyDir=<dir>`.
 
 The debug APK is written under:
 
