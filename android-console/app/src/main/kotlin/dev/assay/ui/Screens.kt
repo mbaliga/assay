@@ -75,16 +75,26 @@ interface ConsoleActions {
     fun runAudit(key: String, scanners: String, buildApk: Boolean)
     fun refresh(key: String)
     fun loadCandidates(key: String)
+
+    fun openPicker()
+    fun closePicker()
+    fun loadRepositories(more: Boolean)
+    fun setPickerQuery(query: String)
+    fun togglePicked(slug: String)
+    fun setSelfHostedPrivate(enabled: Boolean, label: String)
+    fun proposeSelected()
 }
 
 @Composable
 fun AssayRoot(ui: ConsoleUiState, actions: ConsoleActions, initialTab: Tab = Tab.HOME) {
     var tab by rememberSaveable { mutableStateOf(initialTab) }
     val overlay = ui.overlay
+    val picker = ui.picker
     BackHandler(enabled = overlay != null) { actions.closeOverlay() }
+    BackHandler(enabled = overlay == null && picker != null) { actions.closePicker() }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = { if (overlay == null) TabBar(tab) { tab = it } },
+        bottomBar = { if (overlay == null && picker == null) TabBar(tab) { tab = it } },
     ) { padding ->
         Column(
             Modifier
@@ -98,7 +108,7 @@ fun AssayRoot(ui: ConsoleUiState, actions: ConsoleActions, initialTab: Tab = Tab
                 is Overlay.Loading -> LoadingScreen(overlay)
                 is Overlay.LocalReport -> LocalReportScreen(overlay.report, actions)
                 is Overlay.Snapshot -> SnapshotScreen(overlay.snapshot, overlay.trust, actions)
-                null -> when (tab) {
+                null -> if (picker != null) AddFromGitHubScreen(picker, actions) else when (tab) {
                     Tab.HOME -> HomeScreen(ui, actions) { tab = it }
                     Tab.REPOS -> ReposScreen(ui, actions)
                     Tab.RUNS -> RunsScreen(ui, actions)
@@ -240,7 +250,13 @@ private fun ReposScreen(ui: ConsoleUiState, actions: ConsoleActions) {
 
     var ownerRepo by rememberSaveable { mutableStateOf("") }
     var branch by rememberSaveable { mutableStateOf(RepoTarget.DEFAULT_BRANCH) }
-    SectionTitle("Add a repository")
+    SectionTitle("Add from GitHub")
+    Muted("Pick from the repositories your token can see. Assay opens one pull request per repository.")
+    VerticalGap(8)
+    Button(onClick = { actions.openPicker() }, enabled = ui.tokenSaved) { Text("Add from GitHub") }
+    if (!ui.tokenSaved) Muted("Add a GitHub token in Settings first.", Modifier.padding(top = 4.dp))
+
+    SectionTitle("Add one by name")
     OutlinedTextField(
         value = ownerRepo,
         onValueChange = { ownerRepo = it },

@@ -5,7 +5,7 @@ import java.nio.file.LinkOption
 import java.nio.file.Path
 
 /**
- * `assay init-actions --repo PATH [--assay-ref REF] [--force]` writes the thin caller workflow
+ * `assay init-actions --repo PATH [--assay-ref REF] [--runs-on LABEL] [--force]` writes the thin caller workflow
  * `.github/workflows/assay.yml` that runs Assay's reusable hosted audit
  * (`.github/workflows/assay-audit.yml`, docs/RUNNER-ACTIONS.md) from `workflow_dispatch`.
  */
@@ -21,24 +21,26 @@ object InitActionsCli {
         var repo: String? = null
         var ref = "main"
         var force = false
+        var runsOn = "ubuntu-latest"
         var index = 0
         while (index < rest.size) {
             when (rest[index]) {
                 "--repo" -> { repo = rest.getOrNull(++index) ?: error("missing value for --repo") }
                 "--assay-ref" -> { ref = rest.getOrNull(++index) ?: error("missing value for --assay-ref") }
+                "--runs-on" -> { runsOn = rest.getOrNull(++index) ?: error("missing value for --runs-on") }
                 "--force" -> force = true
                 else -> error("unexpected argument '${rest[index]}'")
             }
             index++
         }
-        val written = write(Path.of(repo ?: error("missing --repo")), ref, force)
+        val written = write(Path.of(repo ?: error("missing --repo")), ref, force, runsOn)
         println("wrote $written")
         if (ref == "main") {
             println("note: pin --assay-ref to a commit SHA for production use")
         }
     }
 
-    fun write(repo: Path, assayRef: String, force: Boolean = false): Path {
+    fun write(repo: Path, assayRef: String, force: Boolean = false, runsOn: String = "ubuntu-latest"): Path {
         require(assayRef.matches(Regex("[A-Za-z0-9._/-]{1,100}")) && !assayRef.contains("..")) {
             "invalid --assay-ref"
         }
@@ -57,13 +59,17 @@ object InitActionsCli {
         }
         require(!Files.isSymbolicLink(target)) { "$CALLER_PATH must not be a symlink" }
         Files.createDirectories(target.parent)
-        Files.writeString(target, render(assayRef))
+        Files.writeString(target, render(assayRef, runsOn))
         return target
     }
 
-    fun render(assayRef: String): String = TEMPLATE
-        .replace("@@REF@@", assayRef)
-        .replace("§", "$")
+    fun render(assayRef: String, runsOn: String = "ubuntu-latest"): String {
+        require(runsOn.matches(Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,63}"))) { "invalid --runs-on" }
+        return TEMPLATE
+            .replace("@@REF@@", assayRef)
+            .replace("@@RUNS_ON@@", runsOn)
+            .replace("§", "$")
+    }
 
     // `§` stands in for `$` so Kotlin does not treat `${{ ... }}` as a string template.
     private val TEMPLATE = """
@@ -86,7 +92,7 @@ on:
         default: false
       runs_on:
         description: Runner label (ubuntu-latest, or a self-hosted Linux x64 runner for private repositories)
-        default: ubuntu-latest
+        default: @@RUNS_ON@@
 permissions:
   contents: read
 jobs:
@@ -99,6 +105,6 @@ jobs:
       output_branch: §{{ inputs.output_branch || 'assay/output' }}
       scanners: §{{ inputs.scanners || 'gitleaks,semgrep,osv' }}
       build_apk: §{{ inputs.build_apk || false }}
-      runs_on: §{{ inputs.runs_on || 'ubuntu-latest' }}
+      runs_on: §{{ inputs.runs_on || '@@RUNS_ON@@' }}
 """.trimStart()
 }

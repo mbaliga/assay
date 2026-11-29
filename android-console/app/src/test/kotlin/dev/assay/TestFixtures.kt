@@ -48,6 +48,32 @@ object TestFixtures {
         ),
     )
 
+    private fun repo(name: String, private: Boolean = false, workflow: Boolean? = false, archived: Boolean = false, push: Boolean = true) =
+        RepoSummary(RepoRef("octo", name), private, "main", archived, push, workflow)
+
+    val pickerState: ConsoleUiState = state.copy(
+        picker = PickerState(
+            items = listOf(
+                repo("widget", workflow = true),
+                repo("gadget"),
+                repo("ledger", private = true),
+                repo("attic", archived = true),
+                repo("upstream", push = false),
+                repo("mystery", workflow = null),
+            ),
+            nextPage = 2,
+            loaded = true,
+            selected = setOf("octo/gadget", "octo/ledger"),
+            selfHostedPrivate = true,
+            results = listOf(
+                FleetResult(RepoRef("octo", "gadget"), FleetOutcome.Opened("https://github.com/octo/gadget/pull/1")),
+                FleetResult(RepoRef("octo", "widget"), FleetOutcome.AlreadyPresent),
+                FleetResult(RepoRef("octo", "ledger"), FleetOutcome.Failed("GitHub refused the request (HTTP 403): Resource not accessible", 403)),
+                FleetResult(RepoRef("octo", "attic"), FleetOutcome.NotAttempted("GitHub rejected the token on an earlier repository.")),
+            ),
+        ),
+    )
+
     object NoopActions : ConsoleActions {
         override fun pickApk() = Unit
         override fun pickSnapshot() = Unit
@@ -66,5 +92,12 @@ object TestFixtures {
         override fun runAudit(key: String, scanners: String, buildApk: Boolean) = Unit
         override fun refresh(key: String) = Unit
         override fun loadCandidates(key: String) = Unit
+        override fun openPicker() = Unit
+        override fun closePicker() = Unit
+        override fun loadRepositories(more: Boolean) = Unit
+        override fun setPickerQuery(query: String) = Unit
+        override fun togglePicked(slug: String) = Unit
+        override fun setSelfHostedPrivate(enabled: Boolean, label: String) = Unit
+        override fun proposeSelected() = Unit
     }
 }

@@ -57,6 +57,14 @@ class AssayHomeActivity : ComponentActivity() {
         override fun runAudit(key: String, scanners: String, buildApk: Boolean) = viewModel.runAudit(key, scanners, buildApk)
         override fun refresh(key: String) = viewModel.refresh(key)
         override fun loadCandidates(key: String) = viewModel.loadCandidates(key)
+
+        override fun openPicker() = viewModel.openPicker()
+        override fun closePicker() = viewModel.closePicker()
+        override fun loadRepositories(more: Boolean) = viewModel.loadRepositories(more)
+        override fun setPickerQuery(query: String) = viewModel.setPickerQuery(query)
+        override fun togglePicked(slug: String) = viewModel.togglePicked(slug)
+        override fun setSelfHostedPrivate(enabled: Boolean, label: String) = viewModel.setSelfHostedPrivate(enabled, label)
+        override fun proposeSelected() = viewModel.proposeSelected()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

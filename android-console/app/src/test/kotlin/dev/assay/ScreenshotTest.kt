@@ -62,4 +62,26 @@ class ScreenshotTest {
             }
         }
     }
+
+    @Test
+    fun addFromGitHubPickerLightAndDarkAtNormalAndDoubleFontSize() {
+        val options = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.005f))
+        compose.setContent {
+            key(dark.value, scale.value) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, scale.value)) {
+                    AssayTheme(darkTheme = dark.value) { AssayRoot(TestFixtures.pickerState, TestFixtures.NoopActions) }
+                }
+            }
+        }
+        for (isDark in listOf(false, true)) {
+            for (fontScale in listOf(1f, 2f)) {
+                dark.value = isDark
+                scale.value = fontScale
+                compose.waitForIdle()
+                val name = "picker_${if (isDark) "dark" else "light"}_${fontScale.toInt()}x"
+                compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = options)
+            }
+        }
+    }
 }

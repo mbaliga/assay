@@ -121,4 +121,123 @@ class ConsoleViewModelTest {
         assertEquals(0, server.requestCount)
         assertTrue(vm.ui.targets.single().message!!.text.contains("token"))
     }
+
+    private fun repoJson(name: String, private: Boolean = false, archived: Boolean = false) =
+        """{"full_name":"octo/$name","private":$private,"archived":$archived,"default_branch":"main","permissions":{"push":true}}"""
+
+    private fun loadedPicker(vm: ConsoleViewModel) {
+        server.enqueue(MockResponse().setBody("[${repoJson("alpha")},${repoJson("beta", private = true)},${repoJson("old", archived = true)}]"))
+        repeat(3) { server.enqueue(MockResponse().setResponseCode(404).setBody("{}")) }
+        vm.openPicker()
+        vm.loadRepositories(false)
+        dispatcher.scheduler.advanceUntilIdle()
+    }
+
+    @Test
+    fun `the picker lists, searches, and refuses to select an archived repository`() = runTest(dispatcher) {
+        val vm = viewModel()
+        loadedPicker(vm)
+        val picker = vm.ui.picker!!
+        assertEquals(3, picker.items.size)
+        vm.setPickerQuery("BET")
+        assertEquals(listOf("octo/beta"), vm.ui.picker!!.visible.map { it.ref.slug })
+        vm.togglePicked("octo/old")
+        assertTrue(vm.ui.picker!!.selected.isEmpty())
+        vm.togglePicked("octo/alpha")
+        assertEquals(setOf("octo/alpha"), vm.ui.picker!!.selected)
+        vm.togglePicked("octo/alpha")
+        assertTrue(vm.ui.picker!!.selected.isEmpty())
+    }
+
+    @Test
+    fun `opening the picker alone makes no request`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.openPicker()
+        advanceUntilIdle()
+        assertEquals(0, server.requestCount)
+        vm.closePicker()
+        assertNull(vm.ui.picker)
+    }
+
+    @Test
+    fun `a picker load failure is shown and clears the loading state`() = runTest(dispatcher) {
+        server.enqueue(MockResponse().setResponseCode(401).setBody("{}"))
+        val vm = viewModel()
+        vm.openPicker()
+        vm.loadRepositories(false)
+        advanceUntilIdle()
+        val picker = vm.ui.picker!!
+        assertFalse(picker.loading)
+        assertTrue(picker.message!!.isError)
+    }
+
+    @Test
+    fun `selected repositories get a pull request each, results are shown per repository, and successes join the list`() = runTest(dispatcher) {
+        val vm = viewModel()
+        loadedPicker(vm)
+        vm.togglePicked("octo/alpha")
+        vm.togglePicked("octo/beta")
+        vm.setSelfHostedPrivate(true, "my-runner")
+        // alpha: opened
+        server.enqueue(MockResponse().setBody("""{"default_branch":"main"}"""))
+        server.enqueue(MockResponse().setResponseCode(404).setBody("{}"))
+        server.enqueue(MockResponse().setBody("""{"object":{"sha":"abc123"}}"""))
+        server.enqueue(MockResponse().setResponseCode(201).setBody("{}"))
+        server.enqueue(MockResponse().setResponseCode(201).setBody("{}"))
+        server.enqueue(MockResponse().setResponseCode(201).setBody("""{"html_url":"https://github.com/octo/alpha/pull/1"}"""))
+        // beta: forbidden
+        server.enqueue(MockResponse().setResponseCode(403).setBody("""{"message":"Resource not accessible"}"""))
+        repeat(4) { server.takeRequest() } // drain the picker load: one list and three workflow lookups
+        vm.proposeSelected()
+        advanceUntilIdle()
+        val picker = vm.ui.picker!!
+        assertFalse(picker.loading)
+        assertEquals(2, picker.results!!.size)
+        assertTrue(picker.results!![0].outcome is FleetOutcome.Opened)
+        assertTrue(picker.results!![1].outcome is FleetOutcome.Failed)
+        assertEquals(setOf("octo/beta"), picker.selected) // the failed one stays selected for a retry
+        assertTrue(vm.ui.targets.any { it.target.repo.slug == "octo/alpha" })
+        assertFalse(vm.ui.targets.any { it.target.repo.slug == "octo/beta" })
+    }
+
+    @Test
+    fun `a private repository gets the self-hosted label only when asked, a public one never`() = runTest(dispatcher) {
+        val vm = viewModel()
+        loadedPicker(vm)
+        vm.togglePicked("octo/alpha")
+        vm.togglePicked("octo/beta")
+        vm.setSelfHostedPrivate(true, "my-runner")
+        repeat(2) {
+            server.enqueue(MockResponse().setBody("""{"default_branch":"main"}"""))
+            server.enqueue(MockResponse().setResponseCode(404).setBody("{}"))
+            server.enqueue(MockResponse().setBody("""{"object":{"sha":"abc123"}}"""))
+            server.enqueue(MockResponse().setResponseCode(201).setBody("{}"))
+            server.enqueue(MockResponse().setResponseCode(201).setBody("{}"))
+            server.enqueue(MockResponse().setResponseCode(201).setBody("""{"html_url":"https://github.com/octo/x/pull/1"}"""))
+        }
+        repeat(4) { server.takeRequest() } // drain the picker load: one list and three workflow lookups
+        vm.proposeSelected()
+        advanceUntilIdle()
+        val bodies = generateSequence { server.takeRequest(10, java.util.concurrent.TimeUnit.MILLISECONDS) }
+            .filter { it.method == "PUT" }
+            .map { org.json.JSONObject(it.body.readUtf8()).getString("content") }
+            .map { String(android.util.Base64.decode(it, android.util.Base64.DEFAULT)) }
+            .toList()
+        assertEquals(2, bodies.size)
+        assertTrue(bodies[0].contains("inputs.runs_on || 'ubuntu-latest'")) // alpha, public
+        assertTrue(bodies[1].contains("inputs.runs_on || 'my-runner'")) // beta, private
+    }
+
+    @Test
+    fun `an invalid runner label is reported and nothing is requested`() = runTest(dispatcher) {
+        val vm = viewModel()
+        loadedPicker(vm)
+        vm.togglePicked("octo/beta")
+        vm.setSelfHostedPrivate(true, "bad label; rm -rf")
+        val before = server.requestCount
+        vm.proposeSelected()
+        advanceUntilIdle()
+        assertEquals(before, server.requestCount)
+        assertTrue(vm.ui.picker!!.message!!.isError)
+    }
 }

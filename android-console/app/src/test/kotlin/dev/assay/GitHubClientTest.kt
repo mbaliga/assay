@@ -240,6 +240,110 @@ class GitHubClientTest {
         }
     }
 
+    private fun repoJson(name: String, private: Boolean = false, archived: Boolean = false, push: Boolean = true, branch: String = "main") =
+        """{"full_name":"octo/$name","private":$private,"archived":$archived,"default_branch":"$branch","permissions":{"push":$push}}"""
+
+    @Test
+    fun `listing repositories reads flags, checks the workflow on each default branch and reports the next page`() {
+        val next = server.url("/user/repos?per_page=2&page=2")
+        server.enqueue(
+            MockResponse().setHeader("Link", "<$next>; rel=\"next\"")
+                .setBody("[${repoJson("a")},${repoJson("b", private = true, branch = "trunk")}]"),
+        )
+        server.enqueue(MockResponse().setBody("name: Assay audit\n")) // a has the workflow
+        server.enqueue(MockResponse().setResponseCode(404).setBody("{}")) // b does not
+        val page = client().listRepositories(page = 1, perPage = 2)
+        assertEquals(2, page.nextPage)
+        assertEquals(listOf(true, false), page.items.map { it.hasWorkflow })
+        assertEquals(listOf(false, true), page.items.map { it.isPrivate })
+        assertEquals("trunk", page.items[1].defaultBranch)
+        assertTrue(server.takeRequest().path!!.startsWith("/user/repos?per_page=2&page=1&sort=updated"))
+        assertTrue(server.takeRequest().path!!.contains("ref=main"))
+        assertTrue(server.takeRequest().path!!.contains("ref=trunk"))
+    }
+
+    @Test
+    fun `the last page has no next page and archived or read-only repositories are flagged`() {
+        server.enqueue(MockResponse().setBody("[${repoJson("old", archived = true)},${repoJson("ro", push = false)}]"))
+        server.enqueue(MockResponse().setResponseCode(404).setBody("{}"))
+        server.enqueue(MockResponse().setResponseCode(404).setBody("{}"))
+        val page = client().listRepositories()
+        assertNull(page.nextPage)
+        assertTrue(page.items[0].archived)
+        assertFalse(page.items[1].canPush)
+    }
+
+    @Test
+    fun `a failed workflow lookup for one repository leaves it unknown instead of failing the page`() {
+        server.enqueue(MockResponse().setBody("[${repoJson("a")},${repoJson("b")}]"))
+        server.enqueue(MockResponse().setResponseCode(403).setBody("""{"message":"Resource not accessible"}"""))
+        server.enqueue(MockResponse().setResponseCode(404).setBody("{}"))
+        val page = client().listRepositories()
+        assertNull(page.items[0].hasWorkflow)
+        assertEquals(false, page.items[1].hasWorkflow)
+    }
+
+    @Test
+    fun `listing repositories maps 401, 403 and 404 to typed errors`() {
+        server.enqueue(MockResponse().setResponseCode(401).setBody("{}"))
+        assertThrows(GitHubException.Unauthorized::class.java) { client().listRepositories() }
+        server.enqueue(MockResponse().setResponseCode(403).setBody("""{"message":"Forbidden by SSO"}"""))
+        assertTrue(assertThrows(GitHubException.Forbidden::class.java) { client().listRepositories() }.message!!.contains("SSO"))
+        server.enqueue(MockResponse().setResponseCode(404).setBody("{}"))
+        assertThrows(GitHubException.NotFound::class.java) { client().listRepositories() }
+        // A 401 while looking up one repository's workflow is the token being rejected, so it stops the page.
+        server.enqueue(MockResponse().setBody("[${repoJson("a")}]"))
+        server.enqueue(MockResponse().setResponseCode(401).setBody("{}"))
+        assertThrows(GitHubException.Unauthorized::class.java) { client().listRepositories() }
+    }
+
+    @Test
+    fun `a malformed repository list is a typed error`() {
+        server.enqueue(MockResponse().setBody("""{"message":"not an array"}"""))
+        assertThrows(GitHubException.Unexpected::class.java) { client().listRepositories() }
+    }
+
+    private fun enqueueSuccessfulProposal(pull: Int) {
+        server.enqueue(MockResponse().setBody("""{"default_branch":"main"}"""))
+        server.enqueue(MockResponse().setResponseCode(404).setBody("{}"))
+        server.enqueue(MockResponse().setBody("""{"object":{"sha":"abc123"}}"""))
+        server.enqueue(MockResponse().setResponseCode(201).setBody("{}"))
+        server.enqueue(MockResponse().setResponseCode(201).setBody("{}"))
+        server.enqueue(MockResponse().setResponseCode(201).setBody("""{"html_url":"https://github.com/octo/r$pull/pull/$pull"}"""))
+    }
+
+    @Test
+    fun `one failed proposal does not stop the others, and an existing workflow is reported as present`() {
+        val a = RepoRef("octo", "a")
+        val b = RepoRef("octo", "b")
+        val c = RepoRef("octo", "c")
+        val d = RepoRef("octo", "d")
+        enqueueSuccessfulProposal(1) // a: opened
+        server.enqueue(MockResponse().setResponseCode(404).setBody("{}")) // b: repository not found
+        server.enqueue(MockResponse().setBody("""{"default_branch":"main"}""")) // c: already has the workflow
+        server.enqueue(MockResponse().setBody("name: Assay audit\n"))
+        server.enqueue(MockResponse().setResponseCode(403).setBody("""{"message":"Resource not accessible by personal access token"}""")) // d
+        val results = client().proposeFleet(listOf(a, b, c, d).map { FleetRequest(it, "x") })
+        assertEquals(listOf(a, b, c, d), results.map { it.repo })
+        assertEquals(FleetOutcome.Opened("https://github.com/octo/r1/pull/1"), results[0].outcome)
+        val notFound = results[1].outcome as FleetOutcome.Failed
+        assertEquals(404, notFound.statusCode)
+        assertEquals(FleetOutcome.AlreadyPresent, results[2].outcome)
+        val forbidden = results[3].outcome as FleetOutcome.Failed
+        assertEquals(403, forbidden.statusCode)
+        assertTrue(forbidden.message.contains("Resource not accessible"))
+    }
+
+    @Test
+    fun `a rejected token stops the fleet and marks the rest not attempted`() {
+        server.enqueue(MockResponse().setResponseCode(401).setBody("{}"))
+        val results = client().proposeFleet(listOf("a", "b", "c").map { FleetRequest(RepoRef("octo", it), "x") })
+        assertEquals(401, (results[0].outcome as FleetOutcome.Failed).statusCode)
+        assertTrue(results[1].outcome is FleetOutcome.NotAttempted)
+        assertTrue(results[2].outcome is FleetOutcome.NotAttempted)
+        assertEquals(1, server.requestCount)
+    }
+
     private fun runsJson(vararg ids: Long): String {
         val items = ids.joinToString(",") {
             """{"id":$it,"status":"completed","conclusion":"success","html_url":"https://github.com/octo/widget/actions/runs/$it","head_sha":"${"a".repeat(40)}","created_at":"2026-11-04T00:00:00Z","run_number":$it}"""
