@@ -383,10 +383,7 @@ private fun RunBlock(state: TargetState, actions: ConsoleActions) {
             index.explanation?.let { Muted(it, Modifier.padding(top = 4.dp)) }
         }
         VerticalGap(10)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Switch(checked = withMobSf, onCheckedChange = { withMobSf = it })
-            Text("Also run MobSF (builds the debug APK first)", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        }
+        LabeledSwitch(withMobSf, { withMobSf = it }, "Also run MobSF (builds the debug APK first)")
         VerticalGap(10)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(

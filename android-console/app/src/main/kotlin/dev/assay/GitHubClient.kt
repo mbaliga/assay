@@ -113,7 +113,7 @@ sealed class GitHubException(message: String, val statusCode: Int? = null) : IOE
 class GitHubClient(
     private val tokenProvider: () -> String?,
     baseUrl: String = DEFAULT_BASE_URL,
-    private val userAgent: String = "Assay-Console/1.2.0",
+    private val userAgent: String = "Assay-Console/1.3.0",
 ) {
     private val base: String = baseUrl.trimEnd('/').also { url ->
         val uri = URI(url)
