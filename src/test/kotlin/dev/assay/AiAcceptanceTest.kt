@@ -355,6 +355,19 @@ fun main() {
         check(AiMeta(AiProvenance(ProvenanceKind.LOCAL, "asom", "m"), "x", "y").provenance.kind == ProvenanceKind.LOCAL)
     }
 
+    test("publish-output-git refuses typed-in proving tests unless --legacy is passed") {
+        val sarif = assay.resolve(".assay/runs/${OutputAmender.readIndex(assay).runId}/findings.sarif")
+        val failure = runCatching {
+            AssayOutputCli.run(
+                arrayOf(
+                    "publish-output-git", "--run-id", "r1", "--source-commit", "a".repeat(40), "--findings-sarif", sarif.toString(),
+                    "--proving-test", "t1|findings.sarif#/runs/0/results/0|REGRESSION|tests/proving/t1.java|PASSING|2026-11-04T01:00:00Z",
+                ),
+            )
+        }.exceptionOrNull()
+        check(failure != null && failure.message!!.contains("legacy-only")) { "got $failure" }
+    }
+
     println("$passed AI assertions passed")
 }
 

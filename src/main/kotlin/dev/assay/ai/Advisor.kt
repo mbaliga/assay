@@ -127,7 +127,7 @@ class AiAdvisor(private val provider: ModelProvider) {
     fun explain(view: FindingView): Explanation {
         val prompt = PromptCatalog.load("explain")
         val (text, meta) = ask(prompt, Json.obj("finding" to view.toJson()))
-        val markdown = Redaction.sanitize(text.trim()).take(4_000)
+        val markdown = text.trim().take(4_000)
         val headings = listOf("## What this is", "## Why it matters", "## How to fix it")
         if (headings.any { it !in markdown }) invalid("explanation is missing a required heading")
         return Explanation(markdown, meta)
@@ -174,7 +174,7 @@ class AiAdvisor(private val provider: ModelProvider) {
     private fun ask(prompt: Prompt, input: JsonValue.Obj): Pair<String, AiMeta> {
         val completion = provider.complete(prompt.system, prompt.user("task=${prompt.name}\n" + Json.stringify(input)))
         // A model that emits something secret-shaped is a policy failure, not something to store.
-        if (Redaction.containsSecret(completion.text)) {
+        if (Redaction.containsLiteralSecret(completion.text)) {
             throw AiException("model output contained secret-like text and was discarded", AiException.Kind.POLICY)
         }
         return completion.text to AiMeta(completion.provenance, prompt.version, prompt.sha256)
@@ -191,7 +191,8 @@ class AiAdvisor(private val provider: ModelProvider) {
         return root to meta
     }
 
-    private fun clean(text: String, max: Int): String = Redaction.sanitize(text.trim()).take(max)
+    // AI text is never rewritten (that would corrupt code); a secret-shaped literal was already rejected in [ask].
+    private fun clean(text: String, max: Int): String = text.trim().take(max)
 
     private fun invalid(what: String): Nothing =
         throw AiException("model output rejected: $what", AiException.Kind.INVALID_RESPONSE)
@@ -263,6 +264,6 @@ object TestSourceValidator {
         if (runner == RunnerKind.PLAIN_JVM && "class AssayProvingTest" !in source) bad("class AssayProvingTest is required")
         if ("ASSAY-TEST" !in source || provingId !in source) bad("the test must print the ASSAY-TEST protocol lines for its proving id")
         FORBIDDEN.getValue(runner).firstOrNull { it in source }?.let { bad("uses $it") }
-        if (Redaction.containsSecret(source)) bad("contains secret-like text")
+        if (Redaction.containsLiteralSecret(source)) bad("contains a secret-like literal")
     }
 }

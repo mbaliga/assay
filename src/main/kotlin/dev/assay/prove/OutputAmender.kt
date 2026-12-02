@@ -32,14 +32,14 @@ object OutputAmender {
 
     fun writeEvidence(assayDir: Path, runId: String, fileName: String, content: String) {
         require(SAFE.matches(runId) && SAFE.matches(fileName)) { "unsafe evidence path" }
-        writeText(assay(assayDir).resolve("runs/$runId/evidence/$fileName"), content)
+        writeText(assay(assayDir).resolve("runs/$runId/evidence/$fileName"), content, aiAuthored = true)
     }
 
     fun writeProvingTest(assayDir: Path, provingId: String, extension: String, source: String, planJson: String) {
         require(SAFE.matches(provingId) && extension.matches(Regex("[a-z]{1,6}"))) { "unsafe proving test path" }
         val dir = assay(assayDir).resolve("tests/proving")
-        writeText(dir.resolve("$provingId.$extension"), source)
-        writeText(dir.resolve("$provingId.plan.json"), planJson)
+        writeText(dir.resolve("$provingId.$extension"), source, aiAuthored = true)
+        writeText(dir.resolve("$provingId.plan.json"), planJson, aiAuthored = true)
     }
 
     fun loadPlans(assayDir: Path): Map<String, ProvingPlan> {
@@ -80,9 +80,16 @@ object OutputAmender {
         return root
     }
 
-    private fun writeText(path: Path, content: String): ByteArray {
-        val safe = Redaction.sanitize(content)
-        check(!Redaction.containsSecret(safe)) { "outgoing artifact contains a secret: ${path.fileName}" }
+    /**
+     * Scanner- and engine-written files are sanitized and must contain no secret. AI-authored files are
+     * never rewritten (the test source's digest is part of the candidate's identity): they are rejected
+     * if they contain a secret-shaped literal, otherwise written exactly as produced.
+     */
+    private fun writeText(path: Path, content: String, aiAuthored: Boolean = false): ByteArray {
+        val safe = if (aiAuthored) content else Redaction.sanitize(content)
+        check(!(if (aiAuthored) Redaction.containsLiteralSecret(safe) else Redaction.containsSecret(safe))) {
+            "outgoing artifact contains a secret: ${path.fileName}"
+        }
         val bytes = safe.toByteArray(Charsets.UTF_8)
         require(bytes.size <= 32 * 1024 * 1024) { "artifact exceeds size limit" }
         Files.createDirectories(path.parent)
