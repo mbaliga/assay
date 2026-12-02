@@ -19,7 +19,7 @@ Ladder: `code-complete` (compiles, tests green) < `verified` (ran end-to-end on 
 `apk-testbuild`, `agent/*`, `claude/github-storage-cleanup-*`, `claude/repo-status-overview-2c0rgm` (only `58ede9d` cherry-picked).
 
 ## OWNER-ACTION-NEEDED
-- D1 application ID: owner replied `com.asoc.assay`; applied in Stage 4 to `applicationId` only (namespace and Kotlin package stay `dev.assay`). Confirm before the first tag, since it cannot change after the first public release.
+- D1 application ID: DECIDED. Owner replied `com.asoc.assay` and confirmed the spelling on 2026-12-02. Applied in Stage 4 to `applicationId` only (namespace and Kotlin package stay `dev.assay`). It cannot change after the first public release.
 - Release keystore and the four `ASSAY_*` secrets (docs/RELEASE.md): not supplied; tagged runs will skip signing until they are. A `dev.assay` debug build on a phone will not upgrade in place to it; uninstall first. Confirm the spelling if `com.asystemofcells.assay` was meant.
 - D2 licence, D3 private-repo runner default (the picker offers both; default is GitHub-hosted), D4 branch cleanup: still open.
 - 2.1 GitHub PAT, 2.4 cloud model key, 2.5 release keystore: not supplied; console runs offline/debug-signed until provided.
