@@ -116,7 +116,14 @@ jobs:
           gradle-version: '8.10.2'
 
       - name: Build the Assay CLI
-        run: gradle -p assay-engine installDist --no-daemon
+        shell: bash
+        run: |
+          # Plugin/Maven downloads fail transiently; retry the resolution a bounded number of times.
+          for attempt in 1 2 3; do
+            gradle -p assay-engine installDist --no-daemon && exit 0
+            echo "gradle build failed (attempt $attempt of 3)"; sleep $((attempt * 20))
+          done
+          exit 1
 
       - name: Restore the candidate, the proving test and both trees
         id: restore
