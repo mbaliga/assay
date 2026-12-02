@@ -1,3 +1,5 @@
+import java.security.MessageDigest
+
 plugins {
     kotlin("jvm") version "2.1.20"
     application
@@ -20,6 +22,69 @@ tasks.processResources {
 kotlin { jvmToolchain(17) }
 
 application { mainClass.set("dev.assay.MainKt") }
+
+// ---- Linux CLI tarball (WP7) -------------------------------------------------------------------------------
+// The scanner pins are read from the reusable audit workflow, the single place they are declared, so the tarball's
+// install-tools.sh can never drift from what CI verifies.
+val toolPins = tasks.register("generateToolPins") {
+    val workflow = file(".github/workflows/assay-audit.yml")
+    val out = layout.buildDirectory.file("packaging/tool-pins.env")
+    inputs.file(workflow)
+    outputs.file(out)
+    doLast {
+        val text = workflow.readText()
+        val keys = listOf("GITLEAKS_VERSION", "GITLEAKS_SHA256", "OSV_VERSION", "OSV_SHA256", "SEMGREP_VERSION")
+        val lines = keys.map { key ->
+            val match = Regex("(?m)^  $key: '([^']+)'").find(text) ?: error("$key is not pinned in assay-audit.yml")
+            "$key=${match.groupValues[1]}"
+        }
+        out.get().asFile.also { it.parentFile.mkdirs() }.writeText(lines.joinToString("\n") + "\n")
+    }
+}
+
+val linuxVersionFile = tasks.register("generateLinuxVersion") {
+    val out = layout.buildDirectory.file("packaging/VERSION")
+    val v = version.toString()
+    inputs.property("version", v)
+    outputs.file(out)
+    doLast { out.get().asFile.also { it.parentFile.mkdirs() }.writeText("$v\n") }
+}
+
+tasks.register<Tar>("linuxTarball") {
+    group = "distribution"
+    description = "A self-contained Linux tarball of the CLI with the runner units and an installer."
+    dependsOn("installDist", toolPins, linuxVersionFile)
+    archiveBaseName.set("assay")
+    archiveVersion.set(version.toString())
+    archiveClassifier.set("linux")
+    archiveExtension.set("tar.gz")
+    compression = Compression.GZIP
+    isReproducibleFileOrder = true
+    isPreserveFileTimestamps = false
+    val root = "assay-$version-linux"
+    into(root) {
+        from(layout.buildDirectory.dir("install/assay")) { exclude("bin/*.bat") }
+        from("scripts/runner-preflight.sh") { into("bin") }
+        from("packaging/linux/install.sh")
+        from("packaging/linux/README-LINUX.md")
+        from("packaging/linux/scripts") { into("scripts") }
+        from(layout.buildDirectory.file("packaging/tool-pins.env")) { into("scripts") }
+        from(layout.buildDirectory.file("packaging/VERSION"))
+        from("ops") { into("ops") }
+        from("rules") { into("rules") }
+        from("docs/RUNNER-OPERATIONS.md") { into("docs") }
+        from("docs/RUNNER-DECISION.md") { into("docs") }
+        from("LICENSE")
+    }
+    eachFile {
+        if (path.endsWith(".sh") || path.contains("/bin/")) permissions { unix("rwxr-xr-x") } else permissions { unix("rw-r--r--") }
+    }
+    doLast {
+        val tar = archiveFile.get().asFile
+        val digest = MessageDigest.getInstance("SHA-256").digest(tar.readBytes()).joinToString("") { "%02x".format(it) }
+        File(tar.path + ".sha256").writeText("$digest  ${tar.name}\n")
+    }
+}
 
 tasks.register<JavaExec>("acceptanceTest") {
     group = "verification"

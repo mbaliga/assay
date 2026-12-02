@@ -189,8 +189,10 @@ private fun createFixture(args: Array<String>) {
 private fun usage() {
     println("Assay v1.1.0")
     println("commands:")
-    println("  audit --repo PATH --commit SHA --output-branch NAME --remote URL --tool-lock FILE --tools DIR [--scanners gitleaks,semgrep,osv,mobsf] [--semgrep-config FILE] [--apk FILE] [--online] [--ai off] [--push]   (exit 0 complete, 2 partial, 3 failed)")
-    println("  init-actions --repo PATH [--assay-ref REF] [--force]   (writes .github/workflows/assay.yml)")
+    println("  audit --repo PATH --commit SHA --output-branch NAME --remote URL --tool-lock FILE --tools DIR [--scanners gitleaks,semgrep,osv,mobsf] [--semgrep-config FILE] [--apk FILE] [--online] [--ai off|fake|asom|cloud:<provider>] [--push]   (exit 0 complete, 2 partial, 3 failed)")
+    println("  init-actions --repo PATH [--assay-ref REF] [--runs-on LABEL] [--force]   (writes .github/workflows/assay.yml)")
+    println("  remediate --repo PATH --source-commit SHA --source-repo OWNER/REPO --assay-output DIR --fingerprint FP --store DIR --ai fake|asom|cloud:<provider>   (a published finding to a proposed candidate)")
+    println("  prove-assemble --meta FILE --attempts DIR --before-audit DIR --after-audit DIR --out FILE   (proof evidence from an isolated proving run; exit 4 if the gate would refuse it)")
     println("  fixture-scan --repo PATH --bus PATH --source-repo SLUG --source-commit SHA")
     println("  normalize --scanner NAME --input FILE --root PATH --output FILE")
     println("  merge --root PATH --input scanner=FILE [--input scanner=FILE...] --output FILE")

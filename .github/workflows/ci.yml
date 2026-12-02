@@ -23,3 +23,11 @@ jobs:
         with:
           name: assay-v1-cli
           path: build/install/assay/**
+      - run: gradle linuxTarball --no-daemon
+      - run: scripts/test-linux-package.sh build/distributions/assay-*-linux.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: assay-linux-tarball
+          path: |
+            build/distributions/assay-*-linux.tar.gz
+            build/distributions/assay-*-linux.tar.gz.sha256
