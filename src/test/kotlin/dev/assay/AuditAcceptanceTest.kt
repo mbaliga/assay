@@ -123,6 +123,30 @@ fun main() {
         check(Files.readString(bus.resolve("index.json")).contains(result.runId))
     }
 
+    test("--ai fake explains non-secret findings only, labels them, and does not touch the run") {
+        installTools()
+        val result = AuditRunner(aiResolver = { dev.assay.ai.FakeProvider() }).run(config("work-ai", ai = "fake"))
+        check(result.exitCode == AuditExit.COMPLETE && result.findingCount == 3)
+        val pass = requireNotNull(result.aiPass) { "ai pass did not run" }
+        check(pass.written == 2 && pass.refused == 1 && pass.failed == 0) { "ai pass $pass" }
+        val evidence = result.outputRoot.resolve(".assay/runs/${result.runId}/evidence")
+        val files = Files.list(evidence).use { stream -> stream.map { it.fileName.toString() }.toList() }
+        check(files.size == 2 && files.all { it.matches(Regex("[0-9a-f]{64}\\.explanation\\.md")) }) { "evidence $files" }
+        val text = Files.readString(evidence.resolve(files.first()))
+        check(text.startsWith("<!-- assay-ai v1 kind=FAKE provider=fake model=assay-fake-1 -->")) { "header: ${text.lines().first()}" }
+        check(text.contains("not a scanner result"))
+        // The ratified index still verifies: the AI files are evidence, not findings.
+        IntegrationSchemas.validate(IntegrationSchemas.ASSAY_INDEX, Files.readString(result.outputRoot.resolve(".assay/assay-index.v1.json")))
+    }
+
+    test("a model that cannot be reached skips the pass and the run is still complete") {
+        installTools()
+        val result = AuditRunner(aiResolver = { throw dev.assay.ai.AiException("--ai cloud:openai needs the ASSAY_MODEL_KEY environment variable") })
+            .run(config("work-ai-down", ai = "cloud:openai"))
+        check(result.exitCode == AuditExit.COMPLETE && result.aiPass == null)
+        check(runCatching { AuditRunner().run(config("work-ai-bad", ai = "bogus")) }.exceptionOrNull() is AuditConfigException)
+    }
+
     test("a failing scanner yields PARTIAL with an explanation and no internal bus") {
         installTools(failing = setOf("osv"))
         val result = AuditRunner().run(config("work-partial"))
@@ -163,8 +187,8 @@ fun main() {
     test("config errors fail closed") {
         installTools()
         check(runCatching { AuditRunner().run(config("work-sha", sha = "0".repeat(40))) }.exceptionOrNull() is AuditConfigException)
-        val ai = runCatching { AuditRunner().run(config("work-ai", ai = "asom")) }.exceptionOrNull()
-        check(ai is AuditConfigException && ai.message!!.contains("not available"))
+        val ai = runCatching { AuditRunner().run(config("work-ai-unknown", ai = "cloud:nobody")) }.exceptionOrNull()
+        check(ai is AuditConfigException && ai.message!!.contains("not valid")) { "message: ${ai?.message}" }
     }
 
     test("fixture-scanner output is rejected by audit") {

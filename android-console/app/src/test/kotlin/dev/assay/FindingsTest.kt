@@ -215,6 +215,39 @@ class FindingsTest {
     }
 }
 
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class AiExplanationTest {
+    private val header = "<!-- assay-ai v1 kind=CLOUD provider=anthropic model=claude-sonnet-5-5 -->\n"
+
+    @Test
+    fun `a published explanation parses with its provenance`() {
+        val e = AiExplanation.parse(header + "AI-generated explanation, not a scanner result.\n\nTurn JavaScript off.\n")
+        assertTrue(e.isCloud && !e.isFake)
+        assertEquals("anthropic", e.provider)
+        assertTrue(e.label().startsWith("cloud model"))
+        assertTrue(e.text.contains("Turn JavaScript off."))
+        assertTrue(AiExplanation.parse("<!-- assay-ai v1 kind=FAKE provider=fake model=assay-fake-1 -->\nbody").label().contains("not a real model"))
+    }
+
+    @Test
+    fun `text without the engine's header, or with a malformed one, is not shown`() {
+        listOf(
+            "Just some text",
+            "<!-- assay-ai v1 kind=ORACLE provider=x model=y -->\nbody",
+            "<!-- assay-ai v1 kind=CLOUD provider=x model=y -->",
+            "<!-- assay-ai v1 kind=CLOUD provider=X model=y -->\nbody",
+            header + "x".repeat(20_000),
+        ).forEach { assertThrows(it.take(30), FindingsFormatException::class.java) { AiExplanation.parse(it) } }
+    }
+
+    @Test
+    fun `the path is under the run's evidence directory`() {
+        assertEquals(".assay/runs/r1/evidence/${"a".repeat(64)}.explanation.md", AiExplanation.path("r1", "a".repeat(64)))
+    }
+}
+
 private object JSONFirstFingerprint {
     fun of(sarif: String): String = Regex("\"assayFingerprint/v1\"\\s*:\\s*\"([0-9a-f]{64})\"").find(sarif)!!.groupValues[1]
 }

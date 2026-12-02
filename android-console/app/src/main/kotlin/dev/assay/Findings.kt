@@ -187,6 +187,8 @@ data class FindingsSnapshot(
     /** Null: no earlier COMPLETE run could be read, so "new since last run" is unavailable (never "everything is new"). */
     val diff: FindingsDiff?,
     val diffNote: String?,
+    /** The branch-head commit every read for this snapshot was pinned to; explanations are read at it too. */
+    val ref: String = "",
 ) {
     fun isNew(finding: AuditFinding): Boolean = diff?.newFingerprints?.contains(finding.fingerprint) == true
 
@@ -259,4 +261,41 @@ data class FindingsView(
     val issueDraft: IssueDraft? = null,
     val busy: Boolean = false,
     val message: UiMessage? = null,
+    val explanation: ExplanationState = ExplanationState.None,
 )
+
+/** An AI-written explanation published beside the evidence. Always shown as AI output, never as a finding. */
+data class AiExplanation(val kind: String, val provider: String, val model: String, val text: String) {
+    val isCloud: Boolean get() = kind == "CLOUD"
+    val isFake: Boolean get() = kind == "FAKE"
+
+    fun label(): String = when (kind) {
+        "LOCAL" -> "on-device model ($provider, $model)"
+        "CLOUD" -> "cloud model ($provider, $model)"
+        else -> "FAKE test provider, not a real model"
+    }
+
+    companion object {
+        private val HEADER = Regex("^<!-- assay-ai v1 kind=(LOCAL|CLOUD|FAKE) provider=([a-z0-9][a-z0-9._-]{0,63}) model=([A-Za-z0-9._:/-]{1,128}) -->\n")
+        const val MAX_CHARS = 8_000
+
+        fun path(runId: String, fingerprint: String) = ".assay/runs/$runId/evidence/$fingerprint.explanation.md"
+
+        /** Strict: without the engine's header line the text is not shown at all. */
+        fun parse(raw: String): AiExplanation {
+            if (raw.length > MAX_CHARS + 600) throw FindingsFormatException("The explanation is larger than expected.")
+            val header = HEADER.find(raw) ?: throw FindingsFormatException("The explanation has no valid AI header, so it is not shown.")
+            val body = raw.substring(header.range.last + 1).trim()
+            if (body.isEmpty()) throw FindingsFormatException("The explanation is empty.")
+            return AiExplanation(header.groupValues[1], header.groupValues[2], header.groupValues[3], body.take(MAX_CHARS))
+        }
+    }
+}
+
+sealed interface ExplanationState {
+    data object None : ExplanationState
+    data object Loading : ExplanationState
+    data object Missing : ExplanationState
+    data class Ready(val explanation: AiExplanation) : ExplanationState
+    data class Rejected(val reason: String) : ExplanationState
+}

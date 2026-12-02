@@ -96,6 +96,7 @@ interface ConsoleActions {
     fun unhideFinding(fingerprint: String)
     fun loadFindings(key: String)
     fun loadFleet()
+    fun loadExplanation(fingerprint: String)
     fun requestIssue(fingerprint: String)
     fun confirmIssue()
     fun cancelIssue()

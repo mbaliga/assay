@@ -117,4 +117,7 @@ class ScreenshotTest {
 
     @Test
     fun firstRunAfterConnectingLightAndDarkAtNormalAndDoubleFontSize() = captureStates("first_run_connected", TestFixtures.firstRunHalfway)
+
+    @Test
+    fun findingWithAiExplanationLightAndDarkAtNormalAndDoubleFontSize() = captureStates("finding_explained", TestFixtures.findingExplanationState)
 }

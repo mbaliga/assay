@@ -82,6 +82,17 @@ object TestFixtures {
         ),
     )
 
+    val findingExplanationState: ConsoleUiState = findingDetailState.copy(
+        findingsView = findingDetailState.findingsView!!.copy(
+            explanation = ExplanationState.Ready(
+                AiExplanation(
+                    "CLOUD", "anthropic", "claude-sonnet-5-5",
+                    "The WebView runs JavaScript from any page it loads. If it can load untrusted content, that content can call into your app. Turn JavaScript off unless this view only ever shows pages you control, and never expose native methods to it.",
+                ),
+            ),
+        ),
+    )
+
     private fun repo(name: String, private: Boolean = false, workflow: Boolean? = false, archived: Boolean = false, push: Boolean = true) =
         RepoSummary(RepoRef("octo", name), private, "main", archived, push, workflow)
 
@@ -144,6 +155,7 @@ object TestFixtures {
         override fun unhideFinding(fingerprint: String) = Unit
         override fun loadFindings(key: String) = Unit
         override fun loadFleet() = Unit
+        override fun loadExplanation(fingerprint: String) = Unit
         override fun requestIssue(fingerprint: String) = Unit
         override fun confirmIssue() = Unit
         override fun cancelIssue() = Unit

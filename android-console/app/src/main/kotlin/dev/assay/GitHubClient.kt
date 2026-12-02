@@ -265,7 +265,7 @@ class GitHubClient(
             note = "No earlier complete run could be read, so \"new since last run\" is unavailable." +
                 if (skipped) " An earlier run was skipped because it failed validation or could not be read." else ""
         }
-        return FindingsLoad.Ready(FindingsSnapshot(index, findings, diff, note))
+        return FindingsLoad.Ready(FindingsSnapshot(index, findings, diff, note, head))
     }
 
     private fun readRunFindings(repo: RepoRef, ref: String, index: FindingsIndex): List<AuditFinding> {
