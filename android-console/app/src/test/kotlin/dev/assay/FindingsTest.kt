@@ -198,6 +198,26 @@ class FindingsTest {
     }
 
     @Test
+    fun `the accepted-risk report is read at the pinned commit, and a missing or untrusted one means no acceptances`() {
+        val sarif = F.sample70()
+        val fp = FindingsParser.parseFindings(sarif, FindingsParser.parseIndex(F.index(sarif, "run-2"))).first { it.scanner == "Semgrep" }.fingerprint
+        val risk = """{"schemaVersion":"1.0.0","evaluatedOn":"2026-12-02","source":{"file":"x","present":true,"sha256":"${"1".repeat(64)}"},
+            "accepted":[{"fingerprint":"$fp","reason":"Only loads bundled pages","acceptedBy":"human:octocat","acceptedAt":"2026-12-01","expires":"2027-03-01"}],
+            "expired":[],"unmatched":[],"refused":[]}"""
+        val ready = load(F.Run("run-2", F.sha('a'), F.index(sarif, "run-2"), sarif, risk)) as FindingsLoad.Ready
+        val finding = ready.snapshot.findings.first { it.fingerprint == fp }
+        assertEquals("human:octocat", ready.snapshot.acceptanceFor(finding)!!.acceptedBy)
+        assertEquals(null, ready.snapshot.acceptanceFor(ready.snapshot.findings.first { it.scanner == "Gitleaks" }))
+        assertEquals(70, ready.snapshot.findings.size) // acceptance never removes a finding
+        val paths = generateSequence { server.takeRequest(10, java.util.concurrent.TimeUnit.MILLISECONDS) }.map { it.path!! }.toList()
+        assertTrue(paths.any { it.contains("accepted-risk.v1.json?ref=${F.sha('a')}") })
+        // No report, and a report that is not in the engine's shape, both mean "nothing is accepted".
+        assertTrue((load(run('a', "run-2", sarif)) as FindingsLoad.Ready).snapshot.risk.accepted.isEmpty())
+        val bad = load(F.Run("run-2", F.sha('a'), F.index(sarif, "run-2"), sarif, """{"schemaVersion":"1.0.0"}""")) as FindingsLoad.Ready
+        assertTrue(bad.snapshot.risk.accepted.isEmpty() && bad.snapshot.findings.size == 70)
+    }
+
+    @Test
     fun `no output branch yet is its own state`() {
         assertTrue(load() is FindingsLoad.NoOutput)
     }

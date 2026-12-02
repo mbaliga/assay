@@ -104,6 +104,12 @@ interface ConsoleActions {
     fun cancelPropose()
     fun confirmPropose()
     fun setModelProvider(spec: String)
+    fun setHideAccepted(hide: Boolean)
+    fun askAccept(fingerprint: String)
+    fun setAcceptReason(reason: String)
+    fun setAcceptDays(days: Int)
+    fun cancelAccept()
+    fun confirmAccept()
 
     fun openCandidate(key: String, candidateId: String)
     fun closeCandidate()

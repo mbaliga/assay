@@ -105,6 +105,12 @@ tasks.register<JavaExec>("proveAcceptanceTest") {
     mainClass.set("dev.assay.ProveAcceptanceTestKt")
 }
 
+tasks.register<JavaExec>("acceptedRiskAcceptanceTest") {
+    group = "verification"
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("dev.assay.AcceptedRiskAcceptanceTestKt")
+}
+
 tasks.named("check") {
     dependsOn(
         "acceptanceTest",
@@ -121,5 +127,6 @@ tasks.named("check") {
         "auditAcceptanceTest",
         "aiAcceptanceTest",
         "proveAcceptanceTest",
+        "acceptedRiskAcceptanceTest",
     )
 }

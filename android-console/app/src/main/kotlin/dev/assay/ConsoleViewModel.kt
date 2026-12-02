@@ -79,6 +79,8 @@ class ConsoleViewModel(
     private val hiddenStore: HiddenStore = InMemoryHiddenStore(),
     private val onboarding: OnboardingStore = InMemoryOnboardingStore(),
     private val modelPrefs: ModelPrefs = InMemoryModelPrefs(),
+    /** The date acceptances are stamped with. A parameter so tests are deterministic. */
+    private val today: () -> java.time.LocalDate = { java.time.LocalDate.now(java.time.ZoneOffset.UTC) },
 ) : ViewModel() {
     // Every write to `ui` goes through [mutate], so the main thread and IO coroutines cannot
     // overwrite each other's read-modify-write.
@@ -234,6 +236,8 @@ class ConsoleViewModel(
 
     fun setOnlyNew(enabled: Boolean) = mutateView { it.copy(filter = it.filter.copy(onlyNew = enabled), detail = null) }
 
+    fun setHideAccepted(hide: Boolean) = mutateView { it.copy(filter = it.filter.copy(hideAccepted = hide)) }
+
     fun setShowHidden(enabled: Boolean) = mutateView { it.copy(filter = it.filter.copy(showHidden = enabled)) }
 
     fun openFinding(fingerprint: String?) =
@@ -267,6 +271,26 @@ class ConsoleViewModel(
     }
 
     fun cancelPropose() = mutateView { it.copy(proposeAsk = false) }
+
+    /** Opens the "accept this risk" dialog. Secret findings cannot be accepted, and the decision must name a person. */
+    fun askAccept(fingerprint: String) {
+        val view = ui.findingsView ?: return
+        val state = ui.targets.firstOrNull { it.target.key == view.key } ?: return
+        val snapshot = (state.findings as? FindingsLoad.Ready)?.snapshot ?: return
+        val finding = snapshot.findings.firstOrNull { it.fingerprint == fingerprint } ?: return
+        val problem = when {
+            finding.isSecret -> "A committed secret cannot be accepted: rotate it."
+            ui.account == null -> "Check your token in Settings first, so the acceptance can name you."
+            else -> null
+        }
+        mutateView { it.copy(detail = fingerprint, acceptDraft = if (problem == null) AcceptDraft() else null, message = problem?.let { m -> UiMessage(m, true) }) }
+    }
+
+    fun setAcceptReason(reason: String) = mutateView { v -> v.acceptDraft?.let { v.copy(acceptDraft = it.copy(reason = reason.take(500))) } ?: v }
+
+    fun setAcceptDays(days: Int) = mutateView { v -> v.acceptDraft?.takeIf { days in AcceptDraft.PERIODS }?.let { v.copy(acceptDraft = it.copy(days = days)) } ?: v }
+
+    fun cancelAccept() = mutateView { it.copy(acceptDraft = null) }
 
     fun setModelProvider(spec: String) {
         if (!ModelChoices.isValid(spec)) return
@@ -589,6 +613,51 @@ class ConsoleViewModel(
                 throw e
             } catch (e: Exception) {
                 mutateView { it.copy(proposeAsk = false, message = UiMessage(unexpected(e), true)) }
+            } finally {
+                mutateView { it.copy(busy = false) }
+            }
+        }
+    }
+
+    /**
+     * Opens a pull request that adds an acceptance for the finding to the repository's accepted-risk file, dated
+     * today, expiring after the chosen period, in the signed-in person's name. Nothing changes until the pull
+     * request is merged and the next audit runs; the finding stays a finding either way.
+     */
+    @NetworkAction
+    fun confirmAccept() {
+        val view = ui.findingsView ?: return
+        val draft = view.acceptDraft ?: return
+        if (view.busy || !draft.valid) return
+        val fingerprint = view.detail ?: return
+        val state = ui.targets.firstOrNull { it.target.key == view.key } ?: return
+        val finding = (state.findings as? FindingsLoad.Ready)?.snapshot?.findings?.firstOrNull { it.fingerprint == fingerprint }
+        val login = ui.account
+        if (finding == null || finding.isSecret || login == null) {
+            mutateView { it.copy(acceptDraft = null) }
+            return
+        }
+        val start = today()
+        val entry = AcceptedRiskEntry(fingerprint, draft.reason.trim(), "human:$login", start.toString(), start.plusDays(draft.days.toLong()).toString())
+        mutateView { it.copy(busy = true, message = null) }
+        viewModelScope.launch(io) {
+            try {
+                val url = client.proposeFileChange(
+                    state.target.repo, AcceptedRiskEdit.FILE, "assay/accept-${fingerprint.take(8)}",
+                    "Accept risk for finding ${fingerprint.take(16)}",
+                    "Accept risk: ${finding.ruleId} in ${finding.file}",
+                    "Records that ${entry.acceptedBy} accepted finding `${fingerprint.take(16)}` (${finding.scanner}, ${finding.ruleId}) until ${entry.expires}.\n\n" +
+                        "Reason: ${entry.reason}\n\nMerging this does not hide the finding from the scanners. The next audit marks it as an accepted risk, and the acceptance expires on its own.",
+                ) { existing -> AcceptedRiskEdit.addEntry(existing, entry) }
+                mutateView { it.copy(acceptDraft = null, message = UiMessage("Pull request opened. Merge it to record the acceptance; the next audit will show it.", false, url)) }
+            } catch (e: GitHubException) {
+                mutateView { it.copy(message = UiMessage(e.message.orEmpty(), true)) }
+            } catch (e: IllegalArgumentException) {
+                mutateView { it.copy(message = UiMessage(e.message ?: "Invalid acceptance.", true)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                mutateView { it.copy(message = UiMessage(unexpected(e), true)) }
             } finally {
                 mutateView { it.copy(busy = false) }
             }

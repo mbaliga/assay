@@ -92,6 +92,12 @@ class AssayHomeActivity : ComponentActivity() {
         override fun cancelPropose() = viewModel.cancelPropose()
         override fun confirmPropose() = viewModel.confirmPropose()
         override fun setModelProvider(spec: String) = viewModel.setModelProvider(spec)
+        override fun setHideAccepted(hide: Boolean) = viewModel.setHideAccepted(hide)
+        override fun askAccept(fingerprint: String) = viewModel.askAccept(fingerprint)
+        override fun setAcceptReason(reason: String) = viewModel.setAcceptReason(reason)
+        override fun setAcceptDays(days: Int) = viewModel.setAcceptDays(days)
+        override fun cancelAccept() = viewModel.cancelAccept()
+        override fun confirmAccept() = viewModel.confirmAccept()
 
         override fun openCandidate(key: String, candidateId: String) = viewModel.openCandidate(key, candidateId)
         override fun closeCandidate() = viewModel.closeCandidate()
