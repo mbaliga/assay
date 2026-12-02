@@ -40,7 +40,7 @@ Every AI artifact records `provenance` (`LOCAL`, `CLOUD` or `FAKE`), provider, m
 
 ## Proof
 
-The test is written to `.assay/tests/proving/<provingId>.<ext>` on the output branch, not onto the fix branch: the candidate identity digests the fix branch's canonical diff, which must contain only the fix. `assay-prove.yml` runs it twice on the audited commit (must fail on an assertion) and twice on the fix commit (must pass), in a network-less sandbox that is proven offline first, replays the originating scanner on both trees, and passes the results to `prove-record`, which only records them. `candidate-proof` then lets `ProofGate` decide. See [CANDIDATE-LIFECYCLE.md](CANDIDATE-LIFECYCLE.md).
+The test is written to `.assay/tests/proving/<provingId>.<ext>` on the output branch, not onto the fix branch: the candidate identity digests the fix branch's canonical diff, which must contain only the fix. `assay-prove.yml` runs it twice on the audited commit (must fail on an assertion) and twice on the fix commit (must pass), in a network-less sandbox that is proven offline first (unprivileged uid, read-only `/tmp` copies, cleared environment), replays the originating scanner on both trees, and passes the results to `prove-record`, which only records them. `candidate-proof` then lets `ProofGate` decide. See [CANDIDATE-LIFECYCLE.md](CANDIDATE-LIFECYCLE.md).
 
 ## Limits of this release
 
@@ -48,3 +48,8 @@ The test is written to `.assay/tests/proving/<provingId>.<ext>` on the output br
 - Only findings with a file path the repository contains and under 64 KiB can be proposed for.
 - The real-model path (cloud or ASOM) is covered by unit tests with a mock HTTP server, not by a run against a live model.
 - MobSF findings have no proving-test replay on a hosted runner.
+
+
+## Known limitation: proof is not weakness-specific
+
+`ProofGate` accepts any test that fails twice before, passes twice after, with a cleared scanner replay. Nothing ties the AI-written assertion to the finding's weakness, so the human approver must read the test source (under `.assay/tests/proving/`) before approving. Candidate workflows are serialised per bus branch by a concurrency group; a stale lease still fails closed.

@@ -27,6 +27,13 @@ internal object AiHttp {
         .build()
 
     /** Validates [baseUrl] and returns it without a trailing slash. */
+    /** A key must be sendable in a header; anything else is rejected without echoing it. */
+    fun requireSafeKey(key: String?) {
+        if (!key.isNullOrBlank() && !key.matches(Regex("[\\u0021-\\u007E]+"))) {
+            throw AiException("the API key contains characters that cannot be sent in a header", AiException.Kind.NOT_CONFIGURED)
+        }
+    }
+
     fun validateBaseUrl(baseUrl: String): URI {
         val uri = try {
             URI.create(baseUrl.trim())
@@ -67,7 +74,12 @@ internal object AiHttp {
             .header("Content-Type", "application/json")
             .header("Accept", "application/json")
             .header("User-Agent", "Assay/1.1.0")
-        headers.forEach { (k, v) -> builder.header(k, v) }
+        try {
+            headers.forEach { (k, v) -> builder.header(k, v) }
+        } catch (_: IllegalArgumentException) {
+            // The JDK's message would include the rejected header value, which may be the key.
+            throw AiException("$label request headers are invalid (check the API key)", AiException.Kind.NOT_CONFIGURED)
+        }
         val request = builder.POST(HttpRequest.BodyPublishers.ofString(body)).build()
         try {
             val response = client.send(request, HttpResponse.BodyHandlers.ofInputStream())
@@ -134,6 +146,10 @@ class OpenAiCompatProvider(
     private val maxResponseBytes: Int = AiHttp.DEFAULT_MAX_RESPONSE_BYTES,
 ) : ModelProvider {
     private val base: URI = AiHttp.validateBaseUrl(baseUrl)
+
+    init {
+        AiHttp.requireSafeKey(apiKey)
+    }
 
     /** Host the key is pinned to. */
     val configuredHost: String get() = base.host

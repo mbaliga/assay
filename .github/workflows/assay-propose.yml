@@ -14,6 +14,10 @@ on:
         description: Ref of the audited repository (empty = the caller's own ref). Must be the commit the audit ran on.
         type: string
         default: ''
+      target_dir:
+        description: Subdirectory that was scanned (finding paths are relative to it).
+        type: string
+        default: '.'
       output_branch:
         description: Branch holding the ratified .assay/ tree of the audit.
         type: string
@@ -74,11 +78,16 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: write
+    # One candidate workflow at a time per bus branch: they all read and replace the same candidate store.
+    concurrency:
+      group: assay-candidates-${{ github.repository }}-${{ inputs.internal_branch }}
+      cancel-in-progress: false
     outputs:
       candidate_id: ${{ steps.summary.outputs.candidate_id }}
       fix_branch: ${{ steps.summary.outputs.fix_branch }}
       proving_id: ${{ steps.summary.outputs.proving_id }}
     env:
+      INPUT_TARGET_DIR: ${{ inputs.target_dir }}
       INPUT_OUTPUT_BRANCH: ${{ inputs.output_branch }}
       INPUT_INTERNAL_BRANCH: ${{ inputs.internal_branch }}
       INPUT_FINDING: ${{ inputs.finding }}
@@ -93,6 +102,7 @@ jobs:
         run: |
           set -euo pipefail
           branch='^[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$'
+          [[ "$INPUT_TARGET_DIR" =~ ^[A-Za-z0-9._/-]+$ && "$INPUT_TARGET_DIR" != *..* ]] || { echo "invalid target_dir"; exit 1; }
           [[ "$INPUT_OUTPUT_BRANCH" =~ $branch && "$INPUT_OUTPUT_BRANCH" != *..* ]] || { echo "invalid output_branch"; exit 1; }
           [[ "$INPUT_INTERNAL_BRANCH" =~ $branch && "$INPUT_INTERNAL_BRANCH" != *..* ]] || { echo "invalid internal_branch"; exit 1; }
           [[ "$INPUT_FINDING" =~ ^[0-9a-f]{12,64}$ ]] || { echo "finding must be a fingerprint prefix of 12-64 hex characters"; exit 1; }
@@ -158,7 +168,7 @@ jobs:
           set -euo pipefail
           ASSAY=assay-engine/build/install/assay/bin/assay
           "$ASSAY" propose --repo target --assay-dir "$RUNNER_TEMP/out" --store "$RUNNER_TEMP/store" \
-            --source-repo "$GITHUB_REPOSITORY" --finding "$INPUT_FINDING" --ai "$INPUT_AI" \
+            --source-repo "$GITHUB_REPOSITORY" --scan-dir "$INPUT_TARGET_DIR" --finding "$INPUT_FINDING" --ai "$INPUT_AI" \
             --test-kind "$INPUT_TEST_KIND" > "$RUNNER_TEMP/summary.json"
           cat "$RUNNER_TEMP/summary.json"
           {
@@ -179,6 +189,8 @@ jobs:
           ASSAY=assay-engine/build/install/assay/bin/assay
           # 1. The fix branch (the work tree is on it). Lease on "absent": never overwrite someone else's branch.
           git -C target push --force-with-lease="refs/heads/$FIX_BRANCH:" origin "HEAD:refs/heads/$FIX_BRANCH"
+          # If a later step fails the ledger is not persisted, so do not leave an orphan fix branch behind.
+          trap 'echo "rolling back the fix branch $FIX_BRANCH"; git -C target push origin --delete "refs/heads/$FIX_BRANCH" || true' ERR
           # 2. The ratified tree: proving test, evidence, proving-tests.v1.json, SARIF refs.
           "$ASSAY" publish-assay-tree --repo target --branch "$INPUT_OUTPUT_BRANCH" --tree "$RUNNER_TEMP/out" \
             --expected-remote "$OUT_TIP" --message "Assay proposal $CANDIDATE"
@@ -187,6 +199,7 @@ jobs:
           BUS_SRC="$(jq -r '. as $i | .runs[] | select(.runId == $i.latestComplete) | .sourceCommit' "$RUNNER_TEMP/bus/index.json")"
           "$ASSAY" publish-bus-git --repo target --bus "$RUNNER_TEMP/bus" --branch "$INPUT_INTERNAL_BRANCH" \
             --source-commit "$BUS_SRC" --expected-remote "$BUS_TIP" --remote origin
+          trap - ERR
 
       - name: Upload the evidence
         if: always()

@@ -19,6 +19,7 @@ class AnthropicProvider(
 
     init {
         if (apiKey.isBlank()) throw AiException("anthropic API key is missing", AiException.Kind.NOT_CONFIGURED)
+        AiHttp.requireSafeKey(apiKey)
     }
 
     /** Host the key is pinned to. */

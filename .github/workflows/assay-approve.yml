@@ -58,6 +58,10 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+    # One candidate workflow at a time per bus branch: they all read and replace the same candidate store.
+    concurrency:
+      group: assay-candidates-${{ github.repository }}-${{ inputs.internal_branch }}
+      cancel-in-progress: false
     outputs:
       lifecycle: ${{ steps.result.outputs.lifecycle }}
       pr_url: ${{ steps.pr.outputs.pr_url }}

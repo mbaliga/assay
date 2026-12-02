@@ -350,6 +350,20 @@ fun main() {
             }
             println("PASS factory: unknown spec is NOT_CONFIGURED and lists valid specs")
         }
+        run {
+            val bad = "sk-secret-value\nwith-newline"
+            val kinds = listOf(
+                runCatching { OpenAiCompatProvider("https://api.openai.com/v1", "m", bad, ProvenanceKind.CLOUD, "openai") },
+                runCatching { AnthropicProvider(bad, "m") },
+                runCatching { ProviderFactory.fromSpec("cloud:openai", mapOf("ASSAY_MODEL_KEY" to bad, "ASSAY_MODEL" to "m")) },
+            )
+            kinds.forEach { result ->
+                val e = result.exceptionOrNull()
+                check(e is AiException && e.kind == AiException.Kind.NOT_CONFIGURED) { "unsafe key accepted: $e" }
+                check(!e.message.orEmpty().contains("secret-value")) { "the key must never appear in the message" }
+            }
+            println("PASS an API key with control characters is rejected without being echoed")
+        }
     } finally {
         server.stop(0)
     }

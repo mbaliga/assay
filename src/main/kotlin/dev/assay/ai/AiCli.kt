@@ -88,6 +88,11 @@ object AiCli {
         val store = CandidateStore(Path.of(options.required("--store")))
         val sourceRepo = options.required("--source-repo")
         val at = options.optional("--at")?.let(Instant::parse) ?: Instant.now()
+        // Validate inputs before looking at repository state.
+        val scanDir = options.optional("--scan-dir") ?: "."
+        require(scanDir == "." || (scanDir.matches(Regex("[A-Za-z0-9._/-]{1,200}")) && scanDir.split('/').none { it.isEmpty() || it == "." || it == ".." })) {
+            "--scan-dir must be a relative directory inside the repository"
+        }
         val provider = provider(options, env)
         val git = Git(repo)
         require(git.out("status", "--porcelain=v1", "--untracked-files=normal").isBlank()) { "the work tree must be clean" }
@@ -103,18 +108,28 @@ object AiCli {
         ) { "EXPLOIT_POC is only allowed for Semgrep injection-class rules" }
 
         val view = FindingView.of(finding)
+        // Finding paths are relative to the directory that was scanned; git, the model's diff and the candidate
+        // identity all use repository-root-relative paths.
         val relative = finding.location.file
-        val source = readSource(repo, relative)
-        val files = mapOf(relative to source.shown)
+        val repoRelative = if (scanDir == ".") relative else "$scanDir/$relative"
+        val source = readSource(repo, repoRelative, finding)
+        if (provider.provenance.kind == ProvenanceKind.CLOUD && finding.scanner == Scanner.GITLEAKS && source.findingValues.isEmpty()) {
+            throw AiException(
+                "the leaked value on the finding's lines could not be isolated, so the file is not sent to a cloud provider",
+                AiException.Kind.POLICY,
+            )
+        }
+        val files = mapOf(repoRelative to source.shown)
         val advisor = AiAdvisor(provider)
         val provingId = ProvingId.of(finding)
         val proposal = advisor.proposePatch(view, files)
         // The model saw masked secrets; map them back so the diff applies to the real file.
         val canonicalPatch = canonicalPatch(git, source.unmask(proposal.diff))
-        val runner = RunnerDetector.detect(repo)
+        val runner = RunnerDetector.detect(if (scanDir == ".") repo else repo.resolve(scanDir))
         val test = advisor.generateProvingTest(
             view, provingId, files, proposal.diff, kind, runner,
-            literalSha256s = if (finding.scanner == Scanner.GITLEAKS) source.secretDigests(finding.location.startLine, finding.location.endLine) else emptyList(),
+            literalSha256s = source.findingValues.map { Fingerprints.sha256(it.toByteArray()) }.distinct(),
+            targetFiles = listOf(relative),
         )
 
         val identity = CandidateIdentity.create(
@@ -125,24 +140,35 @@ object AiCli {
             patchDigest = Fingerprints.sha256(canonicalPatch),
             testDigest = Fingerprints.sha256(test.source.toByteArray()),
         )
-        val created = CandidateLedger.create(identity, "system:assay", at)
-        store.create(created.snapshot())
         // The candidate's origin is on the record: the proposing actor says whether a model or the CI fake wrote it.
         val actor = if (provider.provenance.kind == ProvenanceKind.FAKE) "system:assay-ai-fake" else "system:assay-ai"
-        store.update(created.propose(1, actor, at), 1)
+        val ledger = CandidateLedger.create(identity, "system:assay", at)
+        val genesis = ledger.snapshot()
+        val proposed = ledger.propose(1, actor, at)
 
+        val originalBranch = git.run("symbolic-ref", "--quiet", "--short", "HEAD", allowed = setOf(0, 1)).text().trim().ifEmpty { null }
         val patchFile = Files.createTempFile("assay-candidate-", ".patch")
-        try {
-            Files.write(patchFile, canonicalPatch)
-            CandidateGitWorkspace(repo).prepare(identity, patchFile)
-        } finally {
-            Files.deleteIfExists(patchFile)
-        }
         val stamp = mapOf(
             "GIT_AUTHOR_NAME" to "Assay", "GIT_AUTHOR_EMAIL" to "assay@localhost.invalid", "GIT_AUTHOR_DATE" to at.toString(),
             "GIT_COMMITTER_NAME" to "Assay", "GIT_COMMITTER_EMAIL" to "assay@localhost.invalid", "GIT_COMMITTER_DATE" to at.toString(),
         )
-        Git(repo, stamp).run("commit", "-q", "-m", "Assay candidate ${identity.candidateId}: ${finding.ruleId}\n\nProposed fix for a scanner finding. Not applied until proof passes and a person approves.")
+        try {
+            Files.write(patchFile, canonicalPatch)
+            CandidateGitWorkspace(repo).prepare(identity, patchFile)
+            Git(repo, stamp).run("commit", "-q", "-m", "Assay candidate ${identity.candidateId}: ${finding.ruleId}\n\nProposed fix for a scanner finding. Not applied until proof passes and a person approves.")
+        } catch (failure: Throwable) {
+            // Leave the repository as it was; no candidate has been recorded yet.
+            git.run("reset", "-q", "--hard", "HEAD", allowed = setOf(0, 128))
+            if (originalBranch != null) git.run("switch", "-q", originalBranch, allowed = setOf(0, 1, 128))
+            else git.run("switch", "-q", "--detach", head, allowed = setOf(0, 1, 128))
+            git.run("branch", "-D", identity.fixBranch, allowed = setOf(0, 1, 128))
+            throw failure
+        } finally {
+            Files.deleteIfExists(patchFile)
+        }
+        // Only now, with the fix commit in place, does the candidate exist.
+        store.create(genesis)
+        store.update(proposed, 1)
         val fixCommit = git.out("rev-parse", "HEAD")
 
         val plan = ProvingPlan(
@@ -150,7 +176,7 @@ object AiCli {
             candidateId = identity.candidateId,
             runner = runner,
             testKind = kind,
-            targetFiles = files.keys.sorted(),
+            targetFiles = listOf(relative),
             testFile = runner.fileName,
             description = test.description,
             provenance = provider.provenance.kind.name,
@@ -253,34 +279,62 @@ object AiCli {
         return findings.filter { it.fingerprint.startsWith(reference) }.singleOrNull() ?: error("no unique finding matches $reference")
     }
 
-    /** A source file as the model sees it: secret values masked, with the way back kept locally. */
-    private class MaskedSource(val original: String, val shown: String, val mapping: Map<String, String>) {
+    /**
+     * A source file as the model sees it: secret values masked, with the way back kept locally.
+     * [findingValues] are the raw secret values on the finding's own lines (hashed for the proving test).
+     */
+    private class MaskedSource(val shown: String, val mapping: Map<String, String>, val findingValues: List<String>) {
         /** Restores masked secrets in context and removed lines; a diff that ADDS a placeholder is rejected. */
-        fun unmask(diff: String): String = diff.lines().joinToString("\n") { line ->
-            val adds = line.startsWith("+") && !line.startsWith("+++")
-            if (adds && "{{ASSAY_MASKED_" in line) {
-                throw AiException("patch rejected: it would write a masked secret into the source", AiException.Kind.INVALID_RESPONSE)
+        fun unmask(diff: String): String = DiffParser.parse(diff).joinToString("\n", postfix = "\n") { (kind, line) ->
+            if (kind == DiffLineKind.ADDED) {
+                if ("{{ASSAY_MASKED_" in line) {
+                    throw AiException("patch rejected: it would write a masked secret into the source", AiException.Kind.INVALID_RESPONSE)
+                }
+                line
+            } else {
+                mapping.entries.fold(line) { text, (placeholder, value) -> text.replace(placeholder, value) }
             }
-            if (adds) line else mapping.entries.fold(line) { text, (placeholder, value) -> text.replace(placeholder, value) }
-        }
-
-        /** SHA-256 of each secret value on the finding's own lines, for the proving test. */
-        fun secretDigests(startLine: Int, endLine: Int): List<String> {
-            val lines = original.lines()
-            val span = lines.subList((startLine - 1).coerceIn(0, lines.size), endLine.coerceIn(0, lines.size)).joinToString("\n")
-            return Redaction.maskSecrets(span).second.values.map { Fingerprints.sha256(it.toByteArray()) }.distinct()
         }
     }
 
-    private fun readSource(repo: Path, relative: String): MaskedSource {
-        val path = repo.resolve(relative).normalize()
-        require(path.startsWith(repo) && relative.split('/').none { it == ".." }) { "finding path escapes the repository" }
-        require(Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS) && !Files.isSymbolicLink(path)) { "$relative is not a regular file at the audited commit" }
-        require(Files.size(path) <= 64 * 1024) { "$relative is larger than 64 KiB; the model is not shown files that large" }
-        val text = Files.readString(path)
-        val (shown, mapping) = Redaction.maskSecrets(text)
-        require(!Redaction.containsSecret(shown)) { "$relative still contains secret-like text after masking; it cannot be shown to a model" }
-        return MaskedSource(text, shown, mapping)
+    private val STRING_LITERAL = Regex("([\"'])((?:[^\"'\\\\\\n]|\\\\.){4,})\\1")
+    private val PLACEHOLDER = Regex("\\{\\{ASSAY_MASKED_\\d+}}")
+
+    private fun readSource(repo: Path, repoRelative: String, finding: Finding): MaskedSource {
+        val realRepo = repo.toRealPath()
+        val path = realRepo.resolve(repoRelative).normalize()
+        require(repoRelative.split('/').none { it == ".." } && path.startsWith(realRepo)) { "finding path escapes the repository" }
+        require(Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) { "$repoRelative is not a regular file at the audited commit" }
+        // The lexical path must be the real path: a symlinked directory on the way could lead outside the checkout.
+        require(path.toRealPath() == path) { "$repoRelative goes through a symlink" }
+        require(Files.size(path) <= 64 * 1024) { "$repoRelative is larger than 64 KiB; the model is not shown files that large" }
+        val (masked, mapping) = Redaction.maskSecrets(Files.readString(path))
+        val table = LinkedHashMap(mapping)
+        val lines = masked.split("\n").toMutableList()
+        val values = linkedSetOf<String>()
+        val first = (finding.location.startLine - 1).coerceIn(0, lines.size)
+        val last = finding.location.endLine.coerceIn(first, lines.size)
+        for (index in first until last) {
+            // Whatever Redaction already masked on the finding's lines is a leaked value.
+            PLACEHOLDER.findAll(lines[index]).forEach { table[it.value]?.let(values::add) }
+            if (finding.scanner == Scanner.GITLEAKS) {
+                // Gitleaks found something Redaction's patterns may not know: mask every string literal on its lines.
+                lines[index] = STRING_LITERAL.replace(lines[index]) { m ->
+                    val inner = m.groupValues[2]
+                    if (inner.startsWith("{{ASSAY_MASKED_")) {
+                        m.value
+                    } else {
+                        val placeholder = table.entries.firstOrNull { it.value == inner }?.key
+                            ?: "{{ASSAY_MASKED_${table.size + 1}}}".also { table[it] = inner }
+                        values += inner
+                        m.groupValues[1] + placeholder + m.groupValues[1]
+                    }
+                }
+            }
+        }
+        val shown = lines.joinToString("\n")
+        require(!Redaction.containsSecret(shown)) { "$repoRelative still contains secret-like text after masking; it cannot be shown to a model" }
+        return MaskedSource(shown, table, values.toList())
     }
 
     private class Opts(args: List<String>) {

@@ -368,6 +368,142 @@ fun main() {
         check(failure != null && failure.message!!.contains("legacy-only")) { "got $failure" }
     }
 
+    // ---- review fixes ---------------------------------------------------------------------
+
+    fun assayDirFor(name: String, commit: String, file: String, line: Int): Pair<Path, Finding> {
+        val dir = Files.createDirectories(base.resolve(name))
+        val f = Finding(
+            scanner = Scanner.GITLEAKS, ruleId = "generic-api-key", message = "Detected a Generic API Key",
+            location = Location(file, line), context = "REDACTED", level = SarifLevel.ERROR,
+        )
+        AssayOutputWriterV1(dir).write(
+            runId = "20261104T010000Z-${commit.take(7)}",
+            projectRef = AssayProjectRefV1("https://github.com/octo/sample.git"),
+            sourceCommit = commit, assayCommitPlaceholder = AssayOutputWriterV1.ASSAY_COMMIT_PLACEHOLDER,
+            tool = AssayToolRefV1("assay", "1.1.0"), startedAt = Instant.parse(at), finishedAt = Instant.parse(at),
+            findings = listOf(f), completeness = AssayCompletenessV1.COMPLETE,
+        )
+        return dir to f
+    }
+    fun commitAll(repo: Path) {
+        git(repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "add", "-A")
+        git(repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "init")
+    }
+    fun cloudKind(inner: ModelProvider, log: MutableList<String>) = object : ModelProvider {
+        override val provenance = AiProvenance(ProvenanceKind.CLOUD, "scripted-cloud", "scripted-1")
+        override fun complete(system: String, user: String, params: CompletionParams): Completion {
+            log += system + "\n" + user
+            return Completion(inner.complete(system, user, params).text, provenance)
+        }
+    }
+
+    test("a removed line that starts with '-- ' is a content line, not a file header; hunk counts are enforced") {
+        val sql = mapOf("q.sql" to "-- old comment\nSELECT 1;\n")
+        val ok = "diff --git a/q.sql b/q.sql\n--- a/q.sql\n+++ b/q.sql\n@@ -1,2 +1,1 @@\n--- old comment\n SELECT 1;\n"
+        check(DiffValidator.validate(ok, sql.keys) == listOf("q.sql"))
+        val tooMany = "diff --git a/q.sql b/q.sql\n--- a/q.sql\n+++ b/q.sql\n@@ -1,1 +1,1 @@\n-one\n-two\n+x\n"
+        rejected(AiException.Kind.INVALID_RESPONSE) { DiffValidator.validate(tooMany, sql.keys) }
+        val tooFew = "diff --git a/q.sql b/q.sql\n--- a/q.sql\n+++ b/q.sql\n@@ -1,3 +1,3 @@\n-one\n+x\n"
+        rejected(AiException.Kind.INVALID_RESPONSE) { DiffValidator.validate(tooFew, sql.keys) }
+    }
+
+    test("an added line starting with '++' that carries a masked placeholder is still rejected") {
+        val (repo6, commit6) = newRepo("repo6")
+        val (assay6, finding6) = newAssayDir("assay6", commit6)
+        val sneaky = Json.stringify(
+            Json.obj(
+                "rationale" to Json.str("x"),
+                "diff" to Json.str("diff --git a/$relative b/$relative\n--- a/$relative\n+++ b/$relative\n@@ -1,1 +1,1 @@\n-package dev.assaysample;\n+++x = \"{{ASSAY_MASKED_1}}\";\n"),
+            ),
+        )
+        rejected(AiException.Kind.INVALID_RESPONSE) { propose(repo6, assay6, base.resolve("store6"), finding6, scripted(sneaky)) }
+        check(git(repo6, "status", "--porcelain").isBlank())
+    }
+
+    test("a path that goes through a symlinked directory is refused, never read") {
+        val outside = Files.createDirectories(base.resolve("outside"))
+        Files.writeString(outside.resolve("x.java"), "class X { String K = \"ordinary text\"; }\n")
+        val repo7 = Files.createDirectories(base.resolve("repo7"))
+        git(repo7, "init", "-q", "-b", "main")
+        Files.createSymbolicLink(repo7.resolve("link"), outside)
+        Files.writeString(repo7.resolve("README.md"), "x")
+        commitAll(repo7)
+        val (assay7, finding7) = assayDirFor("assay7", git(repo7, "rev-parse", "HEAD"), "link/x.java", 1)
+        val failure = runCatching { propose(repo7, assay7, base.resolve("store7"), finding7, FakeProvider()) }.exceptionOrNull()
+        check(failure != null && failure.message!!.contains("symlink")) { "got $failure" }
+    }
+
+    test("a secret Redaction does not recognise is still masked from a cloud model, and the test gets its hash") {
+        val repo8 = Files.createDirectories(base.resolve("repo8"))
+        git(repo8, "init", "-q", "-b", "main")
+        val file = "app/Billing.java"
+        Files.createDirectories(repo8.resolve("app"))
+        val leaked = "sk_live_51HabcdefGHIJKLMNOP"
+        Files.writeString(repo8.resolve(file), "package app;\n\npublic class Billing {\n    private static final String STRIPE_KEY = \"$leaked\";\n    int other = 1;\n}\n")
+        commitAll(repo8)
+        val (assay8, finding8) = assayDirFor("assay8", git(repo8, "rev-parse", "HEAD"), file, 4)
+        val log = mutableListOf<String>()
+        propose(repo8, assay8, base.resolve("store8"), finding8, cloudKind(FakeProvider(), log))
+        check(log.isNotEmpty() && log.none { leaked in it }) { "the leaked value reached the cloud provider" }
+        check(leaked !in Files.readString(repo8.resolve(file)))
+        val generated = Files.readString(assay8.resolve(".assay/tests/proving/${ProvingId.of(finding8)}.java"))
+        check(Fingerprints.sha256(leaked.toByteArray()) in generated) { "the engine-computed hash is in the test" }
+        check(leaked !in generated)
+        // A secret finding whose line has nothing the engine can isolate is not sent to a cloud provider at all.
+        val repo9 = Files.createDirectories(base.resolve("repo9"))
+        git(repo9, "init", "-q", "-b", "main")
+        Files.writeString(repo9.resolve("A.java"), "class A {\n    int x = 5;\n}\n")
+        commitAll(repo9)
+        val (assay9, finding9) = assayDirFor("assay9", git(repo9, "rev-parse", "HEAD"), "A.java", 2)
+        val sent = mutableListOf<String>()
+        rejected(AiException.Kind.POLICY) { propose(repo9, assay9, base.resolve("store9"), finding9, cloudKind(FakeProvider(), sent)) }
+        check(sent.isEmpty()) { "nothing may be sent when the value cannot be isolated" }
+    }
+
+    test("a failing commit leaves no candidate, no fix branch, and the repository as it was") {
+        val (repo10, commit10) = newRepo("repo10")
+        val (assay10, finding10) = newAssayDir("assay10", commit10)
+        val hook = repo10.resolve(".git/hooks/pre-commit")
+        Files.writeString(hook, "#!/bin/sh\nexit 1\n")
+        hook.toFile().setExecutable(true)
+        check(runCatching { propose(repo10, assay10, base.resolve("store10"), finding10, FakeProvider()) }.isFailure)
+        check(CandidateStore(base.resolve("store10")).list().isEmpty()) { "no candidate may be recorded for a fix that does not exist" }
+        check(git(repo10, "branch", "--list", "assay/fix/*").isBlank())
+        check(git(repo10, "rev-parse", "--abbrev-ref", "HEAD") == "main" && git(repo10, "status", "--porcelain").isBlank())
+    }
+
+    test("--scan-dir: finding paths are relative to the scanned directory, diffs and git use root-relative paths") {
+        val repo11 = Files.createDirectories(base.resolve("repo11"))
+        git(repo11, "init", "-q", "-b", "main")
+        val mono = "mono/$relative"
+        Files.createDirectories(repo11.resolve(mono).parent)
+        Files.writeString(repo11.resolve(mono), sampleSource)
+        commitAll(repo11)
+        val (assay11, finding11) = assayDirFor("assay11", git(repo11, "rev-parse", "HEAD"), relative, keyLine)
+        AiCli.run(
+            arrayOf(
+                "propose", "--repo", repo11.toString(), "--assay-dir", assay11.toString(), "--store", base.resolve("store11").toString(),
+                "--source-repo", "octo/sample", "--scan-dir", "mono", "--finding", finding11.fingerprint, "--ai", "fake", "--at", at,
+            ),
+            env, FakeProvider(),
+        )
+        val record11 = CandidateStore(base.resolve("store11")).list().single()
+        check(secretLiteral !in Files.readString(repo11.resolve(mono)))
+        check(CandidateGitWorkspace(repo11).verifiedHead(record11.identity).isNotBlank())
+        check(OutputAmender.loadPlans(assay11).getValue(record11.identity.provingId).targetFiles == listOf(relative))
+        check(runCatching {
+            AiCli.run(arrayOf("propose", "--repo", repo11.toString(), "--assay-dir", assay11.toString(), "--store", base.resolve("s12").toString(),
+                "--source-repo", "octo/sample", "--scan-dir", "../x", "--finding", finding11.fingerprint, "--ai", "fake"), env, FakeProvider())
+        }.exceptionOrNull()?.message?.contains("--scan-dir") == true)
+    }
+
+    test("refreshing with no entries drops a stale provingTestRef from the SARIF") {
+        OutputAmender.refreshProving(assay, emptyList())
+        val run = assay.resolve(".assay/runs/${OutputAmender.readIndex(assay).runId}")
+        check("\"provingTestRef\"" !in Files.readString(run.resolve("findings.sarif")))
+        check(OutputAmender.readIndex(assay).provingTests.count == 0)
+    }
+
     println("$passed AI assertions passed")
 }
 

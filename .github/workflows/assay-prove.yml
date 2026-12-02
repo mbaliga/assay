@@ -66,6 +66,10 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: write
+    # One candidate workflow at a time per bus branch: they all read and replace the same candidate store.
+    concurrency:
+      group: assay-candidates-${{ github.repository }}-${{ inputs.internal_branch }}
+      cancel-in-progress: false
     outputs:
       proof_digest: ${{ steps.record.outputs.proof_digest }}
     env:
@@ -181,37 +185,48 @@ jobs:
             '{schemaVersion: "1.0.0", tools: {($s): {version: $v, sha256: $d}}}' > "$RUNNER_TEMP/assay-tool-lock.json"
           { echo "TOOL=$TOOL"; echo "TOOL_VERSION=$VER"; } >> "$GITHUB_ENV"
 
-      # ---- execution: no job token, no network. The test is AI-written; it runs only here. ----
-      - name: Run the proving test twice before the fix and twice after, with no network
+      # ---- execution: no job token, no network, no write access to anything the job later trusts. ----
+      # The test is AI-written. It runs as `nobody` in a network-less namespace, from read-only COPIES of the two
+      # trees (without .git) under /tmp. The store, the .assay/ tree and the evidence directory are not reachable
+      # for writing, and output is captured here by redirection, never by the test.
+      - name: Run the proving test twice before the fix and twice after, sandboxed
         shell: bash
         run: |
           set -uo pipefail
           EV="$RUNNER_TEMP/evidence"; mkdir -p "$EV"
+          SBX=/tmp/assay-sandbox; rm -rf "$SBX"; mkdir -p "$SBX"
           PLAN="$RUNNER_TEMP/out/.assay/tests/proving/$PID.plan.json"
           RUNNER="$(jq -r .runner "$PLAN")"
           mapfile -t FILES < <(jq -r '.targetFiles[]' "$PLAN")
+          copy_tree() { # $1 = tree root, $2 = name under the sandbox
+            mkdir -p "$SBX/$2"
+            ( cd "$1/$INPUT_TARGET_DIR" && tar --exclude=.git -cf - . ) | tar -xf - -C "$SBX/$2"
+          }
+          copy_tree "$RUNNER_TEMP/base" before
+          copy_tree "$GITHUB_WORKSPACE/repo" after
           case "$RUNNER" in
             plain-jvm)
-              cp "$RUNNER_TEMP/out/.assay/tests/proving/$PID.java" "$EV/AssayProvingTest.java"
-              javac -d "$EV/classes" "$EV/AssayProvingTest.java" || { echo "the proving test does not compile"; exit 1; }
-              CMD=(java -cp "$EV/classes" AssayProvingTest) ;;
+              cp "$RUNNER_TEMP/out/.assay/tests/proving/$PID.java" "$SBX/AssayProvingTest.java"
+              javac -d "$SBX/classes" "$SBX/AssayProvingTest.java" || { echo "the proving test does not compile"; exit 1; }
+              CMD=(java -cp "$SBX/classes" AssayProvingTest) ;;
             python)
-              cp "$RUNNER_TEMP/out/.assay/tests/proving/$PID.py" "$EV/assay_proving_test.py"
-              CMD=(python3 "$EV/assay_proving_test.py") ;;
+              cp "$RUNNER_TEMP/out/.assay/tests/proving/$PID.py" "$SBX/assay_proving_test.py"
+              CMD=(python3 "$SBX/assay_proving_test.py") ;;
             *) echo "unsupported runner $RUNNER"; exit 1 ;;
           esac
+          chmod -R a+rX,go-w "$SBX"
           # Prove the sandbox is offline before running anything in it (fails closed).
           bash assay-engine/scripts/ci/run-isolated.sh true || { echo "sandbox check failed"; exit 1; }
-          run_test() { # $1 = tree, $2 = evidence name
+          run_test() { # $1 = copied tree (before|after), $2 = evidence name
             local code=0
-            ( cd "$1/$INPUT_TARGET_DIR" && bash "$GITHUB_WORKSPACE/assay-engine/scripts/ci/run-isolated.sh" "${CMD[@]}" "${FILES[@]}" ) > "$EV/$2.out" 2>&1 || code=$?
+            ( cd "$SBX/$1" && bash "$GITHUB_WORKSPACE/assay-engine/scripts/ci/run-isolated.sh" "${CMD[@]}" "${FILES[@]}" ) > "$EV/$2.out" 2>&1 || code=$?
             echo "$code" > "$EV/$2.exit"
             echo "$2: exit $code"; sed 's/^/    /' "$EV/$2.out"
           }
-          run_test "$RUNNER_TEMP/base" before-1
-          run_test "$RUNNER_TEMP/base" before-2
-          run_test "$GITHUB_WORKSPACE/repo" after-1
-          run_test "$GITHUB_WORKSPACE/repo" after-2
+          run_test before before-1
+          run_test before before-2
+          run_test after after-1
+          run_test after after-2
           echo "RUNNER=$RUNNER" >> "$GITHUB_ENV"
 
       - name: Replay the originating scanner on both trees

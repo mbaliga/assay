@@ -86,8 +86,10 @@ class FakeProvider : ModelProvider {
     }
 
     private fun unifiedDiff(path: String, lines: List<String>, index: Int, fixed: String): String {
+        // `split("\n")` leaves an empty element after the final newline; it is not a line of the file.
+        val usable = if (lines.last().isEmpty()) lines.size - 1 else lines.size
         val first = maxOf(0, index - 3)
-        val last = minOf(lines.size - 1, index + 3)
+        val last = minOf(usable - 1, index + 3)
         val count = last - first + 1
         return buildString {
             append("diff --git a/$path b/$path\n--- a/$path\n+++ b/$path\n")

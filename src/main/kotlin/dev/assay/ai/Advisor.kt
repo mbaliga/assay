@@ -151,6 +151,7 @@ class AiAdvisor(private val provider: ModelProvider) {
         kind: ProvingTestKindV1,
         runner: RunnerKind,
         literalSha256s: List<String> = emptyList(),
+        targetFiles: List<String> = files.keys.sorted(),
     ): ProvingTestSource {
         val prompt = PromptCatalog.load("prove")
         val input = Json.obj(
@@ -158,7 +159,7 @@ class AiAdvisor(private val provider: ModelProvider) {
             "provingId" to Json.str(provingId),
             "runner" to Json.str(runner.wireName),
             "testKind" to Json.str(kind.name),
-            "targetFiles" to Json.arr(files.keys.sorted().map { Json.str(it) }),
+            "targetFiles" to Json.arr(targetFiles.map { Json.str(it) }),
             "files" to Json.obj(*files.map { it.key to Json.str(it.value) }.toTypedArray()),
             "patch" to Json.str(patchDiff),
             // Computed by the engine: the model never sees the secret itself, only masked placeholders.
@@ -198,6 +199,56 @@ class AiAdvisor(private val provider: ModelProvider) {
         throw AiException("model output rejected: $what", AiException.Kind.INVALID_RESPONSE)
 }
 
+enum class DiffLineKind { HEADER, HUNK_HEADER, CONTEXT, REMOVED, ADDED, NO_NEWLINE }
+
+data class DiffLine(val kind: DiffLineKind, val text: String)
+
+/**
+ * Classifies every line of a unified diff by its position, using the hunk headers' line counts. Looking
+ * only at a line's first characters is wrong: a removed line whose text starts with `-- ` is `--- ...` and an
+ * added line whose text starts with `++` is `+++ ...`, neither of which is a file header.
+ */
+object DiffParser {
+    private val HUNK = Regex("^@@ -(\\d+)(?:,(\\d+))? \\+(\\d+)(?:,(\\d+))? @@")
+
+    fun parse(diff: String): List<DiffLine> {
+        fun bad(why: String): Nothing = throw AiException("patch rejected: $why", AiException.Kind.INVALID_RESPONSE)
+        val raw = diff.split("\n")
+        val lines = if (raw.isNotEmpty() && raw.last().isEmpty()) raw.dropLast(1) else raw
+        val out = mutableListOf<DiffLine>()
+        var oldLeft = 0
+        var newLeft = 0
+        for (line in lines) {
+            if (line.startsWith("\\")) {
+                out += DiffLine(DiffLineKind.NO_NEWLINE, line)
+                continue
+            }
+            if (oldLeft > 0 || newLeft > 0) {
+                when {
+                    line.startsWith("+") -> { if (newLeft == 0) bad("hunk has more added lines than its header says"); newLeft--; out += DiffLine(DiffLineKind.ADDED, line) }
+                    line.startsWith("-") -> { if (oldLeft == 0) bad("hunk has more removed lines than its header says"); oldLeft--; out += DiffLine(DiffLineKind.REMOVED, line) }
+                    line.startsWith(" ") || line.isEmpty() -> {
+                        if (oldLeft == 0 || newLeft == 0) bad("hunk has more context lines than its header says")
+                        oldLeft--; newLeft--; out += DiffLine(DiffLineKind.CONTEXT, line)
+                    }
+                    else -> bad("a hunk line does not start with space, + or -")
+                }
+                continue
+            }
+            val hunk = HUNK.find(line)
+            if (hunk != null) {
+                oldLeft = hunk.groupValues[2].ifEmpty { "1" }.toInt()
+                newLeft = hunk.groupValues[4].ifEmpty { "1" }.toInt()
+                out += DiffLine(DiffLineKind.HUNK_HEADER, line)
+            } else {
+                out += DiffLine(DiffLineKind.HEADER, line)
+            }
+        }
+        if (oldLeft != 0 || newLeft != 0) bad("a hunk is shorter than its header says")
+        return out
+    }
+}
+
 /** Strict checks on a model-written unified diff. It may only edit files it was shown. */
 object DiffValidator {
     private const val MAX_BYTES = 64 * 1024
@@ -215,22 +266,27 @@ object DiffValidator {
         if (diff.toByteArray().size > MAX_BYTES) bad("the diff is larger than 64 KiB")
         val files = linkedSetOf<String>()
         var hunks = 0
-        for (line in diff.lines()) {
-            when {
-                FORBIDDEN_HEADERS.any { line.startsWith(it) } -> bad("only in-place edits of existing files are allowed")
-                line.startsWith("diff --git ") -> {
-                    val match = Regex("^diff --git a/(\\S+) b/(\\S+)$").find(line) ?: bad("malformed diff header")
-                    if (match.groupValues[1] != match.groupValues[2]) bad("renames are not allowed")
-                    files += checkPath(match.groupValues[1], allowed)
+        for ((kind, line) in DiffParser.parse(diff)) {
+            when (kind) {
+                DiffLineKind.HUNK_HEADER -> hunks++
+                DiffLineKind.HEADER -> when {
+                    FORBIDDEN_HEADERS.any { line.startsWith(it) } -> bad("only in-place edits of existing files are allowed")
+                    line.startsWith("diff --git ") -> {
+                        val match = Regex("^diff --git a/(\\S+) b/(\\S+)$").find(line) ?: bad("malformed diff header")
+                        if (match.groupValues[1] != match.groupValues[2]) bad("renames are not allowed")
+                        files += checkPath(match.groupValues[1], allowed)
+                    }
+                    line.startsWith("--- ") || line.startsWith("+++ ") -> {
+                        val target = line.substring(4)
+                        if (target.startsWith("/dev/null")) bad("creating or deleting files is not allowed")
+                        val prefix = if (line.startsWith("---")) "a/" else "b/"
+                        if (!target.startsWith(prefix)) bad("malformed file header")
+                        checkPath(target.removePrefix(prefix), allowed)
+                    }
+                    line.startsWith("index ") -> Unit
+                    else -> bad("unexpected line outside a hunk")
                 }
-                line.startsWith("--- ") || line.startsWith("+++ ") -> {
-                    val target = line.substring(4)
-                    if (target.startsWith("/dev/null")) bad("creating or deleting files is not allowed")
-                    val prefix = if (line.startsWith("---")) "a/" else "b/"
-                    if (!target.startsWith(prefix)) bad("malformed file header")
-                    checkPath(target.removePrefix(prefix), allowed)
-                }
-                line.startsWith("@@") -> hunks++
+                else -> Unit
             }
         }
         if (files.isEmpty() || hunks == 0) bad("no hunks")
