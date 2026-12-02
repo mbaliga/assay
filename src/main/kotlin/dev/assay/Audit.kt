@@ -57,6 +57,7 @@ data class AuditResult(
     val internalBusRoot: Path?,
     val pushedOutputCommit: String?,
     val pushedInternalCommit: String?,
+    val aiPass: dev.assay.ai.AiPassResult? = null,
 )
 
 /**
@@ -68,6 +69,8 @@ data class AuditResult(
 class AuditRunner(
     private val commandRunner: CommandRunner = JvmCommandRunner(),
     private val clock: () -> Instant = { Instant.now() },
+    /** Resolves `--ai`. Null means off. Overridable so tests never touch the network or the environment. */
+    private val aiResolver: (String) -> dev.assay.ai.ModelProvider? = { spec -> dev.assay.ai.AiConfig.resolve(spec, System.getenv()) },
 ) {
     fun run(config: AuditConfig): AuditResult {
         validate(config)
@@ -158,6 +161,10 @@ class AuditRunner(
             explanation = explanation,
         )
 
+        // Optional AI pass: explanations for the worst findings, written next to the evidence. It runs after
+        // the ratified tree is written, can only add files under evidence/, and never changes completeness.
+        val aiPass = runAiPass(config, outputRoot, runId, findings)
+
         var outputCommit: String? = null
         var internalCommit: String? = null
         if (config.push) {
@@ -197,7 +204,22 @@ class AuditRunner(
             internalBusRoot = internalBus,
             pushedOutputCommit = outputCommit,
             pushedInternalCommit = internalCommit,
+            aiPass = aiPass,
         )
+    }
+
+    private fun runAiPass(config: AuditConfig, outputRoot: Path, runId: String, findings: List<Finding>): dev.assay.ai.AiPassResult? {
+        if (config.ai == "off" || findings.isEmpty()) return null
+        return try {
+            val provider = aiResolver(config.ai) ?: return null
+            dev.assay.ai.AiPass.run(
+                dev.assay.ai.AiAssistant(provider), findings, outputRoot.resolve(".assay/runs/$runId/evidence"),
+            )
+        } catch (e: dev.assay.ai.AiException) {
+            // A missing key or an unreachable model is reported, never fatal: AI is not on the critical path.
+            System.err.println("ai pass skipped: ${Redaction.sanitize(e.message.orEmpty())}")
+            null
+        }
     }
 
     private fun runMobSf(config: AuditConfig): ScannerOutcome {
@@ -244,10 +266,8 @@ class AuditRunner(
     }
 
     private fun validate(config: AuditConfig) {
-        if (config.ai != "off") {
-            throw AuditConfigException(
-                "--ai ${config.ai} is not available: the AI layer is not built yet (WP4); use --ai off",
-            )
+        if (!dev.assay.ai.AiConfig.isValidSpec(config.ai)) {
+            throw AuditConfigException("--ai ${config.ai} is not valid: use off, fake, asom or cloud:<provider>")
         }
         if (config.scanners.isEmpty()) throw AuditConfigException("at least one scanner is required")
         if (!config.commit.matches(Regex("[0-9a-f]{40}"))) throw AuditConfigException("--commit must be a full SHA-1")
@@ -305,6 +325,7 @@ object AuditCli {
             println("output: ${result.outputRoot}")
             result.pushedOutputCommit?.let { println("pushed output branch ${config.outputBranch}: $it") }
             result.pushedInternalCommit?.let { println("pushed internal bus ${config.internalBranch}: $it") }
+            result.aiPass?.let { println("ai pass (${it.provenance.label()}): ${it.written} explanation(s) written, ${it.refused} refused, ${it.failed} failed") }
             result.exitCode
         } catch (e: Exception) {
             System.err.println("audit failed: ${Redaction.sanitize(e.message ?: e::class.simpleName.orEmpty())}")

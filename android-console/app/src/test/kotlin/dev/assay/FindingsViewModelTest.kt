@@ -45,11 +45,13 @@ class FindingsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun serve(isPrivate: Boolean) {
+    private fun serve(isPrivate: Boolean, explanation: String? = null) {
         val sarif = F.sample70()
         val runs = F.dispatcher(listOf(F.Run("run-1", F.sha('a'), F.index(sarif, "run-1"), sarif)))
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse = when {
+                explanation != null && request.path!!.contains("/evidence/") && request.path!!.endsWith("?ref=${F.sha('a')}") ->
+                    MockResponse().setBody(explanation)
                 request.path == "/repos/octo/widget" -> MockResponse().setBody("""{"private":$isPrivate,"default_branch":"main"}""")
                 request.method == "POST" && request.path == "/repos/octo/widget/issues" -> {
                     posted += request
@@ -162,6 +164,46 @@ class FindingsViewModelTest {
         assertEquals(FindingsFilter("Semgrep", true, true), vm.ui.findingsView!!.filter)
         vm.closeFindings()
         assertNull(vm.ui.findingsView)
+        assertEquals(before, server.requestCount)
+    }
+
+    @Test
+    fun `an explanation is read at the pinned commit, shown with its provenance, and a missing one says so`() = runTest(dispatcher) {
+        serve(isPrivate = false, explanation = "<!-- assay-ai v1 kind=LOCAL provider=asom model=m1 -->\nTurn it off.\n")
+        val vm = viewModel()
+        val finding = vm.loaded().findings.first { it.scanner == "Semgrep" }
+        vm.openFindings(target.key)
+        vm.openFinding(finding.fingerprint)
+        assertEquals(ExplanationState.None, vm.ui.findingsView!!.explanation)
+        vm.loadExplanation(finding.fingerprint)
+        advanceUntilIdle()
+        val ready = vm.ui.findingsView!!.explanation as ExplanationState.Ready
+        assertEquals("asom", ready.explanation.provider)
+        // Opening another finding clears it.
+        vm.openFinding(null)
+        assertEquals(ExplanationState.None, vm.ui.findingsView!!.explanation)
+        // Without a published file the state is Missing, not an error and not blank text.
+        server.shutdown()
+        server = MockWebServer().also { it.start() }
+        serve(isPrivate = false)
+        val vm2 = viewModel()
+        val f2 = vm2.loaded().findings.first { it.scanner == "Semgrep" }
+        vm2.openFindings(target.key)
+        vm2.openFinding(f2.fingerprint)
+        vm2.loadExplanation(f2.fingerprint)
+        advanceUntilIdle()
+        assertEquals(ExplanationState.Missing, vm2.ui.findingsView!!.explanation)
+    }
+
+    @Test
+    fun `a secret finding never asks for an explanation`() = runTest(dispatcher) {
+        serve(isPrivate = false, explanation = "<!-- assay-ai v1 kind=LOCAL provider=asom model=m1 -->\nx")
+        val vm = viewModel()
+        val secret = vm.loaded().findings.single { it.isSecret }
+        vm.openFindings(target.key)
+        val before = server.requestCount
+        vm.loadExplanation(secret.fingerprint)
+        advanceUntilIdle()
         assertEquals(before, server.requestCount)
     }
 }

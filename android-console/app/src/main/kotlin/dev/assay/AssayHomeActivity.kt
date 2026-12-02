@@ -83,6 +83,7 @@ class AssayHomeActivity : ComponentActivity() {
         override fun unhideFinding(fingerprint: String) = viewModel.unhideFinding(fingerprint)
         override fun loadFindings(key: String) = viewModel.loadFindings(key)
         override fun loadFleet() = viewModel.loadFleet()
+        override fun loadExplanation(fingerprint: String) = viewModel.loadExplanation(fingerprint)
         override fun requestIssue(fingerprint: String) = viewModel.requestIssue(fingerprint)
         override fun confirmIssue() = viewModel.confirmIssue()
         override fun cancelIssue() = viewModel.cancelIssue()

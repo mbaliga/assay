@@ -20,7 +20,7 @@ The generated workflow is a `workflow_dispatch` caller of
 commit SHA; `main` is accepted but unpinned.
 
 Inputs: `output_branch`, `scanners` (subset of `gitleaks,semgrep,osv,mobsf`), `build_apk`,
-`target_dir`, `source_ref`, `assay_ref`, `semgrep_config`, `ai` (only `off` until WP4).
+`target_dir`, `source_ref`, `assay_ref`, `semgrep_config`, `ai` (`off`, `fake`, or `cloud:<anthropic|openai|deepseek|grok|gemini>`; cloud needs the optional `ASSAY_MODEL_KEY` secret and an optional `ai_model`). With AI on, the worst 20 non-secret findings get `evidence/<fingerprint>.explanation.md` under the run, headed by a provenance line so a reader can label it AI-generated. Secret findings are never sent to a model. A missing key or unreachable model skips the pass and never changes the run's completeness.
 
 ## Conformance to the runner decision
 

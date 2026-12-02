@@ -190,7 +190,8 @@ class ConsoleViewModel(
 
     fun setShowHidden(enabled: Boolean) = mutateView { it.copy(filter = it.filter.copy(showHidden = enabled)) }
 
-    fun openFinding(fingerprint: String?) = mutateView { it.copy(detail = fingerprint, issueDraft = null, message = null) }
+    fun openFinding(fingerprint: String?) =
+        mutateView { it.copy(detail = fingerprint, issueDraft = null, message = null, explanation = ExplanationState.None) }
 
     fun hideFinding(fingerprint: String) = changeHidden(fingerprint, hide = true)
 
@@ -356,6 +357,32 @@ class ConsoleViewModel(
     @NetworkAction
     fun loadFleet() {
         ui.targets.forEach { loadFindings(it.target.key) }
+    }
+
+    /** Reads the AI explanation the audit published for one finding, if any, from the commit the list was read at. */
+    @NetworkAction
+    fun loadExplanation(fingerprint: String) {
+        val view = ui.findingsView ?: return
+        if (view.explanation == ExplanationState.Loading) return
+        val state = ui.targets.firstOrNull { it.target.key == view.key } ?: return
+        val snapshot = (state.findings as? FindingsLoad.Ready)?.snapshot ?: return
+        val finding = snapshot.findings.firstOrNull { it.fingerprint == fingerprint } ?: return
+        if (finding.isSecret || snapshot.ref.isEmpty()) return
+        mutateView { it.copy(explanation = ExplanationState.Loading) }
+        viewModelScope.launch(io) {
+            try {
+                val raw = client.readFile(state.target.repo, AiExplanation.path(snapshot.index.runId, fingerprint), snapshot.ref)
+                val result = if (raw == null) ExplanationState.Missing
+                else try { ExplanationState.Ready(AiExplanation.parse(raw)) } catch (e: FindingsFormatException) { ExplanationState.Rejected(e.message.orEmpty()) }
+                mutateView { if (it.detail == fingerprint) it.copy(explanation = result) else it }
+            } catch (e: GitHubException) {
+                mutateView { it.copy(explanation = ExplanationState.None, message = UiMessage(e.message.orEmpty(), true)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                mutateView { it.copy(explanation = ExplanationState.None, message = UiMessage(unexpected(e), true)) }
+            }
+        }
     }
 
     /**
