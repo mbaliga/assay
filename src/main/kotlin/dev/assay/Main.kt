@@ -34,6 +34,11 @@ fun main(args: Array<String>) {
         InitActionsCli.run(args)
         return
     }
+    if (dev.assay.prove.ProveCli.handles(args.firstOrNull())) {
+        val code = dev.assay.prove.ProveCli.run(args)
+        if (code != 0) kotlin.system.exitProcess(code)
+        return
+    }
     if (AuditCli.handles(args.firstOrNull())) {
         val code = AuditCli.run(args)
         if (code != 0) kotlin.system.exitProcess(code)

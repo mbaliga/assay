@@ -1,0 +1,248 @@
+name: Assay proving run (reusable)
+
+# Runs a candidate's proving test in isolation and assembles proof evidence. It never decides anything:
+# `assay prove-assemble` writes the evidence and `assay candidate-proof` (ProofGate) is the only thing that
+# can record a pass. The test runs with no network, twice on the audited source and twice on the fix, and
+# the originating scanner is replayed on both trees. See docs/RUNNER-ACTIONS.md.
+#
+#   uses: mbaliga/assay/.github/workflows/prove.yml@<commit>
+
+on:
+  workflow_call:
+    inputs:
+      source_commit:
+        description: The audited source commit (the "before" tree).
+        type: string
+        required: true
+      fix_commit:
+        description: The candidate fix branch head (the "after" tree). It must contain the proving test.
+        type: string
+        required: true
+      finding_fingerprint:
+        type: string
+        required: true
+      proving_id:
+        type: string
+        required: true
+      scanner:
+        description: The scanner that originated the finding (gitleaks, semgrep or osv).
+        type: string
+        required: true
+      test_path:
+        description: Repository-relative path of the proving test file.
+        type: string
+        required: true
+      test_name:
+        description: The class (or module) name the test result XML reports.
+        type: string
+        required: true
+      test_command:
+        description: The test command as a JSON array of strings.
+        type: string
+        required: true
+      junit_dir:
+        description: Directory, relative to the tree root, where the test command writes JUnit XML.
+        type: string
+        required: true
+      patch_digest:
+        type: string
+        required: true
+      test_digest:
+        type: string
+        required: true
+      assay_ref:
+        description: Commit of mbaliga/assay to build the CLI from (and to call the audit workflow at).
+        type: string
+        required: true
+      semgrep_config:
+        type: string
+        default: rules/android-baseline.yml
+      runs_on:
+        type: string
+        default: ubuntu-latest
+
+permissions:
+  contents: read
+
+jobs:
+  replay-before:
+    uses: mbaliga/assay/.github/workflows/assay-audit.yml@main
+    with:
+      source_ref: ${{ inputs.source_commit }}
+      scanners: ${{ inputs.scanner }}
+      output_branch: assay/proving-replay
+      push: false
+      assay_ref: ${{ inputs.assay_ref }}
+      artifact_name: replay-before
+      runs_on: ${{ inputs.runs_on }}
+    permissions:
+      contents: read
+
+  replay-after:
+    uses: mbaliga/assay/.github/workflows/assay-audit.yml@main
+    with:
+      source_ref: ${{ inputs.fix_commit }}
+      scanners: ${{ inputs.scanner }}
+      output_branch: assay/proving-replay
+      push: false
+      assay_ref: ${{ inputs.assay_ref }}
+      artifact_name: replay-after
+      runs_on: ${{ inputs.runs_on }}
+    permissions:
+      contents: read
+
+  tests:
+    runs-on: ${{ inputs.runs_on }}
+    timeout-minutes: 60
+    env:
+      INPUT_TEST_PATH: ${{ inputs.test_path }}
+      INPUT_TEST_COMMAND: ${{ inputs.test_command }}
+      INPUT_JUNIT_DIR: ${{ inputs.junit_dir }}
+      INPUT_SOURCE: ${{ inputs.source_commit }}
+      INPUT_FIX: ${{ inputs.fix_commit }}
+    steps:
+      - name: Validate inputs
+        run: |
+          set -euo pipefail
+          [[ "$INPUT_SOURCE" =~ ^[0-9a-f]{40}$ && "$INPUT_FIX" =~ ^[0-9a-f]{40}$ ]] || { echo "commits must be full SHAs"; exit 1; }
+          [[ "$INPUT_TEST_PATH" =~ ^[A-Za-z0-9._/-]+$ && "$INPUT_TEST_PATH" != *..* && "$INPUT_TEST_PATH" != /* ]] || { echo "invalid test_path"; exit 1; }
+          [[ "$INPUT_JUNIT_DIR" =~ ^[A-Za-z0-9._/-]+$ && "$INPUT_JUNIT_DIR" != *..* && "$INPUT_JUNIT_DIR" != /* ]] || { echo "invalid junit_dir"; exit 1; }
+          echo "$INPUT_TEST_COMMAND" | python3 -c 'import json,sys; c=json.load(sys.stdin); assert isinstance(c,list) and c and all(isinstance(x,str) for x in c)'
+
+      # Both trees carry no credentials and are never given any.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_commit }}
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.fix_commit }}
+          path: fix
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: mbaliga/assay
+          ref: ${{ inputs.assay_ref }}
+          path: assay-engine
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # The proving test comes from the fix tree and is added to the unpatched tree, so "before" runs the
+      # same test against the unpatched code.
+      - name: Put the proving test on the unpatched tree
+        run: |
+          set -euo pipefail
+          test -f "fix/$INPUT_TEST_PATH" || { echo "the fix commit has no proving test at $INPUT_TEST_PATH"; exit 1; }
+          mkdir -p "base/$(dirname "$INPUT_TEST_PATH")"
+          cp "fix/$INPUT_TEST_PATH" "base/$INPUT_TEST_PATH"
+
+      # Dependencies are fetched while the network is still on; the attempts below run with it off.
+      - name: Warm dependencies (network on, nothing is judged here)
+        run: |
+          for tree in base fix; do
+            if [[ -x "$tree/gradlew" ]]; then (cd "$tree" && ./gradlew --no-daemon testClasses -q) || true; fi
+            if [[ -f "$tree/requirements.txt" ]]; then (cd "$tree" && python3 -m pip install -r requirements.txt pytest -q) || true; fi
+          done
+          python3 -m pip install pytest -q || true
+
+      - name: Run the proving test, twice before and twice after, with no network
+        run: |
+          set -euo pipefail
+          mapfile -t CMD < <(echo "$INPUT_TEST_COMMAND" | python3 -c 'import json,sys; print("\n".join(json.load(sys.stdin)))')
+          ATT="$GITHUB_WORKSPACE/attempts"
+          mkdir -p "$ATT"
+          RUN="$GITHUB_WORKSPACE/assay-engine/scripts/prove-run-tests.sh"
+          # A fresh network namespace has no interfaces. Loopback is brought up so Gradle can talk to its own
+          # process; nothing else is reachable, which the first command proves.
+          isolated() {
+            sudo -E unshare --net -- bash -c '
+              ip link set lo up
+              if curl -sS -m 3 -o /dev/null https://github.com 2>/dev/null; then echo "network is reachable inside the isolated step" >&2; exit 97; fi
+              exec sudo -E -u "$SUDO_USER" env "PATH=$PATH" "HOME=$HOME" JAVA_HOME="${JAVA_HOME:-}" "$@"
+            ' _ "$@"
+          }
+          (cd base && isolated "$RUN" before "$ATT" 2 "$INPUT_JUNIT_DIR" -- "${CMD[@]}")
+          (cd fix && isolated "$RUN" after "$ATT" 2 "$INPUT_JUNIT_DIR" -- "${CMD[@]}")
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: proving-attempts
+          if-no-files-found: error
+          path: attempts
+
+  assemble:
+    needs: [replay-before, replay-after, tests]
+    runs-on: ${{ inputs.runs_on }}
+    timeout-minutes: 20
+    env:
+      INPUT_PROVING_ID: ${{ inputs.proving_id }}
+      INPUT_FINGERPRINT: ${{ inputs.finding_fingerprint }}
+      INPUT_SOURCE: ${{ inputs.source_commit }}
+      INPUT_FIX: ${{ inputs.fix_commit }}
+      INPUT_PATCH_DIGEST: ${{ inputs.patch_digest }}
+      INPUT_TEST_DIGEST: ${{ inputs.test_digest }}
+      INPUT_TEST_NAME: ${{ inputs.test_name }}
+      INPUT_SEMGREP_CONFIG: ${{ inputs.semgrep_config }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: mbaliga/assay
+          ref: ${{ inputs.assay_ref }}
+          path: assay-engine
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Build the Assay CLI
+        run: gradle -p assay-engine installDist --no-daemon
+      - uses: actions/download-artifact@v4
+        with:
+          name: proving-attempts
+          path: attempts
+      - uses: actions/download-artifact@v4
+        with:
+          name: replay-before
+          path: replay-before/.assay
+      - uses: actions/download-artifact@v4
+        with:
+          name: replay-after
+          path: replay-after/.assay
+      - name: Assemble the proof evidence
+        run: |
+          set -euo pipefail
+          # Digests that pin what the proof was produced with: the scanner configuration, and the scanner and
+          # container pins plus the Java and runner image in use.
+          CFG="$(sha256sum "assay-engine/$INPUT_SEMGREP_CONFIG" | cut -d' ' -f1)"
+          TOOLCHAIN="$( { grep -E '^  [A-Z0-9]+_(VERSION|SHA256|IMAGE):' assay-engine/.github/workflows/assay-audit.yml; java -version 2>&1; echo "${ImageVersion:-unknown}"; } | sha256sum | cut -d' ' -f1)"
+          python3 - <<PY
+          import json, os
+          json.dump({
+            "provingId": os.environ["INPUT_PROVING_ID"], "findingFingerprint": os.environ["INPUT_FINGERPRINT"],
+            "sourceCommit": os.environ["INPUT_SOURCE"], "afterTreeRef": os.environ["INPUT_FIX"],
+            "patchDigest": os.environ["INPUT_PATCH_DIGEST"], "testDigest": os.environ["INPUT_TEST_DIGEST"],
+            "testName": os.environ["INPUT_TEST_NAME"], "scannerConfigDigest": "$CFG", "toolchainDigest": "$TOOLCHAIN",
+          }, open("meta.json", "w"))
+          PY
+          set +e
+          assay-engine/build/install/assay/bin/assay prove-assemble --meta meta.json --attempts attempts \
+            --before-audit replay-before --after-audit replay-after --out proof.json
+          code=$?
+          echo "prove-assemble exit $code" >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: proof-evidence
+          if-no-files-found: ignore
+          path: proof.json

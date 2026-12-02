@@ -33,6 +33,10 @@ on:
         description: 'AI explanations: off, fake (deterministic test provider, labelled FAKE) or cloud:<anthropic|openai|deepseek|grok|gemini>. Cloud needs the ASSAY_MODEL_KEY secret. asom needs a local model, so it is not available on a hosted runner.'
         type: string
         default: 'off'
+      push:
+        description: Publish the output branches. Proving replays set this to false and only read the uploaded artifact.
+        type: boolean
+        default: true
       ai_model:
         description: Optional model name for the chosen cloud provider (empty = the provider default).
         type: string
@@ -88,6 +92,7 @@ jobs:
       INPUT_SCANNERS: ${{ inputs.scanners }}
       INPUT_AI: ${{ inputs.ai }}
       INPUT_AI_MODEL: ${{ inputs.ai_model }}
+      INPUT_PUSH: ${{ inputs.push }}
       INPUT_RUNS_ON: ${{ inputs.runs_on }}
       INPUT_SEMGREP_CONFIG: ${{ inputs.semgrep_config }}
     steps:
@@ -259,7 +264,8 @@ jobs:
             --remote "$REMOTE_URL" --output-branch "$INPUT_OUTPUT_BRANCH"
             --tool-lock "$RUNNER_TEMP/assay-tool-lock.json" --tools "$RUNNER_TEMP/assay-tools"
             --scanners "$INPUT_SCANNERS" --semgrep-config "$GITHUB_WORKSPACE/assay-engine/$INPUT_SEMGREP_CONFIG"
-            --work-dir "$WORK" --ai "$INPUT_AI" --online --push)
+            --work-dir "$WORK" --ai "$INPUT_AI" --online)
+          if [[ "$INPUT_PUSH" == "true" ]]; then ARGS+=(--push); fi
           if [[ "$INPUT_SCANNERS" == *mobsf* ]]; then
             APK="$(find "$SCAN_DIR" -path '*/build/outputs/apk/debug/*.apk' | sort | head -n 1)"
             ARGS+=(--mobsf-image "$MOBSF_IMAGE" --mobsf-base-uri http://127.0.0.1:8000/api/v1
