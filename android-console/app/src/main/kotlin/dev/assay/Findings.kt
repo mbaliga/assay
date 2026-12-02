@@ -262,6 +262,8 @@ data class FindingsView(
     val busy: Boolean = false,
     val message: UiMessage? = null,
     val explanation: ExplanationState = ExplanationState.None,
+    /** True while the "propose a fix" confirmation is showing. */
+    val proposeAsk: Boolean = false,
 )
 
 /** An AI-written explanation published beside the evidence. Always shown as AI output, never as a finding. */

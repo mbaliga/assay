@@ -30,6 +30,7 @@ class AssayHomeActivity : ComponentActivity() {
                     GitHubClient({ tokens.get() }),
                     hiddenStore = PreferencesHiddenStore(applicationContext),
                     onboarding = PreferencesOnboardingStore(applicationContext),
+                    modelPrefs = PreferencesModelPrefs(applicationContext),
                 )
             }
         }
@@ -87,6 +88,10 @@ class AssayHomeActivity : ComponentActivity() {
         override fun requestIssue(fingerprint: String) = viewModel.requestIssue(fingerprint)
         override fun confirmIssue() = viewModel.confirmIssue()
         override fun cancelIssue() = viewModel.cancelIssue()
+        override fun askPropose(fingerprint: String) = viewModel.askPropose(fingerprint)
+        override fun cancelPropose() = viewModel.cancelPropose()
+        override fun confirmPropose() = viewModel.confirmPropose()
+        override fun setModelProvider(spec: String) = viewModel.setModelProvider(spec)
 
         override fun openCandidate(key: String, candidateId: String) = viewModel.openCandidate(key, candidateId)
         override fun closeCandidate() = viewModel.closeCandidate()

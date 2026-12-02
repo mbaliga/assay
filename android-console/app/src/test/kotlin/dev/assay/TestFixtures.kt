@@ -179,6 +179,10 @@ object TestFixtures {
         override fun requestIssue(fingerprint: String) = Unit
         override fun confirmIssue() = Unit
         override fun cancelIssue() = Unit
+        override fun askPropose(fingerprint: String) = Unit
+        override fun cancelPropose() = Unit
+        override fun confirmPropose() = Unit
+        override fun setModelProvider(spec: String) = Unit
         override fun openCandidate(key: String, candidateId: String) = Unit
         override fun closeCandidate() = Unit
         override fun loadCandidateDiff() = Unit

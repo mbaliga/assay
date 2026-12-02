@@ -45,7 +45,10 @@ class CallerWorkflowTest {
         val text = CallerWorkflow.render(sha)
         assertTrue(text.contains("decision:") && text.contains("candidate_id:") && text.contains("candidate_revision:"))
         assertTrue(text.contains("assay-decide.yml@$sha"))
-        assertTrue(text.contains("if: \${{ !inputs.decision }}") && text.contains("if: \${{ inputs.decision }}"))
+        assertTrue(text.contains("if: \${{ !inputs.decision }}"))
+        assertTrue(text.contains("if: \${{ inputs.decision == 'approve' || inputs.decision == 'reject' }}"))
+        assertTrue(text.contains("if: \${{ inputs.decision == 'propose' }}") && text.contains("assay-propose.yml@$sha"))
+        assertTrue(text.contains("finding_fingerprint: \${{ inputs.finding }}") && text.contains("secrets: inherit"))
         assertTrue(text.contains("decision: \${{ inputs.decision }}"))
         // The actor is never an input: the workflow takes the triggering login itself.
         assertFalse(text.contains("actor:"))
