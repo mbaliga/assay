@@ -34,6 +34,14 @@ fun main(args: Array<String>) {
         RunnerPreflightCli.run(args)
         return
     }
+    if (dev.assay.ai.AiCli.handles(args.firstOrNull())) {
+        dev.assay.ai.AiCli.run(args)
+        return
+    }
+    if (dev.assay.prove.ProveRecordCli.handles(args.firstOrNull())) {
+        dev.assay.prove.ProveRecordCli.run(args)
+        return
+    }
     if (InitActionsCli.handles(args.firstOrNull())) {
         InitActionsCli.run(args)
         return
@@ -189,6 +197,11 @@ private fun usage() {
     println("Assay v1.1.0")
     println("commands:")
     println("  audit --repo PATH --commit SHA --output-branch NAME --remote URL --tool-lock FILE --tools DIR [--scanners gitleaks,semgrep,osv,mobsf] [--semgrep-config FILE] [--apk FILE] [--online] [--ai off] [--push]   (exit 0 complete, 2 partial, 3 failed)")
+    println("  triage|explain --assay-dir DIR --ai SPEC [--finding FP | --max N]   (advisory AI evidence for existing findings)")
+    println("  propose --repo PATH --assay-dir DIR --store PATH --source-repo SLUG --finding FP --ai SPEC [--test-kind REGRESSION|EXPLOIT_POC]")
+    println("  proving-refresh --assay-dir DIR --store PATH   (regenerates proving-tests.v1.json from real candidates)")
+    println("  publish-assay-tree --repo PATH --branch NAME --tree DIR --expected-remote SHA|absent|auto [--remote NAME] [--message TEXT]")
+    println("  prove-record --store PATH --candidate ID --runner plain-jvm|python --test-file FILE --after-ref SHA --before-exit N --before-output FILE (x2+) --after-exit N --after-output FILE (x2+) --replay-before SARIF --replay-after SARIF --scanner-config-digest SHA --toolchain TEXT --output FILE")
     println("  init-actions --repo PATH [--assay-ref REF] [--force]   (writes .github/workflows/assay.yml)")
     println("  fixture-scan --repo PATH --bus PATH --source-repo SLUG --source-commit SHA")
     println("  normalize --scanner NAME --input FILE --root PATH --output FILE")
