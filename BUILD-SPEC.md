@@ -29,7 +29,7 @@ These are the product. Violating one is a failed WP even if everything "works".
 9. **Environment honesty: stubbed, not faked.** If a step cannot run here (no podman, no device, no secret), the code path must fail loudly with a typed error, never return success with placeholder data. `DemoData.kt` stays, but every surface showing it carries the SAMPLE label it already has.
 10. **Two contracts, keep them straight.** External = `.assay/` ratified shape (Core's `ASSAY_REPO_CONTRACT_V1.md`, mirrored in `schemas/integrations/`). Internal = trust-engine bus 1.1.0 (`index.json`, `runs/<id>/…`, candidates). The internal bus is Assay's working state; the ratified tree is the projection Core reads. Never merge them.
 11. **Do not rename the app, package, or branch names.** Working name stays `Assay`, console package stays `dev.assay`. Do not touch `LICENSE` (see §2.3).
-12. **Do not add the Hyle Design System submodule** (owner question OQ-29 is open and the composite build was never green). Copy the token *values* into a local `HyleTokens.kt` (§6).
+12. ~~Do not add the Hyle Design System submodule.~~ **Reversed by the owner on 2026-12-02 (OQ-29 answered):** the console depends on `com.asystemofcells:hyle` through the `android-console/hyle-design-system` submodule and a composite build, like `crash-recovery`. The composite build was verified green on CI. `HyleTokens.kt` now holds only what Assay adds to Hyle (provenance glows, severity luminance).
 
 ---
 

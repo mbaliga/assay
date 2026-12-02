@@ -2,8 +2,22 @@ package dev.assay.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import dev.assay.BenchMark
+import dev.assay.BenchItem
+import dev.assay.BenchDestination
+import dev.assay.Bench
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import dev.assay.CandidateShelf
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.selection.selectable
@@ -46,12 +60,24 @@ import dev.assay.TokenGuide
 import dev.assay.TargetState
 import dev.assay.UiMessage
 
+/**
+ * The rooms, in compass order: West, North, the origin (Bench), East, South. The tab bar is the compass, so every room
+ * is a tap away; swipes move between the origin and its east and west neighbours, and Back returns to the origin.
+ */
 enum class Tab(val label: String, val glyph: Glyph) {
-    HOME("Home", Glyph.CIRCLE_OUTLINE),
     REPOS("Repos", Glyph.TRIANGLE),
     RUNS("Runs", Glyph.PLAY),
+    HOME("Bench", Glyph.CIRCLE_OUTLINE),
     CANDIDATES("Candidates", Glyph.DIAMOND_OUTLINE),
     SETTINGS("Settings", Glyph.DOT),
+}
+
+/** Where a horizontal swipe from [tab] goes. Swiping right reveals the room to the west. Null: no room that way. */
+fun swipeTarget(tab: Tab, towardsEast: Boolean): Tab? = when (tab) {
+    Tab.HOME -> if (towardsEast) Tab.CANDIDATES else Tab.REPOS
+    Tab.REPOS -> if (towardsEast) Tab.HOME else null
+    Tab.CANDIDATES -> if (towardsEast) null else Tab.HOME
+    else -> null
 }
 
 /** Everything the UI can ask for. Network-touching members are called only from button taps. */
@@ -130,6 +156,8 @@ fun AssayRoot(ui: ConsoleUiState, actions: ConsoleActions, initialTab: Tab = Tab
     val view = ui.findingsView
     val candidate = ui.candidateView
     val models = ui.modelsOpen
+    // Back from any cardinal room returns to the origin (registered first, so every more specific handler wins).
+    BackHandler(enabled = tab != Tab.HOME && overlay == null && picker == null && view == null && candidate == null && !models && !ui.firstRun) { tab = Tab.HOME }
     BackHandler(enabled = overlay != null) { actions.closeOverlay() }
     BackHandler(enabled = overlay == null && picker != null) { actions.closePicker() }
     BackHandler(enabled = overlay == null && models) { actions.closeModels() }
@@ -145,6 +173,7 @@ fun AssayRoot(ui: ConsoleUiState, actions: ConsoleActions, initialTab: Tab = Tab
             Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .roomSwipes(enabled = overlay == null && picker == null && view == null && candidate == null && !models && !ui.firstRun, tab) { tab = it }
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 16.dp),
         ) {
@@ -160,7 +189,7 @@ fun AssayRoot(ui: ConsoleUiState, actions: ConsoleActions, initialTab: Tab = Tab
                 } else if (view != null) {
                     FindingsRoute(ui, view, actions)
                 } else when (tab) {
-                    Tab.HOME -> HomeScreen(ui, actions) { tab = it }
+                    Tab.HOME -> BenchScreen(ui, actions) { tab = it }
                     Tab.REPOS -> ReposScreen(ui, actions)
                     Tab.RUNS -> RunsScreen(ui, actions)
                     Tab.CANDIDATES -> CandidatesScreen(ui, actions)
@@ -172,42 +201,25 @@ fun AssayRoot(ui: ConsoleUiState, actions: ConsoleActions, initialTab: Tab = Tab
 }
 
 /**
- * Bottom tabs. A scrollable row rather than Material's fixed-width bar so labels stay whole at
- * 200 % font size. The selected tab is marked by a border and bold weight, not by colour.
+ * The compass. Hyle's file-tab bar, one tab per room in compass order. Each tab's spoken label is the room's name, and
+ * the selected tab is cut from the same material as the room (shape and weight), not just coloured.
  */
 @Composable
 private fun TabBar(selected: Tab, onSelect: (Tab) -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Tab.entries.forEach { entry ->
-                val isSelected = entry == selected
-                val shape = RoundedCornerShape(16.dp)
-                Column(
-                    Modifier
-                        .defaultMinSize(minWidth = 72.dp, minHeight = 56.dp)
-                        .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(entry) })
-                        .then(if (isSelected) Modifier.border(1.5.dp, MaterialTheme.colorScheme.onSurface, shape) else Modifier)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    GlyphMark(entry.glyph, MaterialTheme.colorScheme.onSurface)
-                    Text(
-                        entry.label,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
+    val specs = Tab.entries.map { tab -> com.asystemofcells.hyle.cells.HyleTabSpec(tab.label) { color -> drawGlyph(tab.glyph, color) } }
+    // Five rooms do not fit with every label, even at normal font size, and the bar would clip the last ones (at
+    // 200 % the last two vanish). Hyle shows only the selected tab's label below 380 dp, so the bar is held under
+    // that width and centred on Hyle's ink; the other tabs keep their shape and a spoken name.
+    Box(
+        Modifier.fillMaxWidth().background(com.asystemofcells.hyle.theme.LocalHyleColors.current.ink).navigationBarsPadding(),
+        contentAlignment = Alignment.Center,
+    ) {
+        com.asystemofcells.hyle.cells.HyleBottomTabBar(
+            tabs = specs,
+            selected = Tab.entries.indexOf(selected),
+            onSelect = { onSelect(Tab.entries[it]) },
+            modifier = Modifier.widthIn(max = 379.dp),
+        )
     }
 }
 
@@ -231,16 +243,49 @@ fun ScreenTitle(text: String) {
     VerticalGap(6)
 }
 
+/** The origin room: what needs a person, what is running, what finished, then the portfolio and the pocket actions. */
 @Composable
-private fun HomeScreen(ui: ConsoleUiState, actions: ConsoleActions, goTo: (Tab) -> Unit) {
+private fun BenchScreen(ui: ConsoleUiState, actions: ConsoleActions, goTo: (Tab) -> Unit) {
     Text("ASSAY", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
     VerticalGap(10)
-    ScreenTitle("Audit your Android repos")
-    Muted("Audit your repositories with GitHub Actions, then read the findings here, worst first.")
+    ScreenTitle("Bench")
+    Muted("What needs you, what is running, and what finished. Swipe left for Candidates, right for Repos, or use the bar below.")
+
+    val needs = Bench.needsYou(ui.targets, ui.tokenSaved, ui.account)
+    val running = Bench.running(ui.targets)
+    val recent = Bench.recent(ui.targets)
+    fun open(item: BenchItem) {
+        item.targetKey?.let { actions.selectTarget(it) }
+        when (item.destination) {
+            BenchDestination.CANDIDATES -> goTo(Tab.CANDIDATES)
+            BenchDestination.RUNS -> goTo(Tab.RUNS)
+            BenchDestination.SETTINGS -> goTo(Tab.SETTINGS)
+            BenchDestination.FINDINGS -> item.targetKey?.let { key -> actions.openFindings(key) }
+        }
+    }
+    if (needs.isNotEmpty()) {
+        SectionTitle("Needs you")
+        needs.forEach { BenchLine(it) { open(it) } }
+    }
+    if (running.isNotEmpty()) {
+        SectionTitle("Running")
+        running.forEach { BenchLine(it) { open(it) } }
+    }
+    if (recent.isNotEmpty()) {
+        SectionTitle("Recent")
+        recent.forEach { BenchLine(it) { open(it) } }
+    }
+    if (needs.isEmpty() && running.isEmpty() && recent.isEmpty()) {
+        VerticalGap(12)
+        Muted(
+            if (ui.targets.isEmpty()) "Nothing here yet. Add repositories in Repos (west), or try one of the pocket actions below."
+            else "Nothing needs you right now. Open Runs (north) to start an audit.",
+        )
+    }
 
     FleetSection(ui.targets, actions)
 
-    SectionTitle("Start here")
+    SectionTitle("Pocket")
     ActionRow(
         title = "Scan an APK on this phone",
         detail = "Local quick check. Nothing leaves the phone.",
@@ -262,7 +307,7 @@ private fun HomeScreen(ui: ConsoleUiState, actions: ConsoleActions, goTo: (Tab) 
         onClick = actions::openSample,
     )
 
-    SectionTitle("Control plane")
+    SectionTitle("Connection")
     val connection = when {
         ui.account != null -> "GitHub: signed in as ${ui.account}"
         ui.tokenSaved -> "GitHub: token saved, not checked yet"
@@ -271,19 +316,41 @@ private fun HomeScreen(ui: ConsoleUiState, actions: ConsoleActions, goTo: (Tab) 
     Text(connection, style = MaterialTheme.typography.bodyLarge)
     VerticalGap(4)
     Muted("${ui.targets.size} repositor${if (ui.targets.size == 1) "y" else "ies"} added")
-    VerticalGap(12)
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Button(onClick = { goTo(Tab.REPOS) }) { Text("Repos") }
-        OutlinedButton(onClick = { goTo(Tab.SETTINGS) }) { Text("Settings") }
-    }
 
     SectionTitle("About the two kinds of check")
     InfoLine(
         "Quick check vs runner audit",
         "The quick check inspects one APK on this phone. A runner audit runs Gitleaks, Semgrep, " +
             "OSV-Scanner and MobSF on the repository in GitHub Actions and publishes tamper-evident " +
-            "evidence. Only the runner audit produces findings Fonebrew can act on.",
+            "evidence you read here.",
     )
+}
+
+/** One Bench line: a mark and a sentence that says the state in words. */
+@Composable
+private fun BenchLine(item: BenchItem, onClick: () -> Unit) {
+    val glyph = when (item.mark) {
+        BenchMark.READY -> Glyph.CHECK_CIRCLE
+        BenchMark.FAILED -> Glyph.CROSS
+        BenchMark.PARTIAL -> Glyph.HALF_CIRCLE
+        BenchMark.NEW_FINDINGS -> Glyph.DIAMOND_OUTLINE
+        BenchMark.RUNNING -> Glyph.PLAY
+        BenchMark.STALE -> Glyph.CLOCK
+        BenchMark.TOKEN -> Glyph.QUESTION
+        BenchMark.RECENT -> Glyph.CIRCLE_OUTLINE
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp)
+            .clickable(onClickLabel = "Open", role = Role.Button, onClick = onClick)
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        GlyphMark(glyph, MaterialTheme.colorScheme.onSurface)
+        Text(item.text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+    }
 }
 
 @Composable
@@ -433,6 +500,7 @@ private fun RunBlock(state: TargetState, actions: ConsoleActions) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CandidatesScreen(ui: ConsoleUiState, actions: ConsoleActions) {
     ScreenTitle("Candidates")
@@ -457,7 +525,19 @@ private fun CandidatesScreen(ui: ConsoleUiState, actions: ConsoleActions) {
     if (selected.busy) Muted("Working with GitHub…", Modifier.padding(top = 6.dp))
     TargetMessage(selected, actions)
     selected.candidatesNote?.let { Muted(it, Modifier.padding(top = 8.dp)) }
-    selected.candidates?.let { snapshot -> CandidateList(snapshot, onOpen = { id -> actions.openCandidate(selected.target.key, id) }) }
+    selected.candidates?.let { snapshot ->
+        var shelf by rememberSaveable { mutableStateOf(CandidateShelf.OPEN) }
+        VerticalGap(8)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CandidateShelf.entries.forEach { entry ->
+                val count = snapshot.candidates.count { it.lifecycle in entry.lifecycles }
+                FilterChip(selected = shelf == entry, onClick = { shelf = entry }, label = { Text("${entry.label} ($count)") })
+            }
+        }
+        val shown = snapshot.copy(candidates = snapshot.candidates.filter { it.lifecycle in shelf.lifecycles })
+        if (shown.candidates.isEmpty() && snapshot.candidates.isNotEmpty()) Muted("Nothing in ${shelf.label.lowercase()}.", Modifier.padding(top = 8.dp))
+        else CandidateList(shown, onOpen = { id -> actions.openCandidate(selected.target.key, id) })
+    }
     VerticalGap(16)
     InfoLine(
         "Where are the findings?",
@@ -536,3 +616,26 @@ private fun CandidateRoute(ui: ConsoleUiState, view: dev.assay.CandidateView, ac
     }
     CandidateDetailScreen(state, state.candidates!!, candidate, view, ui.account, actions)
 }
+
+/**
+ * Planar swipes from the origin to its east and west rooms, and back. A swipe a child already handles (a scrolling
+ * row) never reaches here. Every room is also a tap away on the compass, so no gesture is required.
+ */
+private fun Modifier.roomSwipes(enabled: Boolean, tab: Tab, onMove: (Tab) -> Unit): Modifier =
+    if (!enabled) this else pointerInput(tab) {
+        var total = 0f
+        val threshold = 96.dp.toPx()
+        detectHorizontalDragGestures(
+            onDragStart = { total = 0f },
+            onDragCancel = { total = 0f },
+            onDragEnd = {
+                val target = when {
+                    total >= threshold -> swipeTarget(tab, towardsEast = false)
+                    total <= -threshold -> swipeTarget(tab, towardsEast = true)
+                    else -> null
+                }
+                total = 0f
+                if (target != null) onMove(target)
+            },
+        ) { _, dragAmount -> total += dragAmount }
+    }
