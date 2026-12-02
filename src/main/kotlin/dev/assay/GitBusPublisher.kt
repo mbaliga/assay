@@ -305,7 +305,7 @@ class GitBusPublisher(
 
         val entries = mutableListOf<Entry>()
         var total = 0L
-        git(listOf("ls-tree", "-r", "-l", "-z", tip)).text().split('\u0000').filter { it.isNotEmpty() }.forEach { line ->
+        git(listOf("ls-tree", "--full-tree", "-r", "-l", "-z", tip)).text().split('\u0000').filter { it.isNotEmpty() }.forEach { line ->
             val tab = line.indexOf('\t')
             require(tab > 0) { "invalid tree listing in audit branch" }
             val header = line.substring(0, tab).trim().split(Regex("\\s+"))

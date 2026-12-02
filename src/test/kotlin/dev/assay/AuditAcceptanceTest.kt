@@ -233,6 +233,12 @@ fun main() {
         check(git(bare, "show", "assay/audit:runs/${secondResult.runId}/run.json").contains(secondResult.runId))
         val restored = base.resolve("history-restored")
         check(publisher.restoreTree("history", restored) == secondTip)
+        // Regression: the audited directory may be a subdirectory of the work tree (target_dir); restore must
+        // still see the whole branch, not only the paths under that subdirectory.
+        val sub = repo.resolve("nested/dir").also { Files.createDirectories(it) }
+        val restoredFromSub = base.resolve("history-restored-sub")
+        check(GitBusPublisher(sub, "assay/audit").restoreTree("history", restoredFromSub) == secondTip)
+        check(Files.isRegularFile(restoredFromSub.resolve("index.json")))
         val restoredStore = base.resolve("history-store")
         CandidateBranchStore.restore(restored, restoredStore)
         check(CandidateStore(restoredStore).list() == listOf(record)) { "candidates/ lost or changed" }
