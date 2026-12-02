@@ -69,13 +69,13 @@ class FirstRunTest {
         compose.onNodeWithText("Step 3 of 3 · Pick repositories").assertExists()
         compose.onNodeWithText("Scan an APK").assertExists()
         compose.onNodeWithText("Explore the sample").assertExists()
-        compose.onNodeWithText("Audit your Android repos").assertDoesNotExist()
+        compose.onNodeWithText("Needs you").assertDoesNotExist()
     }
 
     @Test
     fun `a configured install opens Home`() {
         compose.setContent { AssayTheme { AssayRoot(TestFixtures.state, TestFixtures.NoopActions) } }
-        compose.onNodeWithText("Audit your Android repos").assertExists()
+        compose.onNodeWithText("Needs you").assertExists()
         compose.onNodeWithText("Step 1 of 3 · What Assay does").assertDoesNotExist()
     }
 

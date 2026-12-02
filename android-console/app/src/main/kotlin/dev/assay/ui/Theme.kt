@@ -1,54 +1,49 @@
 package dev.assay.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-
-private val DarkColors = darkColorScheme(
-    primary = HyleTokens.violet,
-    onPrimary = HyleTokens.ground,
-    primaryContainer = HyleTokens.darkSurfaceHigh,
-    onPrimaryContainer = HyleTokens.darkOnSurface,
-    background = HyleTokens.ground,
-    onBackground = HyleTokens.darkOnSurface,
-    surface = HyleTokens.ground,
-    onSurface = HyleTokens.darkOnSurface,
-    surfaceVariant = HyleTokens.darkSurface,
-    onSurfaceVariant = HyleTokens.darkMuted,
-    surfaceContainer = HyleTokens.darkSurface,
-    surfaceContainerHigh = HyleTokens.darkSurfaceHigh,
-    outline = HyleTokens.darkOutline,
-    outlineVariant = HyleTokens.darkOutline,
-    error = HyleTokens.darkOnSurface,
-    onError = HyleTokens.ground,
-)
-
-private val LightColors = lightColorScheme(
-    primary = HyleTokens.lightPrimary,
-    onPrimary = HyleTokens.lightSurface,
-    primaryContainer = HyleTokens.lightSurfaceHigh,
-    onPrimaryContainer = HyleTokens.lightOnSurface,
-    background = HyleTokens.lightGround,
-    onBackground = HyleTokens.lightOnSurface,
-    surface = HyleTokens.lightGround,
-    onSurface = HyleTokens.lightOnSurface,
-    surfaceVariant = HyleTokens.lightSurfaceHigh,
-    onSurfaceVariant = HyleTokens.lightMuted,
-    surfaceContainer = HyleTokens.lightSurface,
-    surfaceContainerHigh = HyleTokens.lightSurfaceHigh,
-    outline = HyleTokens.lightOutline,
-    outlineVariant = HyleTokens.lightOutline,
-    error = HyleTokens.lightOnSurface,
-    onError = HyleTokens.lightSurface,
-)
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.lerp
+import com.asystemofcells.hyle.theme.HyleColors
+import com.asystemofcells.hyle.theme.LocalHyleColors
+import com.asystemofcells.hyle.theme.darkHyleColors
+import com.asystemofcells.hyle.theme.lightHyleColors
 
 /**
- * Dark is primary. `error` is deliberately the ordinary text colour: errors are marked by a ✕
- * glyph and the word "Error", never by red, because colour never carries state alone.
+ * Hyle's palette, mapped onto Material roles. Hyle's own outline and hairline are meant for crisp 1dp edges on OLED
+ * and are too faint for a control's border (3:1 is the floor), so [outline] leans toward Hyle's mid-text colour.
  */
+private fun scheme(c: HyleColors, dark: Boolean): ColorScheme {
+    val outline = lerp(c.outline, c.textMid, if (dark) 0.5f else 0.6f)
+    return if (dark) {
+        darkColorScheme(
+            primary = c.violet, onPrimary = c.onViolet, primaryContainer = c.raised, onPrimaryContainer = c.textHigh,
+            background = c.ink, onBackground = c.textHigh, surface = c.ink, onSurface = c.textHigh,
+            surfaceVariant = c.raised, onSurfaceVariant = c.textMid, surfaceContainer = c.raised, surfaceContainerHigh = c.inset,
+            outline = outline, outlineVariant = outline,
+            // Errors are marked by a cross and the word "Error", never by red: colour never carries state alone.
+            error = c.textHigh, onError = c.ink,
+        )
+    } else {
+        lightColorScheme(
+            primary = c.violet, onPrimary = c.raised, primaryContainer = c.inset, onPrimaryContainer = c.textHigh,
+            background = c.ink, onBackground = c.textHigh, surface = c.ink, onSurface = c.textHigh,
+            surfaceVariant = c.inset, onSurfaceVariant = c.textMid, surfaceContainer = c.raised, surfaceContainerHigh = c.inset,
+            outline = outline, outlineVariant = outline,
+            error = c.textHigh, onError = c.raised,
+        )
+    }
+}
+
+/** Dark is primary. Hyle's components read [LocalHyleColors], so it is provided here from the same palette. */
 @Composable
 fun AssayTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (darkTheme) DarkColors else LightColors, content = content)
+    val hyle = if (darkTheme) darkHyleColors() else lightHyleColors()
+    CompositionLocalProvider(LocalHyleColors provides hyle) {
+        MaterialTheme(colorScheme = scheme(hyle, darkTheme), content = content)
+    }
 }

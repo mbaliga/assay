@@ -1,3 +1,6 @@
 [submodule "android-console/shared-libraries"]
 	path = android-console/shared-libraries
 	url = https://github.com/mbaliga/Shared-Libraries-asoc.git
+[submodule "android-console/hyle-design-system"]
+	path = android-console/hyle-design-system
+	url = https://github.com/mbaliga/Hyle-Design-System.git

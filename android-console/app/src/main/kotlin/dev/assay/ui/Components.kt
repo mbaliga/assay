@@ -65,7 +65,7 @@ fun GlyphMark(glyph: Glyph, color: Color, modifier: Modifier = Modifier) {
     Canvas(modifier.size(side)) { drawGlyph(glyph, color) }
 }
 
-private fun DrawScope.drawGlyph(glyph: Glyph, color: Color) {
+internal fun DrawScope.drawGlyph(glyph: Glyph, color: Color) {
     val s = size.minDimension
     val stroke = Stroke(width = s * 0.14f, cap = StrokeCap.Round)
     val c = Offset(size.width / 2, size.height / 2)

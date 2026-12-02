@@ -13,6 +13,6 @@ Gates: `LANG=C.UTF-8 gradle check --no-daemon` (JVM engine, all acceptance harne
 8. Anti-overclaim ladder: code-complete | verified | ready-for-owner-review. Never say "done" or "works on device".
 9. Environment honesty: stub loudly with typed errors; never fake success. Device behaviour is NEEDS-DEVICE-VALIDATION.
 10. Two contracts: external `.assay/` ratified shape vs internal bus 1.1.0. Never merge them.
-11. Don't rename app/package/branches; don't touch LICENSE; don't add the Hyle submodule.
+11. Don't rename app/package/branches; don't touch LICENSE. (The Hyle submodule is now a dependency: owner decision 2026-12-02, reversing the earlier ban.)
 
 Full spec: BUILD-SPEC.md. Status ledger: docs/STATUS.md.
