@@ -11,6 +11,7 @@ import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,11 +34,14 @@ class FindingsViewModelTest {
     private val target = RepoTarget(RepoRef("octo", "widget"), "assay/output")
     private val posted = mutableListOf<RecordedRequest>()
     private val dispatched = mutableListOf<RecordedRequest>()
+    private val puts = mutableListOf<RecordedRequest>()
+    private val acceptPulls = mutableListOf<RecordedRequest>()
+    private var existingRisk: String? = null
     private var dispatchStatus = 204
 
     @Before
     fun start() {
-        dispatched.clear(); dispatchStatus = 204
+        dispatched.clear(); dispatchStatus = 204; puts.clear(); acceptPulls.clear(); existingRisk = null
         Dispatchers.setMain(dispatcher)
         server = MockWebServer().also { it.start() }
     }
@@ -55,6 +59,21 @@ class FindingsViewModelTest {
             override fun dispatch(request: RecordedRequest): MockResponse = when {
                 explanation != null && request.path!!.contains("/evidence/") && request.path!!.endsWith("?ref=${F.sha('a')}") ->
                     MockResponse().setBody(explanation)
+                request.path == "/user" -> MockResponse().setBody("""{"login":"octocat","id":1}""")
+                request.path!!.startsWith("/repos/octo/widget/contents/.assay-accepted-risk.json?ref=main") ->
+                    if (existingRisk == null) MockResponse().setResponseCode(404).setBody("{}")
+                    else if (request.getHeader("Accept")!!.contains("raw")) MockResponse().setBody(existingRisk!!)
+                    else MockResponse().setBody("""{"sha":"filesha"}""")
+                request.path == "/repos/octo/widget/git/ref/heads/main" -> MockResponse().setBody("""{"object":{"sha":"basesha"}}""")
+                request.method == "POST" && request.path == "/repos/octo/widget/git/refs" -> MockResponse().setResponseCode(201).setBody("{}")
+                request.method == "PUT" && request.path == "/repos/octo/widget/contents/.assay-accepted-risk.json" -> {
+                    puts += request
+                    MockResponse().setResponseCode(201).setBody("{}")
+                }
+                request.method == "POST" && request.path == "/repos/octo/widget/pulls" -> {
+                    acceptPulls += request
+                    MockResponse().setResponseCode(201).setBody("""{"html_url":"https://github.com/octo/widget/pull/12"}""")
+                }
                 request.method == "POST" && request.path!!.endsWith("/dispatches") -> {
                     dispatched += request
                     if (dispatchStatus == 204) MockResponse().setResponseCode(204) else MockResponse().setResponseCode(dispatchStatus).setBody("""{"message":"Unexpected inputs provided"}""")
@@ -77,6 +96,7 @@ class FindingsViewModelTest {
             GitHubClient({ tokens.get() }, baseUrl = server.url("/").toString().trimEnd('/')),
             dispatcher,
             hidden,
+            today = { java.time.LocalDate.parse("2026-12-02") },
         )
     }
 
@@ -266,5 +286,96 @@ class FindingsViewModelTest {
         vm.askPropose(finding.fingerprint); vm.confirmPropose(); advanceUntilIdle()
         assertTrue(vm.ui.findingsView!!.message!!.let { it.isError && it.text.contains("older Assay workflow") })
         assertFalse(vm.ui.findingsView!!.proposeAsk || vm.ui.findingsView!!.busy)
+    }
+
+    private fun ConsoleViewModel.signedInOnFinding(scanner: String): AuditFinding {
+        verifyToken(); dispatcher.scheduler.advanceUntilIdle()
+        val finding = loaded().findings.first { it.scanner == scanner }
+        openFindings(target.key)
+        return finding
+    }
+
+    @Test
+    fun `accepting a risk needs a signed-in person and never applies to a secret`() = runTest(dispatcher) {
+        serve(isPrivate = false)
+        val signedOut = viewModel()
+        val finding = signedOut.loaded().findings.first { it.scanner == "Semgrep" }
+        signedOut.openFindings(target.key)
+        signedOut.askAccept(finding.fingerprint)
+        assertNull(signedOut.ui.findingsView!!.acceptDraft)
+        assertTrue(signedOut.ui.findingsView!!.message!!.text.contains("Check your token"))
+        val vm = viewModel()
+        val secret = vm.signedInOnFinding("Gitleaks")
+        vm.askAccept(secret.fingerprint)
+        assertNull(vm.ui.findingsView!!.acceptDraft)
+        assertTrue(vm.ui.findingsView!!.message!!.text.contains("rotate"))
+        val ok = vm.ui.findingsView!!.let { vm.askAccept(vm.ui.targets.single().findings.let { (it as FindingsLoad.Ready).snapshot.findings.first { f -> f.scanner == "Semgrep" } }.fingerprint) }
+        assertEquals(AcceptDraft(), vm.ui.findingsView!!.acceptDraft)
+        assertTrue(puts.isEmpty() && acceptPulls.isEmpty())
+        assertNotNull(ok)
+    }
+
+    @Test
+    fun `an acceptance becomes a pull request that adds a dated, expiring entry in the person's name`() = runTest(dispatcher) {
+        serve(isPrivate = false)
+        val vm = viewModel()
+        val finding = vm.signedInOnFinding("Semgrep")
+        vm.askAccept(finding.fingerprint)
+        vm.confirmAccept(); advanceUntilIdle()
+        assertTrue("an empty reason sends nothing", puts.isEmpty())
+        vm.setAcceptReason("  Only loads bundled pages  "); vm.setAcceptDays(30); vm.setAcceptDays(7) // 7 is not offered
+        assertEquals(30, vm.ui.findingsView!!.acceptDraft!!.days)
+        vm.setAcceptDays(90)
+        vm.confirmAccept(); vm.confirmAccept() // a double tap
+        advanceUntilIdle()
+        assertEquals(1, puts.size)
+        val put = JSONObject(puts.single().body.readUtf8())
+        assertFalse("a new file has no sha", put.has("sha"))
+        assertEquals("assay/accept-${finding.fingerprint.take(8)}", put.getString("branch"))
+        val content = String(android.util.Base64.decode(put.getString("content"), android.util.Base64.DEFAULT))
+        val entry = JSONObject(content).getJSONArray("accepted").getJSONObject(0)
+        assertEquals(finding.fingerprint, entry.getString("fingerprint"))
+        assertEquals("human:octocat", entry.getString("acceptedBy"))
+        assertEquals("2026-12-02", entry.getString("acceptedAt"))
+        assertEquals("2027-03-02", entry.getString("expires"))
+        assertEquals("Only loads bundled pages", entry.getString("reason"))
+        val pull = JSONObject(acceptPulls.single().body.readUtf8())
+        assertEquals("main", pull.getString("base"))
+        assertTrue(pull.getString("body").contains("does not hide the finding"))
+        val view = vm.ui.findingsView!!
+        assertNull(view.acceptDraft)
+        assertEquals("https://github.com/octo/widget/pull/12", view.message!!.url)
+    }
+
+    @Test
+    fun `an existing file keeps its other entries and is updated in place, and a broken one is not replaced`() = runTest(dispatcher) {
+        serve(isPrivate = false)
+        existingRisk = """{"schemaVersion":"1.0.0","accepted":[{"fingerprint":"${"f".repeat(64)}","reason":"An older acceptance","acceptedBy":"human:someone","acceptedAt":"2026-10-01","expires":"2027-01-01"}]}"""
+        val vm = viewModel()
+        val finding = vm.signedInOnFinding("OSV-Scanner")
+        vm.askAccept(finding.fingerprint); vm.setAcceptReason("Waiting for the upstream fix"); vm.confirmAccept(); advanceUntilIdle()
+        val put = JSONObject(puts.single().body.readUtf8())
+        assertEquals("filesha", put.getString("sha"))
+        val items = JSONObject(String(android.util.Base64.decode(put.getString("content"), android.util.Base64.DEFAULT))).getJSONArray("accepted")
+        assertEquals(2, items.length())
+        assertTrue(List(2) { items.getJSONObject(it).getString("fingerprint") }.contains("f".repeat(64)))
+
+        puts.clear(); acceptPulls.clear(); existingRisk = "{broken"
+        vm.askAccept(finding.fingerprint); vm.setAcceptReason("Waiting for the upstream fix"); vm.confirmAccept(); advanceUntilIdle()
+        assertTrue(puts.isEmpty() && acceptPulls.isEmpty())
+        assertTrue(vm.ui.findingsView!!.message!!.let { it.isError && it.text.contains("not valid") })
+    }
+
+    @Test
+    fun `cancelling the accept dialog sends nothing, and accepted risks are hidden until asked for`() = runTest(dispatcher) {
+        serve(isPrivate = false)
+        val vm = viewModel()
+        val finding = vm.signedInOnFinding("Semgrep")
+        vm.askAccept(finding.fingerprint); vm.cancelAccept(); advanceUntilIdle()
+        assertNull(vm.ui.findingsView!!.acceptDraft)
+        assertTrue(puts.isEmpty())
+        assertTrue(vm.ui.findingsView!!.filter.hideAccepted)
+        vm.setHideAccepted(false)
+        assertFalse(vm.ui.findingsView!!.filter.hideAccepted)
     }
 }

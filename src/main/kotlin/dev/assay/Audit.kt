@@ -58,6 +58,7 @@ data class AuditResult(
     val pushedOutputCommit: String?,
     val pushedInternalCommit: String?,
     val aiPass: dev.assay.ai.AiPassResult? = null,
+    val acceptedRisk: dev.assay.risk.RiskSummary? = null,
 )
 
 /**
@@ -164,6 +165,7 @@ class AuditRunner(
         // Optional AI pass: explanations for the worst findings, written next to the evidence. It runs after
         // the ratified tree is written, can only add files under evidence/, and never changes completeness.
         val aiPass = runAiPass(config, outputRoot, runId, findings)
+        val acceptedRisk = writeAcceptedRisk(config, outputRoot, runId, findings, finishedAt)
 
         var outputCommit: String? = null
         var internalCommit: String? = null
@@ -205,6 +207,33 @@ class AuditRunner(
             pushedOutputCommit = outputCommit,
             pushedInternalCommit = internalCommit,
             aiPass = aiPass,
+            acceptedRisk = acceptedRisk,
+        )
+    }
+
+    /**
+     * Evaluates the scanned repository's accepted-risk file and publishes the result beside the run's evidence. It
+     * never changes a finding: a missing, malformed or expired file simply means every finding is open.
+     */
+    private fun writeAcceptedRisk(
+        config: AuditConfig,
+        outputRoot: Path,
+        runId: String,
+        findings: List<Finding>,
+        at: Instant,
+    ): dev.assay.risk.RiskSummary? {
+        val today = at.atZone(java.time.ZoneOffset.UTC).toLocalDate()
+        val source = dev.assay.risk.AcceptedRisk.load(config.repo)
+        if (source == dev.assay.risk.AcceptedRiskSource.Missing) return null
+        val evaluation = (source as? dev.assay.risk.AcceptedRiskSource.Loaded)?.let { dev.assay.risk.AcceptedRisk.evaluate(it.entries, findings, today) }
+        val runDir = outputRoot.resolve(".assay/runs/$runId")
+        Files.writeString(runDir.resolve("accepted-risk.v1.json"), dev.assay.risk.AcceptedRisk.report(source, evaluation, today))
+        return dev.assay.risk.RiskSummary(
+            accepted = evaluation?.accepted?.size ?: 0,
+            expired = evaluation?.expired?.size ?: 0,
+            unmatched = evaluation?.unmatched?.size ?: 0,
+            refused = evaluation?.refused?.size ?: 0,
+            error = (source as? dev.assay.risk.AcceptedRiskSource.Invalid)?.reason,
         )
     }
 
@@ -325,6 +354,12 @@ object AuditCli {
             println("output: ${result.outputRoot}")
             result.pushedOutputCommit?.let { println("pushed output branch ${config.outputBranch}: $it") }
             result.pushedInternalCommit?.let { println("pushed internal bus ${config.internalBranch}: $it") }
+            result.acceptedRisk?.let {
+                println(
+                    "accepted risk: ${it.accepted} accepted, ${it.expired} expired, ${it.unmatched} unmatched, ${it.refused} refused" +
+                        (it.error?.let { reason -> " (file ignored: $reason)" } ?: ""),
+                )
+            }
             result.aiPass?.let { println("ai pass (${it.provenance.label()}): ${it.written} explanation(s) written, ${it.refused} refused, ${it.failed} failed") }
             result.exitCode
         } catch (e: Exception) {

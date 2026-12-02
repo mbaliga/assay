@@ -1,5 +1,6 @@
 package dev.assay
 
+import dev.assay.risk.AcceptedRiskFile
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
@@ -137,6 +138,41 @@ fun main() {
         check(text.contains("not a scanner result"))
         // The ratified index still verifies: the AI files are evidence, not findings.
         IntegrationSchemas.validate(IntegrationSchemas.ASSAY_INDEX, Files.readString(result.outputRoot.resolve(".assay/assay-index.v1.json")))
+    }
+
+    test("the accepted-risk file is evaluated beside the evidence and never touches a finding or the run") {
+        installTools()
+        val first = AuditRunner().run(config("work-risk-1"))
+        val sarif = Json.parse(Files.readString(first.outputRoot.resolve(".assay/runs/${first.runId}/findings.sarif"))).requireObject()
+        val results = sarif.required("runs").requireArray().values.single().requireObject().required("results").requireArray().values.map { it.requireObject() }
+        fun fingerprintOf(scanner: String) = results.first { it.required("properties").requireObject().string("scannerName") == scanner }
+            .required("partialFingerprints").requireObject().string("assayFingerprint/v1")
+        val semgrep = fingerprintOf("Semgrep")
+        val secret = fingerprintOf("Gitleaks")
+        val osv = fingerprintOf("OSV-Scanner")
+        fun entry(fp: String, exp: String) = """{"fingerprint":"$fp","reason":"Accepted for the demo, reviewed","acceptedBy":"human:octocat","acceptedAt":"2026-11-01","expires":"$exp"}"""
+        val file = repo.resolve(AcceptedRiskFile.NAME)
+        Files.writeString(file, """{"schemaVersion":"1.0.0","accepted":[${entry(semgrep, "2027-01-01")},${entry(secret, "2027-01-01")},${entry(osv, "2026-11-15")},${entry("9".repeat(64), "2027-01-01")}]}""")
+        try {
+            val fixed = java.time.Instant.parse("2026-12-02T12:00:00Z")
+            val second = AuditRunner(clock = { fixed }).run(config("work-risk-2"))
+            check(second.exitCode == AuditExit.COMPLETE && second.findingCount == 3) { "the run is unchanged" }
+            val summary = requireNotNull(second.acceptedRisk) { "no accepted-risk summary" }
+            check(summary.accepted == 1 && summary.expired == 1 && summary.unmatched == 1 && summary.refused == 1 && summary.error == null) { "summary $summary" }
+            val report = Json.parse(Files.readString(second.outputRoot.resolve(".assay/runs/${second.runId}/accepted-risk.v1.json"))).requireObject()
+            check(report.required("accepted").requireArray().values.single().requireObject().string("fingerprint") == semgrep)
+            // The ratified findings are byte-for-byte what the scanners produced, and the index still validates.
+            val again = Json.parse(Files.readString(second.outputRoot.resolve(".assay/runs/${second.runId}/findings.sarif"))).requireObject()
+            check(again.required("runs").requireArray().values.single().requireObject().required("results").requireArray().values.size == 3)
+            IntegrationSchemas.validate(IntegrationSchemas.ASSAY_INDEX, Files.readString(second.outputRoot.resolve(".assay/assay-index.v1.json")))
+            // A malformed file is reported and ignored: it can never hide anything or fail the run.
+            Files.writeString(file, "{broken")
+            val third = AuditRunner().run(config("work-risk-3"))
+            check(third.exitCode == AuditExit.COMPLETE && third.acceptedRisk!!.error != null && third.acceptedRisk!!.accepted == 0)
+        } finally {
+            Files.deleteIfExists(file)
+        }
+        check(AuditRunner().run(config("work-risk-4")).acceptedRisk == null) { "no file, no sidecar" }
     }
 
     test("a model that cannot be reached skips the pass and the run is still complete") {

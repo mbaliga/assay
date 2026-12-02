@@ -268,7 +268,16 @@ class GitHubClient(
             note = "No earlier complete run could be read, so \"new since last run\" is unavailable." +
                 if (skipped) " An earlier run was skipped because it failed validation or could not be read." else ""
         }
-        return FindingsLoad.Ready(FindingsSnapshot(index, findings, diff, note, head))
+        val risk = try {
+            readFile(repo, AcceptedRiskReport.path(index.runId), head, maxBytes = AcceptedRiskReport.MAX_BYTES)?.let { AcceptedRiskReport.parse(it) }
+        } catch (e: FindingsFormatException) {
+            null
+        } catch (e: GitHubException.Unauthorized) {
+            throw e
+        } catch (e: GitHubException) {
+            null
+        } ?: AcceptedRiskReport.NONE
+        return FindingsLoad.Ready(FindingsSnapshot(index, findings, diff, note, head, risk))
     }
 
     private fun readRunFindings(repo: RepoRef, ref: String, index: FindingsIndex): List<AuditFinding> {
@@ -415,7 +424,7 @@ class GitHubClient(
         val baseSha = JSONObject(
             request("GET", "/repos/${repo.slug}/git/ref/heads/${encodeRef(baseBranch)}", what = "Branch $baseBranch").body,
         ).getJSONObject("object").getString("sha")
-        val branch = createBranch(repo, baseSha)
+        val branch = createBranch(repo, baseSha, PROPOSAL_BRANCH)
         request(
             "PUT",
             "/repos/${repo.slug}/contents/$workflowPath",
@@ -448,9 +457,54 @@ class GitHubClient(
         pull.getString("html_url")
     }
 
-    private fun createBranch(repo: RepoRef, baseSha: String): String {
+    /**
+     * Opens a pull request that creates or updates one file, on a new branch named from [branchPrefix]. [transform]
+     * receives the file's current text (null when it does not exist) and returns the new text. Never pushes to the
+     * base branch and never merges.
+     */
+    fun proposeFileChange(
+        repo: RepoRef,
+        path: String,
+        branchPrefix: String,
+        commitMessage: String,
+        title: String,
+        body: String,
+        transform: (String?) -> String,
+    ): String = parsing("pull request") {
+        require(branchPrefix.matches(Regex("assay/[a-z0-9-]{1,60}"))) { "Invalid branch name" }
+        require(!path.startsWith("/") && path.split('/').none { it == ".." || it.isEmpty() }) { "Invalid path" }
+        val baseBranch = defaultBranch(repo)
+        val current = readFile(repo, path, baseBranch)
+        val updated = transform(current)
+        val fileSha = if (current == null) null else {
+            val encoded = path.split('/').joinToString("/") { URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
+            JSONObject(request("GET", "/repos/${repo.slug}/contents/$encoded?ref=${URLEncoder.encode(baseBranch, "UTF-8")}", what = path).body).getString("sha")
+        }
+        val baseSha = JSONObject(
+            request("GET", "/repos/${repo.slug}/git/ref/heads/${encodeRef(baseBranch)}", what = "Branch $baseBranch").body,
+        ).getJSONObject("object").getString("sha")
+        val branch = createBranch(repo, baseSha, branchPrefix)
+        val put = JSONObject()
+            .put("message", commitMessage.take(200))
+            .put("content", Base64.encodeToString(updated.toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
+            .put("branch", branch)
+        if (fileSha != null) put.put("sha", fileSha)
+        val encodedPath = path.split('/').joinToString("/") { URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
+        request("PUT", "/repos/${repo.slug}/contents/$encodedPath", body = put.toString(), what = path, expect = setOf(200, 201))
+        JSONObject(
+            request(
+                "POST",
+                "/repos/${repo.slug}/pulls",
+                body = JSONObject().put("title", title.take(200)).put("head", branch).put("base", baseBranch).put("body", body.take(10_000)).toString(),
+                what = "Pull request",
+                expect = setOf(201),
+            ).body,
+        ).getString("html_url")
+    }
+
+    private fun createBranch(repo: RepoRef, baseSha: String, prefix: String): String {
         for (attempt in 1..MAX_BRANCH_ATTEMPTS) {
-            val branch = if (attempt == 1) PROPOSAL_BRANCH else "$PROPOSAL_BRANCH-$attempt"
+            val branch = if (attempt == 1) prefix else "$prefix-$attempt"
             try {
                 request(
                     "POST",

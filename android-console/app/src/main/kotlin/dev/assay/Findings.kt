@@ -189,7 +189,15 @@ data class FindingsSnapshot(
     val diffNote: String?,
     /** The branch-head commit every read for this snapshot was pinned to; explanations are read at it too. */
     val ref: String = "",
+    /** What the audit published about the repository's accepted-risk file, if it has one. */
+    val risk: AcceptedRiskReport = AcceptedRiskReport.NONE,
 ) {
+    /** A live acceptance for [finding], as evaluated by the engine on the run's date. */
+    fun acceptanceFor(finding: AuditFinding): AcceptedRiskEntry? = risk.accepted[finding.fingerprint]
+
+    /** An acceptance that has run out: the finding counts as open again. */
+    fun expiredFor(finding: AuditFinding): AcceptedRiskEntry? = risk.expired[finding.fingerprint]
+
     fun isNew(finding: AuditFinding): Boolean = diff?.newFingerprints?.contains(finding.fingerprint) == true
 
     fun countBySeverity(items: List<AuditFinding> = findings): Map<String, Int> =
@@ -249,7 +257,22 @@ object IssueText {
     }
 }
 
-data class FindingsFilter(val scanner: String? = null, val onlyNew: Boolean = false, val showHidden: Boolean = false)
+data class FindingsFilter(
+    val scanner: String? = null,
+    val onlyNew: Boolean = false,
+    val showHidden: Boolean = false,
+    /** Accepted risks are listed only on request; the count of them is always shown. */
+    val hideAccepted: Boolean = true,
+)
+
+/** The reason and period being typed into the "accept this risk" dialog. */
+data class AcceptDraft(val reason: String = "", val days: Int = 90) {
+    val valid: Boolean get() = reason.trim().length in 10..500 && days in AcceptDraft.PERIODS
+
+    companion object {
+        val PERIODS = listOf(30, 90, 180, 365)
+    }
+}
 
 data class IssueDraft(val fingerprint: String, val title: String, val body: String, val isPublic: Boolean)
 
@@ -264,6 +287,8 @@ data class FindingsView(
     val explanation: ExplanationState = ExplanationState.None,
     /** True while the "propose a fix" confirmation is showing. */
     val proposeAsk: Boolean = false,
+    /** Non-null while the "accept this risk" dialog is showing. */
+    val acceptDraft: AcceptDraft? = null,
 )
 
 /** An AI-written explanation published beside the evidence. Always shown as AI output, never as a finding. */
@@ -300,4 +325,93 @@ sealed interface ExplanationState {
     data object Missing : ExplanationState
     data class Ready(val explanation: AiExplanation) : ExplanationState
     data class Rejected(val reason: String) : ExplanationState
+}
+
+/** One accepted-risk entry, as the engine evaluated it. Display only: the console never writes this file's meaning. */
+data class AcceptedRiskEntry(val fingerprint: String, val reason: String, val acceptedBy: String, val acceptedAt: String, val expires: String)
+
+/** The engine's `accepted-risk.v1.json` for a run. Findings are never altered by it. */
+data class AcceptedRiskReport(
+    val accepted: Map<String, AcceptedRiskEntry>,
+    val expired: Map<String, AcceptedRiskEntry>,
+    /** Set when the file in the repository was malformed and the engine ignored it. */
+    val error: String?,
+    val present: Boolean,
+) {
+    companion object {
+        val NONE = AcceptedRiskReport(emptyMap(), emptyMap(), null, present = false)
+        const val MAX_BYTES = 512 * 1024
+        private val SHA256 = Regex("[0-9a-f]{64}")
+        private val DATE = Regex("\\d{4}-\\d{2}-\\d{2}")
+
+        fun path(runId: String) = ".assay/runs/$runId/accepted-risk.v1.json"
+
+        /** Strict: anything unexpected makes the whole report untrusted (the caller shows no acceptances). */
+        fun parse(text: String): AcceptedRiskReport {
+            if (text.length > MAX_BYTES) throw FindingsFormatException("The accepted-risk report is too large.")
+            try {
+                val root = JSONObject(text)
+                require(root.getString("schemaVersion") == "1.0.0") { "unsupported version" }
+                val source = root.getJSONObject("source")
+                return AcceptedRiskReport(
+                    accepted = entries(root.getJSONArray("accepted")),
+                    expired = entries(root.getJSONArray("expired")),
+                    error = if (source.has("error")) source.getString("error").take(300) else null,
+                    present = source.getBoolean("present"),
+                )
+            } catch (e: JSONException) {
+                throw FindingsFormatException("The accepted-risk report is not in the expected shape.")
+            } catch (e: IllegalArgumentException) {
+                throw FindingsFormatException("The accepted-risk report failed validation: ${e.message}.")
+            }
+        }
+
+        private fun entries(array: JSONArray): Map<String, AcceptedRiskEntry> {
+            require(array.length() <= 1_000) { "too many entries" }
+            val out = LinkedHashMap<String, AcceptedRiskEntry>()
+            for (i in 0 until array.length()) {
+                val o = array.getJSONObject(i)
+                val fp = o.getString("fingerprint")
+                require(SHA256.matches(fp)) { "invalid fingerprint" }
+                val at = o.getString("acceptedAt")
+                val expires = o.getString("expires")
+                require(DATE.matches(at) && DATE.matches(expires)) { "invalid date" }
+                out[fp] = AcceptedRiskEntry(fp, o.getString("reason").take(500), o.getString("acceptedBy").take(64), at, expires)
+            }
+            return out
+        }
+    }
+}
+
+/**
+ * Adds one entry to the repository's `.assay-accepted-risk.json` text, keeping the other entries and the engine's
+ * rules (one entry per fingerprint, sorted). Throws when the existing file is not valid, so a broken file is never
+ * silently replaced.
+ */
+object AcceptedRiskEdit {
+    const val FILE = ".assay-accepted-risk.json"
+    private val DATE = Regex("\\d{4}-\\d{2}-\\d{2}")
+
+    fun addEntry(existing: String?, entry: AcceptedRiskEntry): String {
+        require(entry.reason.trim().length in 10..500) { "Say why this is acceptable, in 10 to 500 characters." }
+        require(DATE.matches(entry.acceptedAt) && DATE.matches(entry.expires)) { "Invalid date." }
+        val items = ArrayList<JSONObject>()
+        if (existing != null) {
+            try {
+                val root = JSONObject(existing)
+                require(root.getString("schemaVersion") == "1.0.0") { "The existing $FILE has an unsupported version." }
+                val array = root.getJSONArray("accepted")
+                for (i in 0 until array.length()) items += array.getJSONObject(i)
+            } catch (e: JSONException) {
+                throw IllegalArgumentException("The existing $FILE is not valid. Fix it on GitHub first.")
+            }
+        }
+        val kept = items.filter { it.optString("fingerprint") != entry.fingerprint }
+        val added = JSONObject().put("fingerprint", entry.fingerprint).put("reason", entry.reason.trim())
+            .put("acceptedBy", entry.acceptedBy).put("acceptedAt", entry.acceptedAt).put("expires", entry.expires)
+        val sorted = (kept + added).sortedBy { it.optString("fingerprint") }
+        val array = JSONArray()
+        sorted.forEach { array.put(it) }
+        return JSONObject().put("schemaVersion", "1.0.0").put("accepted", array).toString(2) + "\n"
+    }
 }

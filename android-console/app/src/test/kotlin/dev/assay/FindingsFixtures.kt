@@ -62,7 +62,7 @@ object FindingsFixtures {
     }
 
     /** One published run: a corrected commit and its provisional parent, as the engine publishes. */
-    data class Run(val runId: String, val head: String, val indexJson: String?, val sarif: String?)
+    data class Run(val runId: String, val head: String, val indexJson: String?, val sarif: String?, val risk: String? = null)
 
     /** Serves `branch` with [runs] newest first: commits, the index and the SARIF at each commit's SHA. */
     fun dispatcher(runs: List<Run>, branch: String = "assay/output", repo: String = "octo/widget") = object : Dispatcher() {
@@ -81,6 +81,8 @@ object FindingsFixtures {
             val run = runs.firstOrNull { it.head == ref } ?: return MockResponse().setResponseCode(404).setBody("{}")
             return when {
                 path.contains("/contents/.assay/assay-index.v1.json") -> run.indexJson?.let { MockResponse().setBody(it) } ?: MockResponse().setResponseCode(404).setBody("{}")
+                path.contains("/contents/.assay/runs/${run.runId}/accepted-risk.v1.json") ->
+                    run.risk?.let { MockResponse().setBody(it) } ?: MockResponse().setResponseCode(404).setBody("{}")
                 path.contains("/contents/.assay/runs/${run.runId}/findings.sarif") -> run.sarif?.let { MockResponse().setBody(it) } ?: MockResponse().setResponseCode(404).setBody("{}")
                 else -> MockResponse().setResponseCode(404).setBody("{}")
             }

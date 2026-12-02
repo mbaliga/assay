@@ -27,9 +27,23 @@ object TestFixtures {
         return FindingsSnapshot(index, findings, diff, if (diff == null) "No earlier complete run could be read, so \"new since last run\" is unavailable." else null)
     }
 
-    val widgetFindings: FindingsSnapshot = snapshotOf(
+    private val plain: FindingsSnapshot = snapshotOf(
         FindingsFixtures.sample70(), "20261104T035532Z-cccbd69",
         previous = FindingsFixtures.sarif(keep = { it >= 5 }),
+    )
+
+    /** The first Semgrep finding carries a live acceptance, and one OSV finding has an expired one. */
+    val widgetFindings: FindingsSnapshot = plain.copy(
+        risk = plain.findings.let { all ->
+            val accepted = all.first { it.scanner == "Semgrep" }
+            val expired = all.first { it.scanner == "OSV-Scanner" }
+            AcceptedRiskReport(
+                accepted = mapOf(accepted.fingerprint to AcceptedRiskEntry(accepted.fingerprint, "Only loads our own bundled pages", "human:octocat", "2026-11-20", "2027-02-18")),
+                expired = mapOf(expired.fingerprint to AcceptedRiskEntry(expired.fingerprint, "Waiting for the upstream fix", "human:octocat", "2026-08-01", "2026-11-01")),
+                error = null,
+                present = true,
+            )
+        },
     )
     private val gadgetFindings: FindingsSnapshot = snapshotOf(
         FindingsFixtures.sarif(keep = { it < 67 }), "20261104T034741Z-6270718", "PARTIAL", "mobsf failed: MobSF did not become ready",
@@ -183,6 +197,12 @@ object TestFixtures {
         override fun cancelPropose() = Unit
         override fun confirmPropose() = Unit
         override fun setModelProvider(spec: String) = Unit
+        override fun setHideAccepted(hide: Boolean) = Unit
+        override fun askAccept(fingerprint: String) = Unit
+        override fun setAcceptReason(reason: String) = Unit
+        override fun setAcceptDays(days: Int) = Unit
+        override fun cancelAccept() = Unit
+        override fun confirmAccept() = Unit
         override fun openCandidate(key: String, candidateId: String) = Unit
         override fun closeCandidate() = Unit
         override fun loadCandidateDiff() = Unit

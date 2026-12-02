@@ -15,6 +15,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import dev.assay.AcceptDraft
 import dev.assay.AuditFinding
 import dev.assay.ExplanationState
 import dev.assay.ModelChoices
@@ -69,8 +71,10 @@ private fun FleetRow(state: TargetState, actions: ConsoleActions) {
             is FindingsLoad.Ready -> {
                 val snapshot = load.snapshot
                 val hidden = state.hidden
-                val shown = snapshot.findings.filter { it.fingerprint !in hidden }
+                val shown = snapshot.findings.filter { it.fingerprint !in hidden && snapshot.acceptanceFor(it) == null }
                 CountsLine(snapshot.countBySeverity(shown))
+                val acceptedCount = snapshot.findings.count { snapshot.acceptanceFor(it) != null }
+                if (acceptedCount > 0) Muted("$acceptedCount accepted risk${if (acceptedCount == 1) "" else "s"} not counted above")
                 ChangeLine(snapshot)
                 if (hidden.isNotEmpty()) Muted("${snapshot.findings.count { it.fingerprint in hidden }} hidden on this device")
                 if (snapshot.index.completeness != "COMPLETE") {
@@ -163,10 +167,16 @@ private fun ReadyList(state: TargetState, snapshot: FindingsSnapshot, view: Find
     val base = snapshot.findings.filter { f ->
         (filter.scanner == null || f.scanner == filter.scanner) && (!filter.onlyNew || snapshot.isNew(f))
     }
-    val visible = base.filter { filter.showHidden || it.fingerprint !in hidden }
+    val visible = base.filter { (filter.showHidden || it.fingerprint !in hidden) && (!filter.hideAccepted || snapshot.acceptanceFor(it) == null) }
     val hiddenCount = snapshot.findings.count { it.fingerprint in hidden }
+    val acceptedCount = snapshot.findings.count { snapshot.acceptanceFor(it) != null }
+    snapshot.risk.error?.let { MessageLine("The repository's accepted-risk file was ignored by the engine: $it", true) }
 
-    CountsLine(snapshot.countBySeverity(snapshot.findings.filter { it.fingerprint !in hidden }))
+    CountsLine(
+        snapshot.countBySeverity(
+            snapshot.findings.filter { it.fingerprint !in hidden && (!filter.hideAccepted || snapshot.acceptanceFor(it) == null) },
+        ),
+    )
     ChangeLine(snapshot)
     VerticalGap(8)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -183,6 +193,9 @@ private fun ReadyList(state: TargetState, snapshot: FindingsSnapshot, view: Find
         enabled = snapshot.diff != null,
     )
     LabeledSwitch(filter.showHidden, { actions.setShowHidden(it) }, "Show the $hiddenCount hidden on this device")
+    if (acceptedCount > 0) {
+        LabeledSwitch(!filter.hideAccepted, { actions.setHideAccepted(!it) }, "Show the $acceptedCount accepted risk${if (acceptedCount == 1) "" else "s"}")
+    }
 
     SectionTitle("${visible.size} finding${if (visible.size == 1) "" else "s"}")
     if (visible.isEmpty()) {
@@ -205,7 +218,10 @@ private fun ReadyList(state: TargetState, snapshot: FindingsSnapshot, view: Find
             Text(rule, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
             for (finding in items) {
                 if (shown >= limit) break
-                FindingRow(finding, isNew = snapshot.isNew(finding), isHidden = finding.fingerprint in hidden) { actions.openFinding(finding.fingerprint) }
+                FindingRow(
+                    finding, isNew = snapshot.isNew(finding), isHidden = finding.fingerprint in hidden,
+                    acceptedUntil = snapshot.acceptanceFor(finding)?.expires,
+                ) { actions.openFinding(finding.fingerprint) }
                 shown++
             }
         }
@@ -217,7 +233,7 @@ private fun ReadyList(state: TargetState, snapshot: FindingsSnapshot, view: Find
 }
 
 @Composable
-private fun FindingRow(finding: AuditFinding, isNew: Boolean, isHidden: Boolean, onClick: () -> Unit) {
+private fun FindingRow(finding: AuditFinding, isNew: Boolean, isHidden: Boolean, acceptedUntil: String?, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(onClickLabel = "Open finding", role = Role.Button, onClick = onClick).padding(vertical = 8.dp)) {
         Mono("${finding.file}:${finding.startLine}")
         Muted(
@@ -225,6 +241,7 @@ private fun FindingRow(finding: AuditFinding, isNew: Boolean, isHidden: Boolean,
                 add(finding.scanner)
                 if (isNew) add("NEW since last run")
                 if (isHidden) add("hidden on this device")
+                if (acceptedUntil != null) add("ACCEPTED RISK until $acceptedUntil")
             }.joinToString(" · "),
         )
     }
@@ -260,6 +277,15 @@ fun FindingDetailScreen(
         },
     )
     Field("Audited commit", snapshot.index.sourceCommit)
+    snapshot.acceptanceFor(finding)?.let { a ->
+        SectionTitle("Accepted risk")
+        Text("Accepted by ${a.acceptedBy} on ${a.acceptedAt}, until ${a.expires}.", style = MaterialTheme.typography.bodyLarge)
+        Muted("Reason: ${a.reason}", Modifier.padding(top = 4.dp))
+        Muted("The finding is still reported by the scanner. The acceptance expires on its own.", Modifier.padding(top = 4.dp))
+    }
+    snapshot.expiredFor(finding)?.let { a ->
+        MessageLine("An acceptance by ${a.acceptedBy} expired on ${a.expires}, so this finding counts as open again.", true)
+    }
 
     view.message?.let {
         MessageLine(it.text, it.isError)
@@ -287,8 +313,42 @@ fun FindingDetailScreen(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { actions.requestIssue(finding.fingerprint) }, enabled = !view.busy) { Text("Create issue") }
             OutlinedButton(onClick = { actions.askPropose(finding.fingerprint) }, enabled = !view.busy) { Text("Propose a fix") }
+            if (snapshot.acceptanceFor(finding) == null) {
+                OutlinedButton(onClick = { actions.askAccept(finding.fingerprint) }, enabled = !view.busy) { Text("Accept this risk") }
+            }
         }
         if (view.busy) Muted("Working with GitHub…", Modifier.padding(top = 6.dp))
+    }
+
+    view.acceptDraft?.let { draft ->
+        AlertDialog(
+            onDismissRequest = { actions.cancelAccept() },
+            title = { Text("Accept this risk?") },
+            text = {
+                Column {
+                    Text(
+                        "This opens a pull request on ${state.target.repo.slug} that records your acceptance in .assay-accepted-risk.json. " +
+                            "It changes nothing until you merge it. The scanner still reports the finding; the next audit marks it as accepted, and the acceptance expires.",
+                    )
+                    VerticalGap(8)
+                    OutlinedTextField(
+                        value = draft.reason,
+                        onValueChange = { actions.setAcceptReason(it) },
+                        label = { Text("Why is this acceptable? (10 or more characters)") },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    VerticalGap(8)
+                    Text("Accept for", style = MaterialTheme.typography.labelMedium)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AcceptDraft.PERIODS.forEach { days ->
+                            FilterChip(selected = draft.days == days, onClick = { actions.setAcceptDays(days) }, label = { Text("$days days") })
+                        }
+                    }
+                }
+            },
+            confirmButton = { Button(onClick = { actions.confirmAccept() }, enabled = draft.valid && !view.busy) { Text("Open pull request") } },
+            dismissButton = { TextButton(onClick = { actions.cancelAccept() }) { Text("Cancel") } },
+        )
     }
 
     if (view.proposeAsk) {
