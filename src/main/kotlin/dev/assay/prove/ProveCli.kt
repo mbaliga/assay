@@ -48,6 +48,8 @@ object ProveCli {
                     "testPath" to Json.str(result.testPath),
                     "testName" to Json.str(result.testName),
                     "testCommand" to Json.arr(result.testCommand.map { Json.str(it) }),
+                    "junitDir" to Json.str(result.junitDir),
+                    "revision" to Json.num(result.revision),
                     "patchDigest" to Json.str(result.patchDigest),
                     "testDigest" to Json.str(result.testDigest),
                     "provenance" to Json.str(result.provenance),

@@ -92,13 +92,14 @@ fun main() {
         val a = TestTargets.detect(android, "app/src/main/kotlin/Web.kt", fp)
         check(a.testPath == "app/src/test/kotlin/assayproving/ProvingTest${fp.take(16)}.kt" && a.testName == named) { a.testPath }
         check(a.command.take(2) == listOf("./gradlew", ":app:testDebugUnitTest") && "--offline" in a.command)
+        check(a.junitDir == "app/build/test-results/testDebugUnitTest")
         val jvm = dir("jvm")
         Files.writeString(jvm.resolve("settings.gradle.kts"), "include(\":lib\")\n")
         Files.createDirectories(jvm.resolve("lib"))
         Files.writeString(jvm.resolve("lib/build.gradle.kts"), "plugins { kotlin(\"jvm\") }\n")
         check(TestTargets.detect(jvm, "lib/src/main/java/A.java", fp).let { it.language == "java" && it.command[1] == ":lib:test" })
         val py = TestTargets.detect(dir("py"), "svc/app.py", fp)
-        check(py.language == "python" && py.testPath == "tests/proving/test_${fp.take(16)}.py")
+        check(py.language == "python" && py.testPath == "tests/proving/test_${fp.take(16)}.py" && py.junitDir == "junit")
         check(runCatching { TestTargets.detect(dir("go"), "main.go", fp) }.exceptionOrNull() is ProvingUnsupported)
     }
 
@@ -230,6 +231,9 @@ fun main() {
         check(Files.readString(repo.resolve("README.md")).contains("fake patch"))
         check(Files.exists(repo.resolve(result.testPath)) && result.testPath.endsWith("ProvingTest${fp.take(16)}.kt"))
         check(result.testCommand.contains(":app:testDebugUnitTest") && result.provenance.contains("FAKE"))
+        check(result.junitDir == "app/build/test-results/testDebugUnitTest") { result.junitDir }
+        check(result.revision == record.revision) { "revision ${result.revision} vs ${record.revision}" }
+        check(record.lifecycle == Lifecycle.PROPOSED && record.revision == 2)
         // The fix commit is exactly the candidate's canonical patch (the engine's own check).
         check(CandidateGitWorkspace(repo).verifiedHead(record.identity) == result.fixCommit)
         check(record.identity.patchDigest == result.patchDigest && record.identity.testDigest == result.testDigest)

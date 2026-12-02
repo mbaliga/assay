@@ -1,0 +1,261 @@
+name: Assay candidate pipeline (reusable)
+
+# One finding in, one proven candidate out, entirely on the repository's own runner:
+#   propose  - a model writes a patch and a proving test; `assay remediate` combines them into the canonical
+#              patch on assay/fix/<id> and records the candidate as `proposed`.
+#   prove    - prove.yml runs the test twice before and twice after, network off, and replays the scanner.
+#   record   - `assay candidate-proof` (ProofGate) is the only thing that can mark it `proof_passed`.
+# Nothing is approved or applied here: a person decides afterwards (assay-decide.yml). A secret finding is
+# never sent to a model (the engine refuses it).
+#
+#   uses: mbaliga/assay/.github/workflows/assay-propose.yml@<commit>
+
+on:
+  workflow_call:
+    inputs:
+      finding_fingerprint:
+        type: string
+        required: true
+      output_branch:
+        description: The branch holding the audit's .assay tree.
+        type: string
+        default: assay/output
+      ai:
+        description: 'The model: fake (a deterministic test provider, labelled FAKE) or cloud:<anthropic|openai|deepseek|grok|gemini>. Cloud needs the ASSAY_MODEL_KEY secret.'
+        type: string
+        required: true
+      assay_ref:
+        type: string
+        required: true
+      candidates_branch:
+        type: string
+        default: assay/candidates
+      runs_on:
+        type: string
+        default: ubuntu-latest
+    secrets:
+      ASSAY_MODEL_KEY:
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: assay-candidates-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  propose:
+    runs-on: ${{ inputs.runs_on }}
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    outputs:
+      candidate_id: ${{ steps.result.outputs.candidate_id }}
+      revision: ${{ steps.result.outputs.revision }}
+      source_commit: ${{ steps.src.outputs.commit }}
+      fix_commit: ${{ steps.result.outputs.fix_commit }}
+      proving_id: ${{ steps.result.outputs.proving_id }}
+      scanner: ${{ steps.result.outputs.scanner }}
+      test_path: ${{ steps.result.outputs.test_path }}
+      test_name: ${{ steps.result.outputs.test_name }}
+      test_command: ${{ steps.result.outputs.test_command }}
+      junit_dir: ${{ steps.result.outputs.junit_dir }}
+      patch_digest: ${{ steps.result.outputs.patch_digest }}
+      test_digest: ${{ steps.result.outputs.test_digest }}
+    env:
+      INPUT_FINGERPRINT: ${{ inputs.finding_fingerprint }}
+      INPUT_OUTPUT_BRANCH: ${{ inputs.output_branch }}
+      INPUT_AI: ${{ inputs.ai }}
+      INPUT_BRANCH: ${{ inputs.candidates_branch }}
+      GH_TOKEN_VALUE: ${{ github.token }}
+      SERVER_URL: ${{ github.server_url }}
+      REMOTE_URL: ${{ github.server_url }}/${{ github.repository }}.git
+      SOURCE_REPO: ${{ github.repository }}
+    steps:
+      - name: Validate inputs
+        run: |
+          set -euo pipefail
+          [[ "$INPUT_FINGERPRINT" =~ ^[0-9a-f]{64}$ ]] || { echo "invalid finding fingerprint"; exit 1; }
+          [[ "$INPUT_OUTPUT_BRANCH" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$ && "$INPUT_OUTPUT_BRANCH" != *..* ]] || { echo "invalid output branch"; exit 1; }
+          [[ "$INPUT_BRANCH" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$ && "$INPUT_BRANCH" != *..* ]] || { echo "invalid candidates branch"; exit 1; }
+          [[ "$INPUT_AI" =~ ^(fake|cloud:(anthropic|openai|deepseek|grok|gemini))$ ]] || { echo "ai must be fake or cloud:<provider>"; exit 1; }
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.output_branch }}
+          path: published
+          persist-credentials: false
+      - name: Read the audited source commit
+        id: src
+        run: |
+          set -euo pipefail
+          COMMIT="$(python3 -c 'import json; print(json.load(open("published/.assay/assay-index.v1.json"))["sourceCommit"])')"
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "the published index has no valid sourceCommit"; exit 1; }
+          echo "commit=$COMMIT" >> "$GITHUB_OUTPUT"
+      # The scanned source carries no credentials; the fix branch is pushed later, from this step's token only.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.src.outputs.commit }}
+          path: target
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: mbaliga/assay
+          ref: ${{ inputs.assay_ref }}
+          path: assay-engine
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Build the Assay CLI
+        run: gradle -p assay-engine installDist --no-daemon
+
+      - name: Prepare the candidates branch
+        run: |
+          set -euo pipefail
+          B64="$(printf 'x-access-token:%s' "$GH_TOKEN_VALUE" | base64 -w0)"
+          echo "::add-mask::$B64"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.${SERVER_URL}/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $B64"
+          if git ls-remote --exit-code --heads "$REMOTE_URL" "$INPUT_BRANCH" >/dev/null 2>&1; then
+            git clone --quiet --branch "$INPUT_BRANCH" --single-branch "$REMOTE_URL" cand
+          else
+            git init --quiet -b "$INPUT_BRANCH" cand
+            git -C cand remote add origin "$REMOTE_URL"
+          fi
+          mkdir -p cand/candidates
+
+      # The model key reaches only this step, and only the JVM that calls the provider.
+      - name: Propose a patch and a proving test
+        id: remediate
+        env:
+          ASSAY_MODEL_KEY: ${{ secrets.ASSAY_MODEL_KEY }}
+        run: |
+          set -euo pipefail
+          assay-engine/build/install/assay/bin/assay remediate --repo target --source-commit "${{ steps.src.outputs.commit }}" \
+            --source-repo "$SOURCE_REPO" --assay-output published --fingerprint "$INPUT_FINGERPRINT" \
+            --store cand/candidates --ai "$INPUT_AI" > result.json
+          cat result.json
+      - name: Read the result
+        id: result
+        run: |
+          set -euo pipefail
+          get() { python3 -c "import json,sys; v=json.load(open('result.json'))['$1']; print(v if isinstance(v,str) else json.dumps(v) if isinstance(v,list) else v)"; }
+          PROVING="$(get provingId)"
+          SCANNER="$(echo "$PROVING" | cut -d- -f2)"
+          [[ "$SCANNER" =~ ^(gitleaks|semgrep|osv)$ ]] || { echo "proving a $SCANNER finding is not supported (needs a scanner replay)"; exit 1; }
+          {
+            echo "candidate_id=$(get candidateId)"
+            echo "revision=$(get revision)"
+            echo "fix_commit=$(get fixCommit)"
+            echo "proving_id=$PROVING"
+            echo "scanner=$SCANNER"
+            echo "test_path=$(get testPath)"
+            echo "test_name=$(get testName)"
+            echo "test_command=$(python3 -c "import json; print(json.dumps(json.load(open('result.json'))['testCommand']))")"
+            echo "junit_dir=$(get junitDir)"
+            echo "patch_digest=$(get patchDigest)"
+            echo "test_digest=$(get testDigest)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Push the fix branch and publish the candidate
+        run: |
+          set -euo pipefail
+          ID="${{ steps.result.outputs.candidate_id }}"
+          [[ "$ID" =~ ^cand1-[0-9a-f]{20}$ ]] || { echo "invalid candidate id"; exit 1; }
+          B64="$(printf 'x-access-token:%s' "$GH_TOKEN_VALUE" | base64 -w0)"
+          echo "::add-mask::$B64"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.${SERVER_URL}/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $B64"
+          git -C target push origin "assay/fix/$ID"
+          assay-engine/build/install/assay/bin/assay console-snapshot --candidates cand/candidates --output cand/console.json
+          git -C cand config user.name "github-actions[bot]"
+          git -C cand config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C cand add candidates console.json
+          git -C cand commit -m "Assay: propose $ID (revision ${{ steps.result.outputs.revision }})"
+          git -C cand push origin "HEAD:$INPUT_BRANCH"
+
+  prove:
+    needs: propose
+    permissions:
+      contents: read
+    uses: mbaliga/assay/.github/workflows/prove.yml@main
+    with:
+      source_commit: ${{ needs.propose.outputs.source_commit }}
+      fix_commit: ${{ needs.propose.outputs.fix_commit }}
+      finding_fingerprint: ${{ inputs.finding_fingerprint }}
+      proving_id: ${{ needs.propose.outputs.proving_id }}
+      scanner: ${{ needs.propose.outputs.scanner }}
+      test_path: ${{ needs.propose.outputs.test_path }}
+      test_name: ${{ needs.propose.outputs.test_name }}
+      test_command: ${{ needs.propose.outputs.test_command }}
+      junit_dir: ${{ needs.propose.outputs.junit_dir }}
+      patch_digest: ${{ needs.propose.outputs.patch_digest }}
+      test_digest: ${{ needs.propose.outputs.test_digest }}
+      assay_ref: ${{ inputs.assay_ref }}
+      runs_on: ${{ inputs.runs_on }}
+
+  record:
+    needs: [propose, prove]
+    runs-on: ${{ inputs.runs_on }}
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      CANDIDATE_ID: ${{ needs.propose.outputs.candidate_id }}
+      REVISION: ${{ needs.propose.outputs.revision }}
+      INPUT_BRANCH: ${{ inputs.candidates_branch }}
+    steps:
+      - name: Validate
+        run: |
+          set -euo pipefail
+          [[ "$CANDIDATE_ID" =~ ^cand1-[0-9a-f]{20}$ && "$REVISION" =~ ^[1-9][0-9]{0,5}$ ]] || { echo "invalid candidate"; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.candidates_branch }}
+          path: cand
+      # The fix branch, with the audited source behind it: candidate-proof checks the proof's after-tree
+      # against this branch's head and that it descends from the source.
+      - uses: actions/checkout@v4
+        with:
+          ref: assay/fix/${{ needs.propose.outputs.candidate_id }}
+          path: fix
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: mbaliga/assay
+          ref: ${{ inputs.assay_ref }}
+          path: assay-engine
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Build the Assay CLI
+        run: gradle -p assay-engine installDist --no-daemon
+      - uses: actions/download-artifact@v4
+        with:
+          name: proof-evidence
+          path: proof
+      - name: Record the proof (ProofGate decides)
+        run: |
+          set -euo pipefail
+          assay-engine/build/install/assay/bin/assay candidate-proof --store cand/candidates --candidate "$CANDIDATE_ID" \
+            --revision "$REVISION" --proof proof/proof.json --repo fix
+          assay-engine/build/install/assay/bin/assay console-snapshot --candidates cand/candidates --output cand/console.json
+      - name: Publish to the candidates branch
+        working-directory: cand
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add candidates console.json
+          git commit -m "Assay: proof recorded for $CANDIDATE_ID"
+          git push origin "HEAD:$INPUT_BRANCH"
