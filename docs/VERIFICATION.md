@@ -145,3 +145,11 @@ Accepted-risk additions (NEEDS-DEVICE-VALIDATION): open a non-secret finding, ta
 Models additions (NEEDS-DEVICE-VALIDATION): Settings, Choose a model lists five cloud providers, ASOM and the test provider, each cloud one naming its single host; selecting one shows "(selected)" and survives a force-stop; "Open secrets for <repo>" opens that repository's Actions secrets page; with ASOM or the test provider selected, "Propose a fix" confirmation names that choice. With ASOM selected on a self-hosted runner that runs ASOM, a proposal runs with no key.
 
 Hyle and rooms additions (NEEDS-DEVICE-VALIDATION): the app uses Hyle's violet and surfaces in dark and light; the bottom bar shows five tabs (Repos, Runs, Bench, Candidates, Settings), the selected one with its name, and TalkBack reads every tab's name; the open room's tab is the raised one. From the Bench, swipe left to Candidates and right to Repos; swipe back to return; the system Back button from any room returns to the Bench. At 200 % font all five tabs are still reachable. Bench shows Needs you, Running and Recent where there is something to show.
+
+## Owner checks: Linux tarball (NEEDS-OWNER-VALIDATION)
+On a real Linux host with systemd and Java 17 or newer:
+1. Download `assay-<version>-linux.tar.gz` and its `.sha256` from the CI artifact; `sha256sum -c` must pass.
+2. Extract, then `./install.sh --dry-run --with-systemd`, then `sudo ./install.sh --with-systemd`.
+3. `/opt/assay/bin/assay` prints its usage; `sudo /opt/assay/scripts/install-tools.sh` installs Gitleaks and OSV-Scanner (a checksum mismatch must install nothing) and writes `tool-lock.json`.
+4. `systemctl status assay-runner-preflight.service` shows the unit loaded; run `assay audit` on a small repository.
+5. `sudo ./install.sh --uninstall` removes what was installed.
