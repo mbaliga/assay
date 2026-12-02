@@ -10,6 +10,10 @@ fun main(args: Array<String>) {
         CandidateCli.run(args)
         return
     }
+    if (CandidateBranchCli.handles(args.firstOrNull())) {
+        CandidateBranchCli.run(args)
+        return
+    }
     if (RemoteBusCli.handles(args.firstOrNull())) {
         RemoteBusCli.run(args)
         return
@@ -203,6 +207,9 @@ private fun usage() {
     println("  verify-tool-lock --file FILE")
     println("  fixture --root PATH")
     println("  candidate-create --store PATH --source-repo SLUG --source-commit SHA --finding-fingerprint SHA256 --proving-id ID --patch-digest SHA256 --test-digest SHA256 [--at INSTANT]")
+    println("  bus-restore --repo PATH --branch NAME --remote NAME --into DIR   (prints the branch tip sha, or 'absent', as the last line)")
+    println("  candidate-persist --store PATH --bus DIR")
+    println("  candidate-restore --store PATH (--bus DIR | --from-branch NAME --repo PATH --remote NAME)")
     println("  candidate-list --store PATH")
     println("  candidate-show --store PATH --candidate ID")
     println("  candidate-propose --store PATH --candidate ID --revision N --actor ACTOR [--at INSTANT]")
