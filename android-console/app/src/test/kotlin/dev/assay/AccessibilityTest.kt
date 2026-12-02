@@ -54,5 +54,8 @@ class AccessibilityTest {
     @Test fun picker() = audit("picker", TestFixtures.pickerState)
     @Test fun findingsList() = audit("findings list", TestFixtures.findingsListState)
     @Test fun findingDetail() = audit("finding detail", TestFixtures.findingDetailState)
+    @Test fun candidatesList() = audit("candidates list", TestFixtures.candidatesListState, Tab.CANDIDATES)
+    @Test fun candidateProofPassed() = audit("candidate proof passed", TestFixtures.candidateProofPassedState)
+    @Test fun candidateApproved() = audit("candidate approved", TestFixtures.candidateApprovedState)
     @Test fun findingExplained() = audit("finding explained", TestFixtures.findingExplanationState)
 }

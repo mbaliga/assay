@@ -244,6 +244,8 @@ fun main() {
         check(text.contains("output_branch: ${'$'}{{ inputs.output_branch || 'assay/output' }}")) { "template placeholder not expanded" }
         check(!text.contains("@@") && !text.contains("§"))
         check(text.contains("schedule:") && text.contains("workflow_dispatch:")) { "weekly schedule plus manual dispatch" }
+        check(text.contains("assay-decide.yml@0123456789abcdef0123456789abcdef01234567") && text.contains("if: ${'$'}{{ !inputs.decision }}")) { "decision job, audit gated" }
+        check(!text.contains("actor:")) { "the decision actor is never an input" }
         check(text.contains("scanners: ${'$'}{{ inputs.scanners || 'gitleaks,semgrep,osv' }}")) { "scheduled runs need a scanners default" }
         check(text.contains("runs_on: ${'$'}{{ inputs.runs_on || 'ubuntu-latest' }}")) { "runs_on input" }
         check(!text.contains("mobsf,") && !text.contains("default: gitleaks,semgrep,osv,mobsf")) { "mobsf is off by default" }

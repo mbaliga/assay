@@ -76,6 +76,9 @@ sealed interface FindingsLoad {
     data class Rejected(val reason: String) : FindingsLoad
 }
 
+/** What a candidate's fix branch changes relative to the audited source commit, from GitHub's compare API. */
+data class CompareSummary(val filesChanged: Int, val additions: Int, val deletions: Int, val files: List<String>, val truncated: Boolean)
+
 data class CommitRef(val sha: String, val subject: String)
 data class RepoInfo(val isPrivate: Boolean, val defaultBranch: String)
 
@@ -275,6 +278,45 @@ class GitHubClient(
         val text = readFile(repo, path, ref, maxBytes = FindingsParser.MAX_BYTES)
             ?: throw FindingsFormatException("The index lists $path but it is not on the branch.")
         return FindingsParser.parseFindings(text, index)
+    }
+
+    /** Files the fix branch changes versus [sourceCommit]. Read-only. */
+    fun compareToFix(repo: RepoRef, sourceCommit: String, fixBranch: String): CompareSummary = parsing("comparison") {
+        require(sourceCommit.matches(Regex("[0-9a-f]{40}"))) { "Invalid source commit" }
+        require(fixBranch.matches(Regex("assay/fix/cand1-[0-9a-f]{20}"))) { "Invalid fix branch" }
+        val json = JSONObject(
+            request("GET", "/repos/${repo.slug}/compare/$sourceCommit...${encodeRef(fixBranch)}", what = "The fix branch of ${repo.slug}").body,
+        )
+        val files = json.getJSONArray("files")
+        var additions = 0
+        var deletions = 0
+        val names = ArrayList<String>()
+        for (index in 0 until files.length()) {
+            val file = files.getJSONObject(index)
+            additions += file.optInt("additions", 0)
+            deletions += file.optInt("deletions", 0)
+            if (names.size < MAX_LISTED_FILES) names += file.getString("filename")
+        }
+        CompareSummary(files.length(), additions, deletions, names, truncated = files.length() >= GITHUB_COMPARE_FILE_CAP)
+    }
+
+    /**
+     * Opens a pull request from the candidate's fix branch into the default branch. Never merges. The
+     * branch must exist: the ledger's "approved" says nothing about whether the branch was pushed.
+     */
+    fun openFixPullRequest(repo: RepoRef, fixBranch: String, title: String, body: String): String = parsing("pull request") {
+        require(fixBranch.matches(Regex("assay/fix/cand1-[0-9a-f]{20}"))) { "Invalid fix branch" }
+        request("GET", "/repos/${repo.slug}/git/ref/heads/${encodeRef(fixBranch)}", what = "Branch $fixBranch")
+        val base = defaultBranch(repo)
+        JSONObject(
+            request(
+                "POST",
+                "/repos/${repo.slug}/pulls",
+                body = JSONObject().put("title", title.take(200)).put("head", fixBranch).put("base", base).put("body", body.take(10_000)).toString(),
+                what = "Pull request",
+                expect = setOf(201),
+            ).body,
+        ).getString("html_url")
     }
 
     fun repoInfo(repo: RepoRef): RepoInfo = parsing("repository") {
@@ -523,5 +565,7 @@ class GitHubClient(
         private const val PROPOSAL_BRANCH = "assay/add-audit-workflow"
         private const val MAX_BRANCH_ATTEMPTS = 5
         private const val MAX_PREVIOUS_CANDIDATES = 6
+        private const val MAX_LISTED_FILES = 30
+        private const val GITHUB_COMPARE_FILE_CAP = 300
     }
 }
