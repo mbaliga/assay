@@ -71,3 +71,12 @@ because the JVM starts them with a cleared environment. The token has `contents:
 - **OSV egress.** See above.
 - **Branch protection.** The job can push to the output branch; GitHub branch rules on that branch
   can reject it, which fails the audit.
+
+
+## Proving a candidate (`prove.yml`, WP4b)
+
+`assay remediate --repo R --source-commit SHA --source-repo owner/repo --assay-output DIR --fingerprint FP --store DIR --ai fake|asom|cloud:<provider>` turns one published, non-secret finding into a `proposed` candidate: the model proposes a patch and a proving test, the engine combines them into the canonical patch on `assay/fix/<id>` and records the candidate. The test's path, class name and proving id come from the finding's fingerprint and the repository's layout, never from the model.
+
+`.github/workflows/prove.yml` then runs, in isolation: the originating scanner on the audited source and on the fix (two `assay-audit.yml` calls with `push: false`), and the proving test twice on each tree with the network off (`scripts/prove-run-tests.sh` under a fresh network namespace; the step fails if the network is reachable). `assay prove-assemble` reads the exit codes, the structured JUnit XML (assertion failure vs crash vs skipped vs not run) and the scanner replays, and writes `proof.json`. It decides nothing: `assay candidate-proof` runs `ProofGate` on that file and is the only thing that can record `proof_passed`. A replay that was not COMPLETE can never claim a finding was cleared.
+
+Known limits: the nested audit calls are `@main`, not pinned to `assay_ref` (GitHub does not allow an expression in `uses:`), so pin the `prove.yml` call itself by commit SHA; Gradle and pytest layouts only; the `unshare` isolation needs a GitHub-hosted (or equivalent) Linux runner with `sudo`.

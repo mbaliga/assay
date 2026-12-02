@@ -47,11 +47,11 @@ class AiAssistant(private val provider: ModelProvider) {
         return PatchProposal(diff, Redaction.sanitize(rationale), completion.provenance)
     }
 
-    fun generateProvingTest(input: AiFindingInput, kind: TestKind, language: String): ProvingTestSource {
+    fun generateProvingTest(input: AiFindingInput, kind: TestKind, language: String, constraints: String = ""): ProvingTestSource {
         require(language in LANGUAGES) { "unsupported test language" }
         val completion = provider.complete(
             SYSTEM,
-            "TASK: test\n${describe(input)}\nWrite one ${kind.name.lowercase().replace('_', ' ')} test in $language that FAILS on the code as it is and PASSES once this finding is fixed. One file, no network, deterministic. Reply with one fenced code block.",
+            "TASK: test\n${describe(input)}\nWrite one ${kind.name.lowercase().replace('_', ' ')} test in $language that FAILS on the code as it is and PASSES once this finding is fixed. One file, no network, deterministic. Use real assertions (assertEquals, assertTrue, fail), not exceptions thrown by check() or error(). $constraints Reply with one fenced code block.",
             2048,
         )
         val source = fenced(completion.text, null) ?: throw AiException("The model did not return a code block")
