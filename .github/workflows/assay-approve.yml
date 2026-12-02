@@ -192,11 +192,18 @@ jobs:
             "- Approved by: \`$APPROVER\`" \
             "" \
             "Opened by Assay. **Assay does not merge.** Review the diff and the proving test under \`.assay/tests/proving/\` before merging.")"
-          URL="$(gh api -X POST "repos/$GITHUB_REPOSITORY/pulls" -f title="Assay fix: $INPUT_CANDIDATE" -f head="$FIX" -f base="$BASE" -f body="$BODY" --jq .html_url 2>/dev/null || true)"
-          if [[ -z "$URL" ]]; then
-            URL="$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=$OWNER:$FIX" --jq '.[0].html_url // empty')"
+          URL=""
+          if CREATED="$(gh api -X POST "repos/$GITHUB_REPOSITORY/pulls" -f title="Assay fix: $INPUT_CANDIDATE" -f head="$FIX" -f base="$BASE" -f body="$BODY" --jq .html_url 2>"$RUNNER_TEMP/pr-error.txt")"; then
+            URL="$CREATED"
+          else
+            # Already opened by an earlier attempt?
+            URL="$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=$OWNER:$FIX" --jq '.[0].html_url // empty' 2>/dev/null || true)"
           fi
-          [[ -n "$URL" ]] || { echo "could not open or find a pull request for $FIX"; exit 1; }
+          if [[ ! "$URL" =~ ^https://[^[:space:]]+/pull/[0-9]+$ ]]; then
+            echo "could not open or find a pull request for $FIX:"; cat "$RUNNER_TEMP/pr-error.txt" || true
+            echo "If this is HTTP 403, enable Settings > Actions > General > 'Allow GitHub Actions to create and approve pull requests' for this repository (OWNER-ACTION-NEEDED)."
+            exit 1
+          fi
           echo "pull request: $URL"
           echo "pr_url=$URL" >> "$GITHUB_OUTPUT"
 
