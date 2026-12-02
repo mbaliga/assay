@@ -85,6 +85,9 @@ object Remediate {
         val testPath: String,
         val testName: String,
         val testCommand: List<String>,
+        val junitDir: String,
+        /** The candidate's ledger revision after it was proposed; a later proof or decision names it. */
+        val revision: Int,
         val patchDigest: String,
         val testDigest: String,
         val rationale: String,
@@ -134,7 +137,7 @@ object Remediate {
         val fixCommit = git(root, "rev-parse", "HEAD").text().trim()
         return Result(
             identity.candidateId, identity.fixBranch, fixCommit, test.provingId, test.target.testPath, test.target.testName,
-            test.target.command, patchDigest, test.testDigest, proposal.rationale, proposal.provenance.label(),
+            test.target.command, test.target.junitDir, proposed.revision, patchDigest, test.testDigest, proposal.rationale, proposal.provenance.label(),
         )
     }
 

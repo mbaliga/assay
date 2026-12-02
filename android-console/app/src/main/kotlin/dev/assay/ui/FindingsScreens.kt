@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.assay.AuditFinding
 import dev.assay.ExplanationState
+import dev.assay.ModelChoices
 import dev.assay.FindingLinks
 import dev.assay.FindingsFilter
 import dev.assay.FindingsLoad
@@ -232,7 +233,14 @@ private fun FindingRow(finding: AuditFinding, isNew: Boolean, isHidden: Boolean,
 /** One finding in full. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun FindingDetailScreen(state: TargetState, snapshot: FindingsSnapshot, finding: AuditFinding, view: FindingsView, actions: ConsoleActions) {
+fun FindingDetailScreen(
+    state: TargetState,
+    snapshot: FindingsSnapshot,
+    finding: AuditFinding,
+    view: FindingsView,
+    modelProvider: String,
+    actions: ConsoleActions,
+) {
     val repo = state.target.repo
     ScreenTitle("Finding")
     TextButton(onClick = { actions.openFinding(null) }) { Text("Back to list") }
@@ -276,8 +284,27 @@ fun FindingDetailScreen(state: TargetState, snapshot: FindingsSnapshot, finding:
     if (finding.isSecret) {
         Muted("Issues are never offered for secret findings, and secret findings are never sent to a model.")
     } else {
-        OutlinedButton(onClick = { actions.requestIssue(finding.fingerprint) }, enabled = !view.busy) { Text("Create issue") }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { actions.requestIssue(finding.fingerprint) }, enabled = !view.busy) { Text("Create issue") }
+            OutlinedButton(onClick = { actions.askPropose(finding.fingerprint) }, enabled = !view.busy) { Text("Propose a fix") }
+        }
         if (view.busy) Muted("Working with GitHub…", Modifier.padding(top = 6.dp))
+    }
+
+    if (view.proposeAsk) {
+        AlertDialog(
+            onDismissRequest = { actions.cancelPropose() },
+            title = { Text("Propose a fix?") },
+            text = {
+                Text(
+                    "This sends the finding's rule, file, line and message to ${ModelChoices.describe(modelProvider)} so it can write a patch and a " +
+                        "proving test. It uses the ASSAY_MODEL_KEY secret of ${state.target.repo.slug}. The result is only a proposal: it is tested in " +
+                        "isolation, and nothing is applied until you approve it.",
+                )
+            },
+            confirmButton = { Button(onClick = { actions.confirmPropose() }, enabled = !view.busy) { Text("Propose a fix") } },
+            dismissButton = { TextButton(onClick = { actions.cancelPropose() }) { Text("Cancel") } },
+        )
     }
 
     view.issueDraft?.let { draft ->

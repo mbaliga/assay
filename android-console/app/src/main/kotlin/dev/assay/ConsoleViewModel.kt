@@ -65,6 +65,8 @@ data class ConsoleUiState(
     val picker: PickerState? = null,
     val findingsView: FindingsView? = null,
     val candidateView: CandidateView? = null,
+    /** The model "Propose a fix" will ask for, e.g. cloud:anthropic. */
+    val modelProvider: String = ModelChoices.DEFAULT,
     /** True on a fresh install: the three-step path is shown instead of Home until finished or skipped. */
     val firstRun: Boolean = false,
 )
@@ -76,6 +78,7 @@ class ConsoleViewModel(
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val hiddenStore: HiddenStore = InMemoryHiddenStore(),
     private val onboarding: OnboardingStore = InMemoryOnboardingStore(),
+    private val modelPrefs: ModelPrefs = InMemoryModelPrefs(),
 ) : ViewModel() {
     // Every write to `ui` goes through [mutate], so the main thread and IO coroutines cannot
     // overwrite each other's read-modify-write.
@@ -87,6 +90,7 @@ class ConsoleViewModel(
             // Fresh install: nothing finished and no repository added. Sticky until the user finishes or
             // skips, so saving a token does not make the path vanish before repositories are picked.
             firstRun = !onboarding.isDone() && repos.list().isEmpty(),
+            modelProvider = modelPrefs.provider(),
             targets = repos.list().map { TargetState(it, hidden = hiddenStore.hidden(it.repo.slug)) },
         ),
     )
@@ -249,6 +253,26 @@ class ConsoleViewModel(
     }
 
     fun cancelIssue() = mutateView { it.copy(issueDraft = null) }
+
+    /** Asks the person to confirm sending a finding to the chosen model. Secret findings are refused here too. */
+    fun askPropose(fingerprint: String) {
+        val view = ui.findingsView ?: return
+        val state = ui.targets.firstOrNull { it.target.key == view.key } ?: return
+        val finding = (state.findings as? FindingsLoad.Ready)?.snapshot?.findings?.firstOrNull { it.fingerprint == fingerprint } ?: return
+        if (finding.isSecret) {
+            mutateView { it.copy(message = UiMessage("Secret findings are never sent to a model.", true)) }
+            return
+        }
+        mutateView { it.copy(proposeAsk = true, detail = fingerprint, message = null) }
+    }
+
+    fun cancelPropose() = mutateView { it.copy(proposeAsk = false) }
+
+    fun setModelProvider(spec: String) {
+        if (!ModelChoices.isValid(spec)) return
+        modelPrefs.setProvider(spec)
+        mutate { it.copy(modelProvider = spec) }
+    }
 
     private fun mutateView(change: (FindingsView) -> FindingsView) {
         mutate { state -> state.findingsView?.let { state.copy(findingsView = change(it)) } ?: state }
@@ -516,6 +540,61 @@ class ConsoleViewModel(
         }
     }
 
+    /**
+     * Asks the repository's runner to propose a patch and a proving test for the finding, prove them, and publish
+     * the candidate. Only after the person confirmed which model will see the finding. Nothing is applied.
+     */
+    @NetworkAction
+    fun confirmPropose() {
+        val view = ui.findingsView ?: return
+        if (!view.proposeAsk || view.busy) return
+        val fingerprint = view.detail ?: return
+        val state = ui.targets.firstOrNull { it.target.key == view.key } ?: return
+        val finding = (state.findings as? FindingsLoad.Ready)?.snapshot?.findings?.firstOrNull { it.fingerprint == fingerprint }
+        if (finding == null || finding.isSecret) {
+            mutateView { it.copy(proposeAsk = false) }
+            return
+        }
+        val provider = ui.modelProvider
+        mutateView { it.copy(busy = true, message = null) }
+        viewModelScope.launch(io) {
+            try {
+                val branch = client.defaultBranch(state.target.repo)
+                client.dispatchWorkflow(
+                    state.target.repo, CallerWorkflow.FILE, branch,
+                    mapOf("decision" to "propose", "finding" to fingerprint, "ai" to provider, "output_branch" to state.target.outputBranch),
+                )
+                mutateView {
+                    it.copy(
+                        proposeAsk = false,
+                        message = UiMessage(
+                            "Fix requested with ${ModelChoices.describe(provider)}. The run proposes a patch and a proving test, proves them, and publishes the candidate; it can take about fifteen minutes. Then open Candidates and tap Load candidates.",
+                            false,
+                        ),
+                    )
+                }
+            } catch (e: GitHubException.Validation) {
+                mutateView {
+                    it.copy(
+                        proposeAsk = false,
+                        message = UiMessage(
+                            "${state.target.repo.slug} has an older Assay workflow that cannot propose fixes. Replace .github/workflows/assay.yml with the current template. (${e.message})",
+                            true,
+                        ),
+                    )
+                }
+            } catch (e: GitHubException) {
+                mutateView { it.copy(proposeAsk = false, message = UiMessage(e.message.orEmpty(), true)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                mutateView { it.copy(proposeAsk = false, message = UiMessage(unexpected(e), true)) }
+            } finally {
+                mutateView { it.copy(busy = false) }
+            }
+        }
+    }
+
     /** Reads the AI explanation the audit published for one finding, if any, from the commit the list was read at. */
     @NetworkAction
     fun loadExplanation(fingerprint: String) {
@@ -721,10 +800,10 @@ class ConsoleViewModel(
 
         /**
          * The commit of mbaliga/assay whose reusable workflow the proposed caller runs. Pinned to
-         * a commit of mbaliga/assay (64f05ea: adds assay-decide.yml; its audit workflow is the one CI verified in PR #18), never a branch: the caller grants
+         * a commit of mbaliga/assay (efafff4: adds assay-propose.yml; its audit workflow is the one CI verified in PR #19), never a branch: the caller grants
          * that workflow a write token, so it must not change underneath a merged pull request.
          * Update it deliberately when a newer workflow is verified.
          */
-        const val ASSAY_REF = "64f05eaffd1fa5778cb22cb72f56b21591505a10"
+        const val ASSAY_REF = "efafff4055bc3d151053b4014ae3bded855e4c38"
     }
 }

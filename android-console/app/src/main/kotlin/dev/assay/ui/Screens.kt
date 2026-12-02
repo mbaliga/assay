@@ -100,6 +100,10 @@ interface ConsoleActions {
     fun requestIssue(fingerprint: String)
     fun confirmIssue()
     fun cancelIssue()
+    fun askPropose(fingerprint: String)
+    fun cancelPropose()
+    fun confirmPropose()
+    fun setModelProvider(spec: String)
 
     fun openCandidate(key: String, candidateId: String)
     fun closeCandidate()
@@ -504,7 +508,7 @@ private fun FindingsRoute(ui: ConsoleUiState, view: dev.assay.FindingsView, acti
     }
     val snapshot = (state.findings as? dev.assay.FindingsLoad.Ready)?.snapshot
     val finding = view.detail?.let { fp -> snapshot?.findings?.firstOrNull { it.fingerprint == fp } }
-    if (snapshot != null && finding != null) FindingDetailScreen(state, snapshot, finding, view, actions)
+    if (snapshot != null && finding != null) FindingDetailScreen(state, snapshot, finding, view, ui.modelProvider, actions)
     else FindingsListScreen(state, view, actions)
 }
 

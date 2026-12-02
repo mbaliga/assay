@@ -17,6 +17,8 @@ data class TestTarget(
     val command: List<String>,
     /** Extra instructions for the model about the file it must write. */
     val constraints: String,
+    /** Directory, relative to the repository root, where the command leaves its JUnit XML. */
+    val junitDir: String,
 )
 
 object ProvingIds {
@@ -43,6 +45,7 @@ object TestTargets {
                     "python", "tests/proving/$file", "tests.proving.test_${fingerprint.take(16)}",
                     listOf("python3", "-m", "pytest", "tests/proving/$file", "--junitxml", "junit/result.xml", "-p", "no:cacheprovider"),
                     "A pytest module with plain assert statements.",
+                    junitDir = "junit",
                 )
             }
             gradle && (ext == "kt" || ext == "java") -> {
@@ -55,6 +58,7 @@ object TestTargets {
                     lang, "$dir/$cls.$ext", "assayproving.$cls",
                     listOf("./gradlew", task, "--tests", "assayproving.$cls", "--offline", "--no-daemon"),
                     "Declare `package assayproving` and a class named exactly `$cls`, using JUnit 4 (org.junit.Test, org.junit.Assert).",
+                    junitDir = (module?.let { "$it/" }.orEmpty()) + "build/test-results/" + if (android) "testDebugUnitTest" else "test",
                 )
             }
             else -> throw ProvingUnsupported("No proving-test layout for a '$ext' finding in this repository.")

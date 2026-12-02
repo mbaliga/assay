@@ -41,13 +41,19 @@ on:
         description: Runner label (ubuntu-latest, or a self-hosted Linux x64 runner for private repositories)
         default: @@RUNS_ON@@
       decision:
-        description: Record a decision on a candidate instead of auditing (approve or reject). Leave empty to audit.
+        description: Instead of auditing - approve or reject a candidate, or propose a fix for a finding. Leave empty to audit.
         default: ''
       candidate_id:
         description: Candidate to decide on (with decision)
         default: ''
       candidate_revision:
         description: Candidate revision the decision was made on (with decision)
+        default: ''
+      finding:
+        description: Fingerprint of the finding to propose a fix for (with decision propose)
+        default: ''
+      ai:
+        description: Model for propose - fake or cloud:<provider> (cloud needs the ASSAY_MODEL_KEY secret)
         default: ''
 permissions:
   contents: read
@@ -64,7 +70,7 @@ jobs:
       build_apk: §{{ inputs.build_apk || false }}
       runs_on: §{{ inputs.runs_on || '@@RUNS_ON@@' }}
   decide:
-    if: §{{ inputs.decision }}
+    if: §{{ inputs.decision == 'approve' || inputs.decision == 'reject' }}
     permissions:
       contents: write
     uses: mbaliga/assay/.github/workflows/assay-decide.yml@@@REF@@
@@ -74,5 +80,17 @@ jobs:
       decision: §{{ inputs.decision }}
       assay_ref: @@REF@@
       runs_on: §{{ inputs.runs_on || '@@RUNS_ON@@' }}
+  propose:
+    if: §{{ inputs.decision == 'propose' }}
+    permissions:
+      contents: write
+    uses: mbaliga/assay/.github/workflows/assay-propose.yml@@@REF@@
+    with:
+      finding_fingerprint: §{{ inputs.finding }}
+      output_branch: §{{ inputs.output_branch || 'assay/output' }}
+      ai: §{{ inputs.ai }}
+      assay_ref: @@REF@@
+      runs_on: §{{ inputs.runs_on || '@@RUNS_ON@@' }}
+    secrets: inherit
 """.trimStart()
 }

@@ -80,3 +80,10 @@ because the JVM starts them with a cleared environment. The token has `contents:
 `.github/workflows/prove.yml` then runs, in isolation: the originating scanner on the audited source and on the fix (two `assay-audit.yml` calls with `push: false`), and the proving test twice on each tree with the network off (`scripts/prove-run-tests.sh` under a fresh network namespace; the step fails if the network is reachable). `assay prove-assemble` reads the exit codes, the structured JUnit XML (assertion failure vs crash vs skipped vs not run) and the scanner replays, and writes `proof.json`. It decides nothing: `assay candidate-proof` runs `ProofGate` on that file and is the only thing that can record `proof_passed`. A replay that was not COMPLETE can never claim a finding was cleared.
 
 Known limits: the nested audit calls are `@main`, not pinned to `assay_ref` (GitHub does not allow an expression in `uses:`), so pin the `prove.yml` call itself by commit SHA; Gradle and pytest layouts only; the `unshare` isolation needs a GitHub-hosted (or equivalent) Linux runner with `sudo`.
+
+
+## The hosted candidate pipeline (`assay-propose.yml`, WP5b)
+
+Console: finding detail, "Propose a fix", confirm. The generated caller's `propose` job calls `assay-propose.yml` with the finding's fingerprint, the output branch and the model (`fake` or `cloud:<provider>`; the cloud key is the repository secret `ASSAY_MODEL_KEY`). The run proposes a patch and a proving test, pushes `assay/fix/<id>`, proves it in isolation (`prove.yml`), records the proof (`candidate-proof`, ProofGate), and publishes the candidate and `console.json` to `assay/candidates`. It needs a COMPLETE audit first (the internal bus `assay/audit` must exist). Nothing is approved or applied: a person decides afterwards with `assay-decide.yml`. Try `ai: fake` first: it needs no key and exercises the whole chain with a placeholder patch.
+
+Known limits: scanner replay supports gitleaks, semgrep and osv findings (a gitleaks finding is refused by the model layer anyway); only Gradle and pytest layouts; `prove.yml` is called `@main` from this workflow because GitHub does not allow an expression in `uses:`.

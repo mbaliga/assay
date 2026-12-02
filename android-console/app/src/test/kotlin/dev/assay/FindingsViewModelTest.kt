@@ -32,9 +32,12 @@ class FindingsViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val target = RepoTarget(RepoRef("octo", "widget"), "assay/output")
     private val posted = mutableListOf<RecordedRequest>()
+    private val dispatched = mutableListOf<RecordedRequest>()
+    private var dispatchStatus = 204
 
     @Before
     fun start() {
+        dispatched.clear(); dispatchStatus = 204
         Dispatchers.setMain(dispatcher)
         server = MockWebServer().also { it.start() }
     }
@@ -52,6 +55,10 @@ class FindingsViewModelTest {
             override fun dispatch(request: RecordedRequest): MockResponse = when {
                 explanation != null && request.path!!.contains("/evidence/") && request.path!!.endsWith("?ref=${F.sha('a')}") ->
                     MockResponse().setBody(explanation)
+                request.method == "POST" && request.path!!.endsWith("/dispatches") -> {
+                    dispatched += request
+                    if (dispatchStatus == 204) MockResponse().setResponseCode(204) else MockResponse().setResponseCode(dispatchStatus).setBody("""{"message":"Unexpected inputs provided"}""")
+                }
                 request.path == "/repos/octo/widget" -> MockResponse().setBody("""{"private":$isPrivate,"default_branch":"main"}""")
                 request.method == "POST" && request.path == "/repos/octo/widget/issues" -> {
                     posted += request
@@ -205,5 +212,59 @@ class FindingsViewModelTest {
         vm.loadExplanation(secret.fingerprint)
         advanceUntilIdle()
         assertEquals(before, server.requestCount)
+    }
+
+    @Test
+    fun `proposing a fix waits for confirmation naming the model, then dispatches the propose run`() = runTest(dispatcher) {
+        serve(isPrivate = false)
+        val vm = viewModel()
+        val finding = vm.loaded().findings.first { it.scanner == "Semgrep" }
+        vm.openFindings(target.key)
+        vm.askPropose(finding.fingerprint)
+        assertTrue(vm.ui.findingsView!!.proposeAsk)
+        assertTrue("nothing is sent before the person confirms", dispatched.isEmpty())
+        vm.confirmPropose(); vm.confirmPropose() // a double tap
+        advanceUntilIdle()
+        assertEquals(1, dispatched.size)
+        val inputs = org.json.JSONObject(dispatched.single().body.readUtf8()).getJSONObject("inputs")
+        assertEquals("propose", inputs.getString("decision"))
+        assertEquals(finding.fingerprint, inputs.getString("finding"))
+        assertEquals(ModelChoices.DEFAULT, inputs.getString("ai"))
+        assertEquals("assay/output", inputs.getString("output_branch"))
+        assertEquals(4, inputs.length())
+        assertFalse(vm.ui.findingsView!!.proposeAsk)
+        assertTrue(vm.ui.findingsView!!.message!!.text.contains("cloud model") && !vm.ui.findingsView!!.message!!.isError)
+    }
+
+    @Test
+    fun `the chosen model is what is sent, cancelling sends nothing, and a secret is never proposed`() = runTest(dispatcher) {
+        serve(isPrivate = false)
+        val vm = viewModel()
+        val snapshot = vm.loaded()
+        vm.openFindings(target.key)
+        vm.setModelProvider("fake")
+        vm.setModelProvider("cloud:nobody") // ignored
+        assertEquals("fake", vm.ui.modelProvider)
+        val finding = snapshot.findings.first { it.scanner == "Semgrep" }
+        vm.askPropose(finding.fingerprint); vm.cancelPropose(); advanceUntilIdle()
+        assertTrue(dispatched.isEmpty())
+        vm.askPropose(finding.fingerprint); vm.confirmPropose(); advanceUntilIdle()
+        assertEquals("fake", org.json.JSONObject(dispatched.single().body.readUtf8()).getJSONObject("inputs").getString("ai"))
+        vm.askPropose(snapshot.findings.single { it.isSecret }.fingerprint)
+        assertFalse(vm.ui.findingsView!!.proposeAsk)
+        assertTrue(vm.ui.findingsView!!.message!!.isError)
+        vm.confirmPropose(); advanceUntilIdle()
+        assertEquals(1, dispatched.size)
+    }
+
+    @Test
+    fun `an older workflow that cannot propose is explained`() = runTest(dispatcher) {
+        serve(isPrivate = false); dispatchStatus = 422
+        val vm = viewModel()
+        val finding = vm.loaded().findings.first { it.scanner == "OSV-Scanner" }
+        vm.openFindings(target.key)
+        vm.askPropose(finding.fingerprint); vm.confirmPropose(); advanceUntilIdle()
+        assertTrue(vm.ui.findingsView!!.message!!.let { it.isError && it.text.contains("older Assay workflow") })
+        assertFalse(vm.ui.findingsView!!.proposeAsk || vm.ui.findingsView!!.busy)
     }
 }
