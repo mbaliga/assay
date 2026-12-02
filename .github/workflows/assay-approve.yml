@@ -1,0 +1,203 @@
+name: Assay approve (reusable)
+
+# WP4/WP5. A person's decision about a candidate whose proof passed (BUILD-SPEC rule 3).
+#   approve | reject  -> recorded in the candidate ledger under a `human:<login>` actor;
+#   apply             -> verifies the approved fix commit, opens a pull request from the candidate's fix branch,
+#                        and records the application. Assay NEVER merges: a person reviews and merges the PR.
+# The ledger itself refuses approval from any non-human actor and from any candidate without passing proof.
+#
+#   uses: mbaliga/assay/.github/workflows/assay-approve.yml@<ref>
+
+on:
+  workflow_call:
+    inputs:
+      candidate_id:
+        type: string
+        required: true
+      decision:
+        description: approve, reject or apply.
+        type: string
+        required: true
+      actor:
+        description: The deciding person, as human:<github-login>.
+        type: string
+        required: true
+      actor_check:
+        description: strict = the actor must be the GitHub user who started the run (use this for the console). none = trust the caller (CI fixtures only).
+        type: string
+        default: strict
+      pr_base:
+        description: Base branch of the pull request for `apply` (empty = the repository's default branch).
+        type: string
+        default: ''
+      internal_branch:
+        type: string
+        default: assay/audit
+      runs_on:
+        type: string
+        default: ubuntu-latest
+      assay_ref:
+        description: Ref of mbaliga/assay to build the CLI from. Pin a commit SHA in production.
+        type: string
+        required: true
+    outputs:
+      lifecycle:
+        description: The candidate's lifecycle after the decision.
+        value: ${{ jobs.decide.outputs.lifecycle }}
+      pr_url:
+        description: The pull request opened by `apply`.
+        value: ${{ jobs.decide.outputs.pr_url }}
+
+permissions:
+  contents: read
+
+jobs:
+  decide:
+    runs-on: ${{ inputs.runs_on }}
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      lifecycle: ${{ steps.result.outputs.lifecycle }}
+      pr_url: ${{ steps.pr.outputs.pr_url }}
+    env:
+      INPUT_CANDIDATE: ${{ inputs.candidate_id }}
+      INPUT_DECISION: ${{ inputs.decision }}
+      INPUT_ACTOR: ${{ inputs.actor }}
+      INPUT_ACTOR_CHECK: ${{ inputs.actor_check }}
+      INPUT_PR_BASE: ${{ inputs.pr_base }}
+      INPUT_INTERNAL_BRANCH: ${{ inputs.internal_branch }}
+      INPUT_RUNS_ON: ${{ inputs.runs_on }}
+      TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+      SERVER_URL: ${{ github.server_url }}
+    steps:
+      - name: Validate inputs and the deciding identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$INPUT_CANDIDATE" =~ ^cand1-[0-9a-f]{20}$ ]] || { echo "invalid candidate_id"; exit 1; }
+          [[ "$INPUT_DECISION" =~ ^(approve|reject|apply)$ ]] || { echo "decision must be approve, reject or apply"; exit 1; }
+          # Rule 3: approve/reject need a human actor. The ledger enforces the same pattern again.
+          [[ "$INPUT_ACTOR" =~ ^human:[A-Za-z0-9-]+$ ]] || { echo "actor must match human:<login>"; exit 1; }
+          [[ "$INPUT_ACTOR_CHECK" =~ ^(strict|none)$ ]] || { echo "invalid actor_check"; exit 1; }
+          if [[ "$INPUT_ACTOR_CHECK" == strict ]]; then
+            [[ "${INPUT_ACTOR,,}" == "human:${TRIGGERING_ACTOR,,}" ]] || { echo "the actor must be the GitHub user who started this run (${TRIGGERING_ACTOR})"; exit 1; }
+          fi
+          [[ "$INPUT_PR_BASE" =~ ^([A-Za-z0-9][A-Za-z0-9._/-]{0,100})?$ && "$INPUT_PR_BASE" != *..* ]] || { echo "invalid pr_base"; exit 1; }
+          [[ "$INPUT_INTERNAL_BRANCH" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$ && "$INPUT_INTERNAL_BRANCH" != *..* ]] || { echo "invalid internal_branch"; exit 1; }
+          [[ "$INPUT_RUNS_ON" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ ]] || { echo "invalid runs_on"; exit 1; }
+
+      - name: Check out the repository
+        uses: actions/checkout@v4
+        with:
+          path: repo
+          persist-credentials: false
+
+      - name: Check out Assay
+        uses: actions/checkout@v4
+        with:
+          repository: mbaliga/assay
+          ref: ${{ inputs.assay_ref }}
+          path: assay-engine
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Build the Assay CLI
+        run: gradle -p assay-engine installDist --no-daemon
+
+      - name: Restore the candidate store
+        shell: bash
+        env:
+          GH_PUSH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          source assay-engine/scripts/ci/git-auth.sh
+          ASSAY=assay-engine/build/install/assay/bin/assay
+          BUS_TIP="$("$ASSAY" bus-restore --repo repo --branch "$INPUT_INTERNAL_BRANCH" --remote origin --into "$RUNNER_TEMP/bus" | tail -n 1)"
+          [[ "$BUS_TIP" != absent ]] || { echo "no internal bus on $INPUT_INTERNAL_BRANCH"; exit 1; }
+          "$ASSAY" candidate-restore --store "$RUNNER_TEMP/store" --bus "$RUNNER_TEMP/bus"
+          "$ASSAY" candidate-show --store "$RUNNER_TEMP/store" --candidate "$INPUT_CANDIDATE" > "$RUNNER_TEMP/candidate.json"
+          echo "BUS_TIP=$BUS_TIP" >> "$GITHUB_ENV"
+          echo "FIX=$(jq -r .identity.fixBranch "$RUNNER_TEMP/candidate.json")" >> "$GITHUB_ENV"
+
+      # For `apply` the work tree must be on the candidate's fix branch. This step only fetches and switches
+      # branches (no repository code runs); the engine then verifies the fix commit's canonical diff against the
+      # candidate identity before recording anything.
+      - name: Fetch the fix branch (apply only)
+        if: inputs.decision == 'apply'
+        shell: bash
+        env:
+          GH_PUSH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          source assay-engine/scripts/ci/git-auth.sh
+          git -C repo fetch --depth=2 origin "refs/heads/$FIX:refs/heads/$FIX"
+          git -C repo checkout -q "$FIX"
+
+      - name: Record the decision
+        id: result
+        shell: bash
+        run: |
+          set -euo pipefail
+          ASSAY=assay-engine/build/install/assay/bin/assay
+          REVISION="$(jq -r .revision "$RUNNER_TEMP/candidate.json")"
+          case "$INPUT_DECISION" in
+            approve) "$ASSAY" candidate-approve --store "$RUNNER_TEMP/store" --candidate "$INPUT_CANDIDATE" --revision "$REVISION" --actor "$INPUT_ACTOR" > "$RUNNER_TEMP/after.json" ;;
+            reject)  "$ASSAY" candidate-reject  --store "$RUNNER_TEMP/store" --candidate "$INPUT_CANDIDATE" --revision "$REVISION" --actor "$INPUT_ACTOR" > "$RUNNER_TEMP/after.json" ;;
+            apply)   "$ASSAY" candidate-apply   --store "$RUNNER_TEMP/store" --candidate "$INPUT_CANDIDATE" --revision "$REVISION" --repo repo > "$RUNNER_TEMP/after.json" ;;
+          esac
+          echo "lifecycle=$(jq -r .lifecycle "$RUNNER_TEMP/after.json")" >> "$GITHUB_OUTPUT"
+          jq -r '"lifecycle now: " + .lifecycle' "$RUNNER_TEMP/after.json"
+
+      # The fix branch must already exist on the remote (assay-propose pushed it). The PR is created BEFORE the
+      # ledger is persisted: if this fails nothing is recorded, and a retry finds the existing PR.
+      - name: Open the pull request (apply only; never merged)
+        id: pr
+        if: inputs.decision == 'apply'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          BASE="$INPUT_PR_BASE"
+          [[ -n "$BASE" ]] || BASE="$(gh api "repos/$GITHUB_REPOSITORY" --jq .default_branch)"
+          OWNER="${GITHUB_REPOSITORY%%/*}"
+          PROOF="$(jq -r .proofDigest "$RUNNER_TEMP/after.json")"
+          APPROVER="$(jq -r .approval.actor "$RUNNER_TEMP/after.json")"
+          PROPOSER="$(jq -r '[.events[] | select(.state == "proposed")][0].actor' "$RUNNER_TEMP/after.json")"
+          BODY="$(printf '%s\n' \
+            "Candidate \`$INPUT_CANDIDATE\` for finding \`$(jq -r .identity.findingFingerprint "$RUNNER_TEMP/after.json" | cut -c1-16)\`." \
+            "" \
+            "- Proposed by: \`$PROPOSER\`" \
+            "- Proof (fails before, passes after, run twice each): \`$PROOF\`" \
+            "- Approved by: \`$APPROVER\`" \
+            "" \
+            "Opened by Assay. **Assay does not merge.** Review the diff and the proving test under \`.assay/tests/proving/\` before merging.")"
+          URL="$(gh api -X POST "repos/$GITHUB_REPOSITORY/pulls" -f title="Assay fix: $INPUT_CANDIDATE" -f head="$FIX" -f base="$BASE" -f body="$BODY" --jq .html_url 2>/dev/null || true)"
+          if [[ -z "$URL" ]]; then
+            URL="$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=$OWNER:$FIX" --jq '.[0].html_url // empty')"
+          fi
+          [[ -n "$URL" ]] || { echo "could not open or find a pull request for $FIX"; exit 1; }
+          echo "pull request: $URL"
+          echo "pr_url=$URL" >> "$GITHUB_OUTPUT"
+
+      - name: Persist the candidate store
+        shell: bash
+        env:
+          GH_PUSH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          source assay-engine/scripts/ci/git-auth.sh
+          ASSAY=assay-engine/build/install/assay/bin/assay
+          "$ASSAY" candidate-persist --store "$RUNNER_TEMP/store" --bus "$RUNNER_TEMP/bus"
+          BUS_SRC="$(jq -r '. as $i | .runs[] | select(.runId == $i.latestComplete) | .sourceCommit' "$RUNNER_TEMP/bus/index.json")"
+          "$ASSAY" publish-bus-git --repo repo --bus "$RUNNER_TEMP/bus" --branch "$INPUT_INTERNAL_BRANCH" \
+            --source-commit "$BUS_SRC" --expected-remote "$BUS_TIP" --remote origin

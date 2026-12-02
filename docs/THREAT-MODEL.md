@@ -19,3 +19,7 @@ The bus is hostile input to every reader. Readers reject unsupported schemas, so
 ## AI and fixes
 
 AI receives immutable deterministic finding views and cannot construct findings. Proposed patches remain inert until repeated mechanical proof passes and a human approves a dedicated fix branch. Rejection commits nothing. Nothing auto-merges.
+
+## AI egress and generated tests (WP4)
+
+A cloud model receives the finding's text and the one file it names, with secret values masked, and only after the user chose a cloud provider; its key is sent only to that provider's own host. Repository text is hostile input to the prompt, so a model's output is validated and treated as inert: a patch may only edit the file it was shown, a test may not use the network or processes, a candidate cannot be approved without passing proof and a human, and the engine never executes anything a model returned. The proving test is the one piece of AI-written code that runs, in `assay-prove.yml`, with no token and no network. The CI fake provider is labelled `FAKE` in every artifact and in the ledger actor (`system:assay-ai-fake`).

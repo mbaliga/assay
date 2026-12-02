@@ -1,0 +1,286 @@
+name: Assay prove (reusable)
+
+# WP4. Proof is exit codes, never judgment (BUILD-SPEC rule 2). For one candidate this job:
+#   1. runs its proving test twice on the ORIGINAL commit (must fail on an assertion) and twice on the
+#      FIX commit (must pass), in a sandbox with no network, as a separate step from anything holding a token;
+#   2. replays the finding's originating scanner on both trees;
+#   3. hands the exit codes, outputs and replays to `assay prove-record`, which only records them, and then to
+#      `assay candidate-proof`, where ProofGate is the only arbiter of `proof_passed`.
+# The Kotlin engine never executes the test itself (rule 4).
+#
+#   uses: mbaliga/assay/.github/workflows/assay-prove.yml@<ref>
+
+on:
+  workflow_call:
+    inputs:
+      candidate_id:
+        description: The candidate to prove.
+        type: string
+        required: true
+      target_dir:
+        description: Subdirectory of the repository that was scanned.
+        type: string
+        default: '.'
+      output_branch:
+        description: Branch holding the ratified .assay/ tree.
+        type: string
+        required: true
+      internal_branch:
+        description: Branch holding the internal bus and the candidate store.
+        type: string
+        default: assay/audit
+      runs_on:
+        description: Runner label.
+        type: string
+        default: ubuntu-latest
+      semgrep_config:
+        description: Pinned Semgrep rules, relative to the Assay checkout (Semgrep findings only).
+        type: string
+        default: rules/android-baseline.yml
+      assay_ref:
+        description: Ref of mbaliga/assay to build the CLI from. Pin a commit SHA in production.
+        type: string
+        required: true
+      artifact_name:
+        description: Name of the uploaded evidence artifact.
+        type: string
+        default: assay-prove
+    outputs:
+      proof_digest:
+        description: Digest of the recorded proof (empty if the gate rejected it).
+        value: ${{ jobs.prove.outputs.proof_digest }}
+
+permissions:
+  contents: read
+
+env:
+  GITLEAKS_VERSION: '8.30.1'
+  GITLEAKS_SHA256: '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb'
+  OSV_VERSION: '2.3.8'
+  OSV_SHA256: 'bc98e15319ed0d515e3f9235287ba53cdc5535d576d24fd573978ecfe9ab92dc'
+  SEMGREP_VERSION: '1.164.0'
+
+jobs:
+  prove:
+    runs-on: ${{ inputs.runs_on }}
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    outputs:
+      proof_digest: ${{ steps.record.outputs.proof_digest }}
+    env:
+      INPUT_CANDIDATE: ${{ inputs.candidate_id }}
+      INPUT_TARGET_DIR: ${{ inputs.target_dir }}
+      INPUT_OUTPUT_BRANCH: ${{ inputs.output_branch }}
+      INPUT_INTERNAL_BRANCH: ${{ inputs.internal_branch }}
+      INPUT_SEMGREP_CONFIG: ${{ inputs.semgrep_config }}
+      INPUT_RUNS_ON: ${{ inputs.runs_on }}
+      SERVER_URL: ${{ github.server_url }}
+    steps:
+      - name: Validate inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          branch='^[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$'
+          [[ "$INPUT_CANDIDATE" =~ ^cand1-[0-9a-f]{20}$ ]] || { echo "invalid candidate_id"; exit 1; }
+          [[ "$INPUT_TARGET_DIR" =~ ^[A-Za-z0-9._/-]+$ && "$INPUT_TARGET_DIR" != *..* ]] || { echo "invalid target_dir"; exit 1; }
+          [[ "$INPUT_OUTPUT_BRANCH" =~ $branch && "$INPUT_OUTPUT_BRANCH" != *..* ]] || { echo "invalid output_branch"; exit 1; }
+          [[ "$INPUT_INTERNAL_BRANCH" =~ $branch && "$INPUT_INTERNAL_BRANCH" != *..* ]] || { echo "invalid internal_branch"; exit 1; }
+          [[ "$INPUT_SEMGREP_CONFIG" =~ ^[A-Za-z0-9._/-]+$ && "$INPUT_SEMGREP_CONFIG" != *..* ]] || { echo "invalid semgrep_config"; exit 1; }
+          [[ "$INPUT_RUNS_ON" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ ]] || { echo "invalid runs_on"; exit 1; }
+
+      - name: Check out the repository
+        uses: actions/checkout@v4
+        with:
+          path: repo
+          persist-credentials: false
+
+      - name: Check out Assay
+        uses: actions/checkout@v4
+        with:
+          repository: mbaliga/assay
+          ref: ${{ inputs.assay_ref }}
+          path: assay-engine
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Build the Assay CLI
+        run: gradle -p assay-engine installDist --no-daemon
+
+      - name: Restore the candidate, the proving test and both trees
+        id: restore
+        shell: bash
+        env:
+          GH_PUSH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          source assay-engine/scripts/ci/git-auth.sh
+          ASSAY=assay-engine/build/install/assay/bin/assay
+          OUT_TIP="$("$ASSAY" bus-restore --repo repo --branch "$INPUT_OUTPUT_BRANCH" --remote origin --into "$RUNNER_TEMP/out" | tail -n 1)"
+          BUS_TIP="$("$ASSAY" bus-restore --repo repo --branch "$INPUT_INTERNAL_BRANCH" --remote origin --into "$RUNNER_TEMP/bus" | tail -n 1)"
+          [[ "$OUT_TIP" != absent && "$BUS_TIP" != absent ]] || { echo "audit output or internal bus is missing"; exit 1; }
+          "$ASSAY" candidate-restore --store "$RUNNER_TEMP/store" --bus "$RUNNER_TEMP/bus"
+          "$ASSAY" candidate-show --store "$RUNNER_TEMP/store" --candidate "$INPUT_CANDIDATE" > "$RUNNER_TEMP/candidate.json"
+          SRC="$(jq -r .identity.sourceCommit "$RUNNER_TEMP/candidate.json")"
+          FIX="$(jq -r .identity.fixBranch "$RUNNER_TEMP/candidate.json")"
+          PID="$(jq -r .identity.provingId "$RUNNER_TEMP/candidate.json")"
+          [[ "$(jq -r .lifecycle "$RUNNER_TEMP/candidate.json")" == proposed ]] || { echo "candidate is not in the proposed state"; exit 1; }
+          # The fix branch (one commit on top of the audited commit) is the "after" tree; a detached worktree at the
+          # audited commit is the "before" tree. Both come from the remote; nothing from the candidate is executed here.
+          git -C repo fetch --depth=2 origin "refs/heads/$FIX:refs/heads/$FIX"
+          git -C repo checkout -q "$FIX"
+          git -C repo worktree add --detach "$RUNNER_TEMP/base" "$SRC"
+          {
+            echo "OUT_TIP=$OUT_TIP"
+            echo "BUS_TIP=$BUS_TIP"
+            echo "SRC=$SRC"
+            echo "FIX=$FIX"
+            echo "PID=$PID"
+            echo "SCANNER=$(cut -d- -f2 <<<"$PID")"
+          } >> "$GITHUB_ENV"
+          echo "scanner=$(cut -d- -f2 <<<"$PID")" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-python@v5
+        if: steps.restore.outputs.scanner == 'semgrep'
+        with:
+          python-version: '3.12'
+
+      - name: Install the originating scanner (pinned)
+        shell: bash
+        run: |
+          set -euo pipefail
+          TOOLS="$RUNNER_TEMP/assay-tools"; DL="$RUNNER_TEMP/assay-downloads"; mkdir -p "$TOOLS" "$DL"
+          case "$SCANNER" in
+            gitleaks)
+              curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o "$DL/gitleaks.tar.gz"
+              echo "$GITLEAKS_SHA256  $DL/gitleaks.tar.gz" | sha256sum -c -
+              tar -xzf "$DL/gitleaks.tar.gz" -C "$TOOLS" gitleaks
+              TOOL="$TOOLS/gitleaks"; VER="$GITLEAKS_VERSION" ;;
+            osv)
+              curl -fsSL "https://github.com/google/osv-scanner/releases/download/v${OSV_VERSION}/osv-scanner_linux_amd64" -o "$TOOLS/osv-scanner"
+              echo "$OSV_SHA256  $TOOLS/osv-scanner" | sha256sum -c -
+              chmod 0755 "$TOOLS/osv-scanner"
+              TOOL="$TOOLS/osv-scanner"; VER="$OSV_VERSION" ;;
+            semgrep)
+              python -m venv "$RUNNER_TEMP/assay-semgrep"
+              "$RUNNER_TEMP/assay-semgrep/bin/pip" install --disable-pip-version-check "semgrep==${SEMGREP_VERSION}"
+              ln -s "$RUNNER_TEMP/assay-semgrep/bin/semgrep" "$TOOLS/semgrep"
+              TOOL="$TOOLS/semgrep"; VER="$SEMGREP_VERSION" ;;
+            *) echo "scanner '$SCANNER' cannot be replayed on a hosted runner"; exit 1 ;;
+          esac
+          # The tool lock records the digest of exactly what was installed; the engine re-checks it before every run.
+          DIGEST="$(sha256sum "$(readlink -f "$TOOL")" | cut -d' ' -f1)"
+          jq -n --arg s "$SCANNER" --arg v "$VER" --arg d "$DIGEST" \
+            '{schemaVersion: "1.0.0", tools: {($s): {version: $v, sha256: $d}}}' > "$RUNNER_TEMP/assay-tool-lock.json"
+          { echo "TOOL=$TOOL"; echo "TOOL_VERSION=$VER"; } >> "$GITHUB_ENV"
+
+      # ---- execution: no job token, no network. The test is AI-written; it runs only here. ----
+      - name: Run the proving test twice before the fix and twice after, with no network
+        shell: bash
+        run: |
+          set -uo pipefail
+          EV="$RUNNER_TEMP/evidence"; mkdir -p "$EV"
+          PLAN="$RUNNER_TEMP/out/.assay/tests/proving/$PID.plan.json"
+          RUNNER="$(jq -r .runner "$PLAN")"
+          mapfile -t FILES < <(jq -r '.targetFiles[]' "$PLAN")
+          case "$RUNNER" in
+            plain-jvm)
+              cp "$RUNNER_TEMP/out/.assay/tests/proving/$PID.java" "$EV/AssayProvingTest.java"
+              javac -d "$EV/classes" "$EV/AssayProvingTest.java" || { echo "the proving test does not compile"; exit 1; }
+              CMD=(java -cp "$EV/classes" AssayProvingTest) ;;
+            python)
+              cp "$RUNNER_TEMP/out/.assay/tests/proving/$PID.py" "$EV/assay_proving_test.py"
+              CMD=(python3 "$EV/assay_proving_test.py") ;;
+            *) echo "unsupported runner $RUNNER"; exit 1 ;;
+          esac
+          # Prove the sandbox is offline before running anything in it (fails closed).
+          bash assay-engine/scripts/ci/run-isolated.sh true || { echo "sandbox check failed"; exit 1; }
+          run_test() { # $1 = tree, $2 = evidence name
+            local code=0
+            ( cd "$1/$INPUT_TARGET_DIR" && bash "$GITHUB_WORKSPACE/assay-engine/scripts/ci/run-isolated.sh" "${CMD[@]}" "${FILES[@]}" ) > "$EV/$2.out" 2>&1 || code=$?
+            echo "$code" > "$EV/$2.exit"
+            echo "$2: exit $code"; sed 's/^/    /' "$EV/$2.out"
+          }
+          run_test "$RUNNER_TEMP/base" before-1
+          run_test "$RUNNER_TEMP/base" before-2
+          run_test "$GITHUB_WORKSPACE/repo" after-1
+          run_test "$GITHUB_WORKSPACE/repo" after-2
+          echo "RUNNER=$RUNNER" >> "$GITHUB_ENV"
+
+      - name: Replay the originating scanner on both trees
+        shell: bash
+        run: |
+          set -euo pipefail
+          EV="$RUNNER_TEMP/evidence"
+          ASSAY=assay-engine/build/install/assay/bin/assay
+          EXTRA=()
+          CONFIG_DIGEST="$(sha256sum /dev/null | cut -d' ' -f1)"
+          if [[ "$SCANNER" == semgrep ]]; then
+            CONFIG="$GITHUB_WORKSPACE/assay-engine/$INPUT_SEMGREP_CONFIG"
+            EXTRA+=(--config "$CONFIG"); CONFIG_DIGEST="$(sha256sum "$CONFIG" | cut -d' ' -f1)"
+          fi
+          [[ "$SCANNER" == osv ]] && EXTRA+=(--online)
+          scan() { # $1 = tree, $2 = name
+            "$ASSAY" run-scanner --scanner "$SCANNER" --tool "$TOOL" --tool-lock "$RUNNER_TEMP/assay-tool-lock.json" \
+              --target "$1/$INPUT_TARGET_DIR" --raw-output "$EV/$2.raw.sarif" --canonical-output "$EV/$2.sarif" "${EXTRA[@]}"
+          }
+          scan "$RUNNER_TEMP/base" replay-before
+          scan "$GITHUB_WORKSPACE/repo" replay-after
+          echo "CONFIG_DIGEST=$CONFIG_DIGEST" >> "$GITHUB_ENV"
+
+      # ---- recording and the gate: the engine only records, ProofGate decides ----
+      - name: Record the attempts and let the proof gate decide
+        id: record
+        shell: bash
+        run: |
+          set -euo pipefail
+          EV="$RUNNER_TEMP/evidence"
+          ASSAY=assay-engine/build/install/assay/bin/assay
+          TESTFILE="$RUNNER_TEMP/out/.assay/tests/proving/$PID.$([[ "$RUNNER" == python ]] && echo py || echo java)"
+          args=(prove-record --store "$RUNNER_TEMP/store" --candidate "$INPUT_CANDIDATE" --runner "$RUNNER"
+                --test-file "$TESTFILE" --after-ref "$(git -C repo rev-parse HEAD)")
+          for i in 1 2; do args+=(--before-exit "$(cat "$EV/before-$i.exit")" --before-output "$EV/before-$i.out"); done
+          for i in 1 2; do args+=(--after-exit "$(cat "$EV/after-$i.exit")" --after-output "$EV/after-$i.out"); done
+          args+=(--replay-before "$EV/replay-before.sarif" --replay-after "$EV/replay-after.sarif"
+                 --scanner-config-digest "$CONFIG_DIGEST"
+                 --toolchain "$(java -version 2>&1 | head -n 1); $SCANNER $TOOL_VERSION; $RUNNER"
+                 --output "$EV/proof.json")
+          "$ASSAY" "${args[@]}"
+          REVISION="$(jq -r .revision "$RUNNER_TEMP/candidate.json")"
+          # Exits non-zero, leaving the candidate untouched, unless the evidence proves fail-before / pass-after.
+          "$ASSAY" candidate-proof --store "$RUNNER_TEMP/store" --candidate "$INPUT_CANDIDATE" --revision "$REVISION" \
+            --repo repo --proof "$EV/proof.json" > "$EV/candidate-after-proof.json"
+          jq -r '"lifecycle: " + .lifecycle' "$EV/candidate-after-proof.json"
+          echo "proof_digest=$(jq -r .proofDigest "$EV/candidate-after-proof.json")" >> "$GITHUB_OUTPUT"
+          "$ASSAY" proving-refresh --assay-dir "$RUNNER_TEMP/out" --store "$RUNNER_TEMP/store"
+
+      - name: Publish the .assay/ update and the candidate store
+        shell: bash
+        env:
+          GH_PUSH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          source assay-engine/scripts/ci/git-auth.sh
+          ASSAY=assay-engine/build/install/assay/bin/assay
+          "$ASSAY" publish-assay-tree --repo repo --branch "$INPUT_OUTPUT_BRANCH" --tree "$RUNNER_TEMP/out" \
+            --expected-remote "$OUT_TIP" --message "Assay proof $INPUT_CANDIDATE"
+          "$ASSAY" candidate-persist --store "$RUNNER_TEMP/store" --bus "$RUNNER_TEMP/bus"
+          BUS_SRC="$(jq -r '. as $i | .runs[] | select(.runId == $i.latestComplete) | .sourceCommit' "$RUNNER_TEMP/bus/index.json")"
+          "$ASSAY" publish-bus-git --repo repo --bus "$RUNNER_TEMP/bus" --branch "$INPUT_INTERNAL_BRANCH" \
+            --source-commit "$BUS_SRC" --expected-remote "$BUS_TIP" --remote origin
+
+      - name: Upload the evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: warn
+          retention-days: 14

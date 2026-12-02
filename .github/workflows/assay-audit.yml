@@ -29,8 +29,12 @@ on:
         description: Build the target's debug APK first (executes the target's Gradle build, token-less).
         type: boolean
         default: false
+      internal_branch:
+        description: Branch that receives the internal trust-engine bus (and, later, the candidate store).
+        type: string
+        default: assay/audit
       ai:
-        description: AI mode. Only "off" is implemented until WP4.
+        description: Must be "off". The AI layer runs in assay-propose.yml, never inside the audit.
         type: string
         default: 'off'
       runs_on:
@@ -83,6 +87,7 @@ jobs:
       INPUT_OUTPUT_BRANCH: ${{ inputs.output_branch }}
       INPUT_SCANNERS: ${{ inputs.scanners }}
       INPUT_AI: ${{ inputs.ai }}
+      INPUT_INTERNAL_BRANCH: ${{ inputs.internal_branch }}
       INPUT_RUNS_ON: ${{ inputs.runs_on }}
       INPUT_SEMGREP_CONFIG: ${{ inputs.semgrep_config }}
     steps:
@@ -95,7 +100,8 @@ jobs:
           [[ "$INPUT_TARGET_DIR" =~ ^[A-Za-z0-9._/-]+$ && "$INPUT_TARGET_DIR" != *..* ]] || { echo "invalid target_dir"; exit 1; }
           [[ "$INPUT_SEMGREP_CONFIG" =~ ^[A-Za-z0-9._/-]+$ && "$INPUT_SEMGREP_CONFIG" != *..* ]] || { echo "invalid semgrep_config"; exit 1; }
           [[ "$INPUT_RUNS_ON" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ ]] || { echo "invalid runs_on"; exit 1; }
-          [[ "$INPUT_AI" == "off" ]] || { echo "ai=$INPUT_AI is not available until WP4; use off"; exit 1; }
+          [[ "$INPUT_INTERNAL_BRANCH" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$ && "$INPUT_INTERNAL_BRANCH" != *..* ]] || { echo "invalid internal_branch"; exit 1; }
+          [[ "$INPUT_AI" == "off" ]] || { echo "ai=$INPUT_AI is not accepted here; the AI layer runs in assay-propose.yml"; exit 1; }
 
       # The scanned repository is untrusted. Its checkout carries no credentials.
       - name: Check out the target
@@ -249,7 +255,7 @@ jobs:
             --remote "$REMOTE_URL" --output-branch "$INPUT_OUTPUT_BRANCH"
             --tool-lock "$RUNNER_TEMP/assay-tool-lock.json" --tools "$RUNNER_TEMP/assay-tools"
             --scanners "$INPUT_SCANNERS" --semgrep-config "$GITHUB_WORKSPACE/assay-engine/$INPUT_SEMGREP_CONFIG"
-            --work-dir "$WORK" --ai "$INPUT_AI" --online --push)
+            --work-dir "$WORK" --ai "$INPUT_AI" --internal-branch "$INPUT_INTERNAL_BRANCH" --online --push)
           if [[ "$INPUT_SCANNERS" == *mobsf* ]]; then
             APK="$(find "$SCAN_DIR" -path '*/build/outputs/apk/debug/*.apk' | sort | head -n 1)"
             ARGS+=(--mobsf-image "$MOBSF_IMAGE" --mobsf-base-uri http://127.0.0.1:8000/api/v1

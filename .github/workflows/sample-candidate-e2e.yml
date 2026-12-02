@@ -1,0 +1,243 @@
+name: Sample candidate end-to-end
+
+# WP4 gate. Against a standalone copy of the deliberately vulnerable fixtures/sample-repo/ (seeded to a throwaway
+# orphan branch so the sample is a repository ROOT, which the candidate flow requires):
+#   audit (Gitleaks) -> propose (CI fake model) -> prove (fail x2 before / pass x2 after, no network)
+#   -> approve (human:ci-fixture) -> apply (opens a PR, never merges) -> verify -> clean up.
+# `ai: fake` is deterministic and offline; the real-model path is exercised by unit tests only (no key on CI).
+
+on:
+  pull_request:
+    paths:
+      - 'fixtures/sample-repo/**'
+      - 'src/**'
+      - 'scripts/ci/**'
+      - '.github/workflows/assay-audit.yml'
+      - '.github/workflows/assay-propose.yml'
+      - '.github/workflows/assay-prove.yml'
+      - '.github/workflows/assay-approve.yml'
+      - '.github/workflows/sample-candidate-e2e.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: sample-candidate-e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      key: ${{ steps.seed.outputs.key }}
+      source_sha: ${{ steps.seed.outputs.source_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Seed the standalone sample branches
+        id: seed
+        shell: bash
+        run: |
+          set -euo pipefail
+          KEY="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          cp -a fixtures/sample-repo "$RUNNER_TEMP/sample"
+          git config user.name Assay
+          git config user.email assay@localhost.invalid
+          git switch -q --orphan seed-tmp
+          git rm -rfq . || true
+          cp -a "$RUNNER_TEMP/sample/." .
+          git add -A
+          git commit -q -m "Seed sample target for run $KEY"
+          SHA="$(git rev-parse HEAD)"
+          git push -q origin "HEAD:refs/heads/assay/cand-e2e-target-$KEY" "HEAD:refs/heads/assay/cand-e2e-base-$KEY"
+          echo "key=$KEY" >> "$GITHUB_OUTPUT"
+          echo "source_sha=$SHA" >> "$GITHUB_OUTPUT"
+
+  audit:
+    needs: seed
+    permissions:
+      contents: write
+    uses: ./.github/workflows/assay-audit.yml
+    with:
+      source_ref: ${{ needs.seed.outputs.source_sha }}
+      assay_ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      target_dir: '.'
+      output_branch: assay/cand-e2e-output-${{ needs.seed.outputs.key }}
+      internal_branch: assay/cand-e2e-audit-${{ needs.seed.outputs.key }}
+      scanners: gitleaks
+      artifact_name: cand-e2e-audit
+
+  pick:
+    needs: [seed, audit]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      fingerprint: ${{ steps.pick.outputs.fingerprint }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: assay/cand-e2e-output-${{ needs.seed.outputs.key }}
+          path: out
+          persist-credentials: false
+      - name: Pick the Gitleaks finding
+        id: pick
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, pathlib
+          out = pathlib.Path('out/.assay')
+          index = json.loads((out / 'assay-index.v1.json').read_text())
+          results = json.loads((out / 'runs' / index['runId'] / 'findings.sarif').read_text())['runs'][0]['results']
+          fps = [r['partialFingerprints']['assayFingerprint/v1'] for r in results if r['properties']['scannerName'] == 'Gitleaks']
+          assert len(fps) == 1, f'expected exactly one Gitleaks finding, got {len(fps)}'
+          print('fingerprint=' + fps[0])
+          PY
+
+  propose:
+    needs: [seed, audit, pick]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/assay-propose.yml
+    with:
+      source_ref: ${{ needs.seed.outputs.source_sha }}
+      assay_ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      output_branch: assay/cand-e2e-output-${{ needs.seed.outputs.key }}
+      internal_branch: assay/cand-e2e-audit-${{ needs.seed.outputs.key }}
+      finding: ${{ needs.pick.outputs.fingerprint }}
+      ai: fake
+      artifact_name: cand-e2e-propose
+
+  prove:
+    needs: [seed, propose]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/assay-prove.yml
+    with:
+      candidate_id: ${{ needs.propose.outputs.candidate_id }}
+      assay_ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      output_branch: assay/cand-e2e-output-${{ needs.seed.outputs.key }}
+      internal_branch: assay/cand-e2e-audit-${{ needs.seed.outputs.key }}
+      artifact_name: cand-e2e-prove
+
+  approve:
+    needs: [seed, propose, prove]
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: ./.github/workflows/assay-approve.yml
+    with:
+      candidate_id: ${{ needs.propose.outputs.candidate_id }}
+      decision: approve
+      actor: human:ci-fixture
+      actor_check: none
+      assay_ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      internal_branch: assay/cand-e2e-audit-${{ needs.seed.outputs.key }}
+
+  apply:
+    needs: [seed, propose, approve]
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: ./.github/workflows/assay-approve.yml
+    with:
+      candidate_id: ${{ needs.propose.outputs.candidate_id }}
+      decision: apply
+      actor: human:ci-fixture
+      actor_check: none
+      pr_base: assay/cand-e2e-base-${{ needs.seed.outputs.key }}
+      assay_ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      internal_branch: assay/cand-e2e-audit-${{ needs.seed.outputs.key }}
+
+  verify:
+    needs: [seed, propose, apply]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      KEY: ${{ needs.seed.outputs.key }}
+      CANDIDATE: ${{ needs.propose.outputs.candidate_id }}
+      PROVING: ${{ needs.propose.outputs.proving_id }}
+      FIX: ${{ needs.propose.outputs.fix_branch }}
+      PR_URL: ${{ needs.apply.outputs.pr_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: assay/cand-e2e-output-${{ needs.seed.outputs.key }}
+          path: out
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: assay/cand-e2e-audit-${{ needs.seed.outputs.key }}
+          path: bus
+          persist-credentials: false
+      - name: Assert the whole chain
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, pathlib, subprocess
+          key, cand, proving, fix = os.environ['KEY'], os.environ['CANDIDATE'], os.environ['PROVING'], os.environ['FIX']
+
+          # 1. A pull request exists, from the fix branch, open, and NOT merged.
+          number = os.environ['PR_URL'].rstrip('/').split('/')[-1]
+          pr = json.loads(subprocess.check_output(['gh', 'api', f"repos/{os.environ['GITHUB_REPOSITORY']}/pulls/{number}"]))
+          assert pr['state'] == 'open' and pr['merged'] is False, pr['state']
+          assert pr['head']['ref'] == fix, pr['head']['ref']
+          assert pr['base']['ref'] == f'assay/cand-e2e-base-{key}', pr['base']['ref']
+
+          # 2. The candidate ledger: proposed by the AI, proved by the runner, approved by a human, applied by the executor.
+          record = json.loads((pathlib.Path('bus/candidates') / f'{cand}.json').read_text())
+          actors = [e['actor'] for e in record['events']]
+          assert actors == ['system:assay', 'system:assay-ai-fake', 'system:proof-runner', 'human:ci-fixture', 'system:executor'], actors
+          assert [e['state'] for e in record['events']] == ['detected', 'proposed', 'proof_passed', 'approved', 'applied']
+          assert record['lifecycle'] == 'applied' and record['approval']['actor'] == 'human:ci-fixture'
+
+          # 3. The ratified tree: test source and plan, proving-tests.v1.json PASSING with a real run time, SARIF reference.
+          out = pathlib.Path('out/.assay')
+          index = json.loads((out / 'assay-index.v1.json').read_text())
+          assert index['assayCommit'] != 'deadbeef' * 5 and index['provingTests']['count'] == 1
+          assert (out / 'tests' / 'proving' / f'{proving}.java').is_file() and (out / 'tests' / 'proving' / f'{proving}.plan.json').is_file()
+          run = out / 'runs' / index['runId']
+          tests = json.loads((run / 'proving-tests.v1.json').read_text())['tests']
+          assert len(tests) == 1 and tests[0]['testId'] == proving and tests[0]['status'] == 'PASSING' and tests[0]['lastRunAtUtc']
+          sarif = (run / 'findings.sarif').read_text()
+          assert '"provingTestRef"' in sarif and proving in sarif
+          proposal = json.loads(next((run / 'evidence').glob('*.proposal.json')).read_text())
+          assert proposal['ai']['provenance'] == 'FAKE' and proposal['ai']['promptVersion'] == 'propose.v1'
+          print('candidate', cand, 'applied; PR', os.environ['PR_URL'])
+          PY
+
+  cleanup:
+    if: always()
+    needs: [seed, propose, verify]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      KEY: ${{ needs.seed.outputs.key }}
+      FIX: ${{ needs.propose.outputs.fix_branch }}
+    steps:
+      - name: Close the PR and delete the throwaway branches
+        shell: bash
+        run: |
+          set +e
+          R="$GITHUB_REPOSITORY"
+          if [[ -n "$FIX" ]]; then
+            for n in $(gh api "repos/$R/pulls?state=open&head=${R%%/*}:$FIX" --jq '.[].number'); do
+              gh api -X PATCH "repos/$R/pulls/$n" -f state=closed >/dev/null
+            done
+          fi
+          for b in "$FIX" "assay/cand-e2e-target-$KEY" "assay/cand-e2e-base-$KEY" "assay/cand-e2e-output-$KEY" "assay/cand-e2e-audit-$KEY"; do
+            [[ -n "$b" ]] && gh api -X DELETE "repos/$R/git/refs/heads/$b" >/dev/null 2>&1
+          done
+          exit 0

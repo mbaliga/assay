@@ -1,0 +1,201 @@
+name: Assay propose (reusable)
+
+# WP4. For ONE finding that a scanner already reported, ask an AI model (or the CI fake) for a candidate
+# fix and a proving test. The result is an inert candidate: a fix branch, a test under .assay/tests/proving/,
+# and a ledger entry in `proposed`. It cannot be approved until assay-prove.yml records proof and a person
+# approves (assay-approve.yml). Nothing here creates a finding, records proof or merges anything.
+#
+#   uses: mbaliga/assay/.github/workflows/assay-propose.yml@<ref>
+
+on:
+  workflow_call:
+    inputs:
+      source_ref:
+        description: Ref of the audited repository (empty = the caller's own ref). Must be the commit the audit ran on.
+        type: string
+        default: ''
+      output_branch:
+        description: Branch holding the ratified .assay/ tree of the audit.
+        type: string
+        required: true
+      internal_branch:
+        description: Branch holding the internal bus (and the candidate store under candidates/).
+        type: string
+        default: assay/audit
+      finding:
+        description: Fingerprint (or a unique prefix of at least 12 hex characters) of the finding.
+        type: string
+        required: true
+      ai:
+        description: fake (CI only), asom, or cloud:anthropic|openai|deepseek|grok|gemini.
+        type: string
+        default: fake
+      model:
+        description: Model name for ASSAY_MODEL (required for most cloud providers).
+        type: string
+        default: ''
+      test_kind:
+        description: REGRESSION, or EXPLOIT_POC for Semgrep injection-class rules only.
+        type: string
+        default: REGRESSION
+      runs_on:
+        description: Runner label.
+        type: string
+        default: ubuntu-latest
+      assay_ref:
+        description: Ref of mbaliga/assay to build the CLI from. Pin a commit SHA in production.
+        type: string
+        required: true
+      artifact_name:
+        description: Name of the uploaded evidence artifact.
+        type: string
+        default: assay-propose
+    secrets:
+      ASSAY_MODEL_KEY:
+        description: Key for the cloud model provider. Sent only to that provider's own host.
+        required: false
+    outputs:
+      candidate_id:
+        description: The new candidate's id.
+        value: ${{ jobs.propose.outputs.candidate_id }}
+      fix_branch:
+        description: The candidate's dedicated fix branch.
+        value: ${{ jobs.propose.outputs.fix_branch }}
+      proving_id:
+        description: The proving test id.
+        value: ${{ jobs.propose.outputs.proving_id }}
+
+permissions:
+  contents: read
+
+jobs:
+  propose:
+    runs-on: ${{ inputs.runs_on }}
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    outputs:
+      candidate_id: ${{ steps.summary.outputs.candidate_id }}
+      fix_branch: ${{ steps.summary.outputs.fix_branch }}
+      proving_id: ${{ steps.summary.outputs.proving_id }}
+    env:
+      INPUT_OUTPUT_BRANCH: ${{ inputs.output_branch }}
+      INPUT_INTERNAL_BRANCH: ${{ inputs.internal_branch }}
+      INPUT_FINDING: ${{ inputs.finding }}
+      INPUT_AI: ${{ inputs.ai }}
+      INPUT_MODEL: ${{ inputs.model }}
+      INPUT_TEST_KIND: ${{ inputs.test_kind }}
+      INPUT_RUNS_ON: ${{ inputs.runs_on }}
+      SERVER_URL: ${{ github.server_url }}
+    steps:
+      - name: Validate inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          branch='^[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$'
+          [[ "$INPUT_OUTPUT_BRANCH" =~ $branch && "$INPUT_OUTPUT_BRANCH" != *..* ]] || { echo "invalid output_branch"; exit 1; }
+          [[ "$INPUT_INTERNAL_BRANCH" =~ $branch && "$INPUT_INTERNAL_BRANCH" != *..* ]] || { echo "invalid internal_branch"; exit 1; }
+          [[ "$INPUT_FINDING" =~ ^[0-9a-f]{12,64}$ ]] || { echo "finding must be a fingerprint prefix of 12-64 hex characters"; exit 1; }
+          [[ "$INPUT_AI" =~ ^(fake|asom|cloud:(anthropic|openai|deepseek|grok|gemini))$ ]] || { echo "invalid ai"; exit 1; }
+          [[ "$INPUT_MODEL" =~ ^[A-Za-z0-9._:/-]{0,100}$ ]] || { echo "invalid model"; exit 1; }
+          [[ "$INPUT_TEST_KIND" =~ ^(REGRESSION|EXPLOIT_POC)$ ]] || { echo "invalid test_kind"; exit 1; }
+          [[ "$INPUT_RUNS_ON" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ ]] || { echo "invalid runs_on"; exit 1; }
+
+      # The audited repository is untrusted. Its checkout carries no credentials, and no step that
+      # holds the job token runs anything from it.
+      - name: Check out the audited repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref }}
+          path: target
+          persist-credentials: false
+
+      - name: Check out Assay
+        uses: actions/checkout@v4
+        with:
+          repository: mbaliga/assay
+          ref: ${{ inputs.assay_ref }}
+          path: assay-engine
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Build the Assay CLI
+        run: gradle -p assay-engine installDist --no-daemon
+
+      - name: Restore the audit output and the candidate store
+        shell: bash
+        env:
+          GH_PUSH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          source assay-engine/scripts/ci/git-auth.sh
+          ASSAY=assay-engine/build/install/assay/bin/assay
+          OUT_TIP="$("$ASSAY" bus-restore --repo target --branch "$INPUT_OUTPUT_BRANCH" --remote origin --into "$RUNNER_TEMP/out" | tail -n 1)"
+          [[ "$OUT_TIP" != absent ]] || { echo "branch $INPUT_OUTPUT_BRANCH has no audit output; run the audit first"; exit 1; }
+          BUS_TIP="$("$ASSAY" bus-restore --repo target --branch "$INPUT_INTERNAL_BRANCH" --remote origin --into "$RUNNER_TEMP/bus" | tail -n 1)"
+          [[ "$BUS_TIP" != absent ]] || { echo "branch $INPUT_INTERNAL_BRANCH has no internal bus; run the audit first"; exit 1; }
+          "$ASSAY" candidate-restore --store "$RUNNER_TEMP/store" --bus "$RUNNER_TEMP/bus"
+          echo "OUT_TIP=$OUT_TIP" >> "$GITHUB_ENV"
+          echo "BUS_TIP=$BUS_TIP" >> "$GITHUB_ENV"
+
+      # Reads the audited source and asks the model. No job token here; the model key (if any) is sent only
+      # to its provider's own host, which the provider asserts before every request.
+      - name: Propose a candidate fix and proving test
+        id: summary
+        shell: bash
+        env:
+          ASSAY_FAKE_MODEL: ${{ inputs.ai == 'fake' && '1' || '' }}
+          ASSAY_MODEL_KEY: ${{ secrets.ASSAY_MODEL_KEY }}
+          ASSAY_MODEL: ${{ inputs.model }}
+        run: |
+          set -euo pipefail
+          ASSAY=assay-engine/build/install/assay/bin/assay
+          "$ASSAY" propose --repo target --assay-dir "$RUNNER_TEMP/out" --store "$RUNNER_TEMP/store" \
+            --source-repo "$GITHUB_REPOSITORY" --finding "$INPUT_FINDING" --ai "$INPUT_AI" \
+            --test-kind "$INPUT_TEST_KIND" > "$RUNNER_TEMP/summary.json"
+          cat "$RUNNER_TEMP/summary.json"
+          {
+            echo "candidate_id=$(jq -r .candidateId "$RUNNER_TEMP/summary.json")"
+            echo "fix_branch=$(jq -r .fixBranch "$RUNNER_TEMP/summary.json")"
+            echo "proving_id=$(jq -r .provingId "$RUNNER_TEMP/summary.json")"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Publish the fix branch, the .assay/ update and the candidate store
+        shell: bash
+        env:
+          GH_PUSH_TOKEN: ${{ github.token }}
+          FIX_BRANCH: ${{ steps.summary.outputs.fix_branch }}
+          CANDIDATE: ${{ steps.summary.outputs.candidate_id }}
+        run: |
+          set -euo pipefail
+          source assay-engine/scripts/ci/git-auth.sh
+          ASSAY=assay-engine/build/install/assay/bin/assay
+          # 1. The fix branch (the work tree is on it). Lease on "absent": never overwrite someone else's branch.
+          git -C target push --force-with-lease="refs/heads/$FIX_BRANCH:" origin "HEAD:refs/heads/$FIX_BRANCH"
+          # 2. The ratified tree: proving test, evidence, proving-tests.v1.json, SARIF refs.
+          "$ASSAY" publish-assay-tree --repo target --branch "$INPUT_OUTPUT_BRANCH" --tree "$RUNNER_TEMP/out" \
+            --expected-remote "$OUT_TIP" --message "Assay proposal $CANDIDATE"
+          # 3. The candidate store, on the internal bus branch, with a compare-and-swap lease.
+          "$ASSAY" candidate-persist --store "$RUNNER_TEMP/store" --bus "$RUNNER_TEMP/bus"
+          BUS_SRC="$(jq -r '. as $i | .runs[] | select(.runId == $i.latestComplete) | .sourceCommit' "$RUNNER_TEMP/bus/index.json")"
+          "$ASSAY" publish-bus-git --repo target --bus "$RUNNER_TEMP/bus" --branch "$INPUT_INTERNAL_BRANCH" \
+            --source-commit "$BUS_SRC" --expected-remote "$BUS_TIP" --remote origin
+
+      - name: Upload the evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: |
+            ${{ runner.temp }}/summary.json
+            ${{ runner.temp }}/out/.assay
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14

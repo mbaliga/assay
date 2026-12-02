@@ -20,7 +20,7 @@ object RemoteBusCli {
                 require(it.matches(Regex("[0-9a-f]{40}"))) { "invalid expected remote commit" }
             }
         }
-        val commit = GitBusPublisher(Path.of(options.required("--repo"))).publish(
+        val commit = GitBusPublisher(Path.of(options.required("--repo")), options.optional("--branch") ?: "assay/audit").publish(
             busRoot = Path.of(options.required("--bus")),
             remote = options.optional("--remote") ?: "origin",
             expectedRemoteCommit = expected,

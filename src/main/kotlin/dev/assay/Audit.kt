@@ -369,6 +369,7 @@ object AuditCli {
             ai = options.optional("--ai") ?: "off",
             push = options.flag("--push"),
             remoteName = options.optional("--remote-name") ?: "origin",
+            internalBranch = options.optional("--internal-branch") ?: "assay/audit",
             fonebrewProjectHint = options.optional("--fonebrew-project-hint"),
         )
     }

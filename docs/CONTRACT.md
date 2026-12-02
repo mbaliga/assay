@@ -143,3 +143,9 @@ Machine-readable schemas live in `schemas/`.
 ## Execution is not proof
 
 Fonebrew-side execution of a candidate (see [FONEBREW-EXECUTION.md](FONEBREW-EXECUTION.md)) never substitutes for `ProofGate`. Only `candidate-proof` consuming an isolated attempts file may set `proof_passed`.
+
+## 1.2.0 (additive): candidate store on the bus branch
+
+The internal bus branch (`assay/audit` by default) may carry a top-level `candidates/` directory: one `<candidateId>.json` per candidate (the exact `CandidateCodec` text) and `candidates/manifest.sha256` (`<name> <sha256> <size>`, sorted). Readers of 1.1.0 ignore it: `BusReader` checks unlisted files only inside `runs/<id>/`. Restoring verifies the manifest, rejects unlisted files and symlinks, and decodes every record, which re-validates its hash chain. A whole-branch rollback by someone who can push to the branch is not detected; branch protection is the control. Audits now restore the branch tree before publishing, so earlier runs and `candidates/` carry over.
+
+The ratified `.assay/` tree gains, under 1.0.0 and without changing its schemas: `tests/proving/<provingId>.<ext>` (the test) and `<provingId>.plan.json` (runner, kind, target files, provenance); `runs/<id>/evidence/<fingerprint>.{explanation.md,triage.json,proposal.json}`. `proving-tests.v1.json` is generated from real candidate ledgers and recorded proof.
