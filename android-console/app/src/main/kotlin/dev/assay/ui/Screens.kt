@@ -104,6 +104,8 @@ interface ConsoleActions {
     fun cancelPropose()
     fun confirmPropose()
     fun setModelProvider(spec: String)
+    fun openModels()
+    fun closeModels()
     fun setHideAccepted(hide: Boolean)
     fun askAccept(fingerprint: String)
     fun setAcceptReason(reason: String)
@@ -127,15 +129,17 @@ fun AssayRoot(ui: ConsoleUiState, actions: ConsoleActions, initialTab: Tab = Tab
     val picker = ui.picker
     val view = ui.findingsView
     val candidate = ui.candidateView
+    val models = ui.modelsOpen
     BackHandler(enabled = overlay != null) { actions.closeOverlay() }
     BackHandler(enabled = overlay == null && picker != null) { actions.closePicker() }
+    BackHandler(enabled = overlay == null && models) { actions.closeModels() }
     BackHandler(enabled = overlay == null && picker == null && candidate != null) { actions.closeCandidate() }
     BackHandler(enabled = overlay == null && picker == null && candidate == null && view != null) {
         if (view?.detail != null) actions.openFinding(null) else actions.closeFindings()
     }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = { if (overlay == null && picker == null && view == null && candidate == null && !ui.firstRun) TabBar(tab) { tab = it } },
+        bottomBar = { if (overlay == null && picker == null && view == null && candidate == null && !models && !ui.firstRun) TabBar(tab) { tab = it } },
     ) { padding ->
         Column(
             Modifier
@@ -149,7 +153,7 @@ fun AssayRoot(ui: ConsoleUiState, actions: ConsoleActions, initialTab: Tab = Tab
                 is Overlay.Loading -> LoadingScreen(overlay)
                 is Overlay.LocalReport -> LocalReportScreen(overlay.report, actions)
                 is Overlay.Snapshot -> SnapshotScreen(overlay.snapshot, overlay.trust, actions)
-                null -> if (picker != null) AddFromGitHubScreen(picker, actions) else if (candidate != null) {
+                null -> if (models) ModelsScreen(ui, actions) else if (picker != null) AddFromGitHubScreen(picker, actions) else if (candidate != null) {
                     CandidateRoute(ui, candidate, actions)
                 } else if (ui.firstRun) {
                     FirstRunScreen(ui, actions)
@@ -500,6 +504,9 @@ private fun SettingsScreen(ui: ConsoleUiState, actions: ConsoleActions) {
             "api.github.com when you tap a button that says GitHub.",
     )
     TextButton(onClick = { actions.openUrl(TokenGuide.PREFILLED_URL) }) { Text("Create a token on GitHub (pre-filled)") }
+    SectionTitle("Models")
+    Muted("Proposed fixes use ${dev.assay.ModelChoices.title(ui.modelProvider)} (${if (dev.assay.ModelChoices.isCloud(ui.modelProvider)) "cloud, an outside service" else if (dev.assay.ModelChoices.isLocal(ui.modelProvider)) "local" else "test provider"}).")
+    OutlinedButton(onClick = actions::openModels) { Text("Choose a model") }
     SectionTitle("Privacy")
     Muted("No analytics and no background network activity. The only network calls are the ones you start.")
 }

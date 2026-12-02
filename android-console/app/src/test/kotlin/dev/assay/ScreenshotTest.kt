@@ -126,4 +126,7 @@ class ScreenshotTest {
 
     @Test
     fun candidateApprovedLightAndDarkAtNormalAndDoubleFontSize() = captureStates("candidate_approved", TestFixtures.candidateApprovedState)
+
+    @Test
+    fun modelsLightAndDarkAtNormalAndDoubleFontSize() = captureStates("models", TestFixtures.modelsState)
 }

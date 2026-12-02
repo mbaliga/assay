@@ -30,7 +30,7 @@ on:
         type: boolean
         default: false
       ai:
-        description: 'AI explanations: off, fake (deterministic test provider, labelled FAKE) or cloud:<anthropic|openai|deepseek|grok|gemini>. Cloud needs the ASSAY_MODEL_KEY secret. asom needs a local model, so it is not available on a hosted runner.'
+        description: 'AI explanations: off, fake (deterministic test provider, labelled FAKE) or cloud:<anthropic|openai|deepseek|grok|gemini>. Cloud needs the ASSAY_MODEL_KEY secret. asom needs ASOM running on a self-hosted runner (127.0.0.1:11435); on a hosted runner the pass is skipped.'
         type: string
         default: 'off'
       push:
@@ -105,7 +105,7 @@ jobs:
           [[ "$INPUT_TARGET_DIR" =~ ^[A-Za-z0-9._/-]+$ && "$INPUT_TARGET_DIR" != *..* ]] || { echo "invalid target_dir"; exit 1; }
           [[ "$INPUT_SEMGREP_CONFIG" =~ ^[A-Za-z0-9._/-]+$ && "$INPUT_SEMGREP_CONFIG" != *..* ]] || { echo "invalid semgrep_config"; exit 1; }
           [[ "$INPUT_RUNS_ON" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ ]] || { echo "invalid runs_on"; exit 1; }
-          [[ "$INPUT_AI" =~ ^(off|fake|cloud:(anthropic|openai|deepseek|grok|gemini))$ ]] || { echo "invalid ai"; exit 1; }
+          [[ "$INPUT_AI" =~ ^(off|fake|asom|cloud:(anthropic|openai|deepseek|grok|gemini))$ ]] || { echo "invalid ai"; exit 1; }
           [[ "$INPUT_AI_MODEL" =~ ^[A-Za-z0-9._:/-]{0,128}$ ]] || { echo "invalid ai_model"; exit 1; }
 
       # The scanned repository is untrusted. Its checkout carries no credentials.

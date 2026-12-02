@@ -57,5 +57,6 @@ class AccessibilityTest {
     @Test fun candidatesList() = audit("candidates list", TestFixtures.candidatesListState, Tab.CANDIDATES)
     @Test fun candidateProofPassed() = audit("candidate proof passed", TestFixtures.candidateProofPassedState)
     @Test fun candidateApproved() = audit("candidate approved", TestFixtures.candidateApprovedState)
+    @Test fun models() = audit("models", TestFixtures.modelsState)
     @Test fun findingExplained() = audit("finding explained", TestFixtures.findingExplanationState)
 }
