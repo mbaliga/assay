@@ -44,6 +44,17 @@ sealed interface Overlay {
     data class Snapshot(val snapshot: ConsoleSnapshot, val trust: SnapshotTrust) : Overlay
 }
 
+/** The open candidate: what its fix changes, and a decision awaiting the person's confirmation. */
+data class CandidateView(
+    val key: String,
+    val candidateId: String,
+    val diff: CompareSummary? = null,
+    /** "approve" or "reject" while the confirmation dialog is showing. */
+    val confirm: String? = null,
+    val busy: Boolean = false,
+    val message: UiMessage? = null,
+)
+
 data class ConsoleUiState(
     val tokenSaved: Boolean = false,
     val account: String? = null,
@@ -53,6 +64,7 @@ data class ConsoleUiState(
     val banner: UiMessage? = null,
     val picker: PickerState? = null,
     val findingsView: FindingsView? = null,
+    val candidateView: CandidateView? = null,
     /** True on a fresh install: the three-step path is shown instead of Home until finished or skipped. */
     val firstRun: Boolean = false,
 )
@@ -174,6 +186,36 @@ class ConsoleViewModel(
     fun finishFirstRun() {
         onboarding.markDone()
         mutate { it.copy(firstRun = false) }
+    }
+
+    // ---- candidate decisions: local state ----
+
+    fun openCandidate(key: String, candidateId: String) = mutate { state ->
+        if (state.targets.none { it.target.key == key }) state else state.copy(candidateView = CandidateView(key, candidateId))
+    }
+
+    fun closeCandidate() = mutate { it.copy(candidateView = null) }
+
+    /** Only a proof-passed candidate can be approved or rejected; the confirmation names who is deciding. */
+    fun askDecision(decision: String) {
+        val view = ui.candidateView ?: return
+        val candidate = candidateOf(view) ?: return
+        val message = when {
+            decision != "approve" && decision != "reject" -> "Unknown decision."
+            candidate.lifecycle != "proof_passed" -> "Only a candidate whose proof passed can be approved or rejected."
+            ui.account == null -> "Check your token in Settings first, so the decision can name you."
+            else -> null
+        }
+        mutateCandidate { it.copy(confirm = if (message == null) decision else null, message = message?.let { m -> UiMessage(m, true) }) }
+    }
+
+    fun cancelDecision() = mutateCandidate { it.copy(confirm = null) }
+
+    private fun candidateOf(view: CandidateView): ConsoleCandidate? =
+        ui.targets.firstOrNull { it.target.key == view.key }?.candidates?.candidates?.firstOrNull { it.candidateId == view.candidateId }
+
+    private fun mutateCandidate(change: (CandidateView) -> CandidateView) {
+        mutate { state -> state.candidateView?.let { state.copy(candidateView = change(it)) } ?: state }
     }
 
     // ---- findings screens: local state only ----
@@ -359,6 +401,121 @@ class ConsoleViewModel(
         ui.targets.forEach { loadFindings(it.target.key) }
     }
 
+    /** What the candidate's fix branch changes, read from GitHub's compare API. */
+    @NetworkAction
+    fun loadCandidateDiff() {
+        val view = ui.candidateView ?: return
+        if (view.busy) return
+        val state = ui.targets.firstOrNull { it.target.key == view.key } ?: return
+        val snapshot = state.candidates ?: return
+        val candidate = candidateOf(view) ?: return
+        val source = snapshot.sourceCommit ?: return
+        mutateCandidate { it.copy(busy = true, message = null) }
+        viewModelScope.launch(io) {
+            try {
+                val summary = client.compareToFix(state.target.repo, source, candidate.fixBranch)
+                mutateCandidate { it.copy(diff = summary) }
+            } catch (e: GitHubException) {
+                mutateCandidate { it.copy(message = UiMessage(e.message.orEmpty(), true)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                mutateCandidate { it.copy(message = UiMessage(unexpected(e), true)) }
+            } finally {
+                mutateCandidate { it.copy(busy = false) }
+            }
+        }
+    }
+
+    /**
+     * Sends the confirmed decision to the repository's Assay workflow. The workflow, not this app, records it,
+     * as the GitHub login that triggered the run; the ledger refuses anything but a human actor on a
+     * proof-passed candidate at the revision shown here.
+     */
+    @NetworkAction
+    fun confirmDecision() {
+        val view = ui.candidateView ?: return
+        val decision = view.confirm ?: return
+        if (view.busy) return
+        val state = ui.targets.firstOrNull { it.target.key == view.key } ?: return
+        val candidate = candidateOf(view) ?: return
+        val login = ui.account
+        if (candidate.lifecycle != "proof_passed" || login == null) {
+            mutateCandidate { it.copy(confirm = null) }
+            return
+        }
+        mutateCandidate { it.copy(busy = true, message = null) }
+        viewModelScope.launch(io) {
+            try {
+                val branch = client.defaultBranch(state.target.repo)
+                client.dispatchWorkflow(
+                    state.target.repo, CallerWorkflow.FILE, branch,
+                    mapOf("decision" to decision, "candidate_id" to candidate.candidateId, "candidate_revision" to candidate.revision.toString()),
+                )
+                mutateCandidate {
+                    it.copy(
+                        confirm = null,
+                        message = UiMessage(
+                            "Your ${if (decision == "approve") "approval" else "rejection"} was requested as human:$login. The workflow records it on ${CANDIDATES_BRANCH}; open Candidates and tap Load candidates in a minute.",
+                            false,
+                        ),
+                    )
+                }
+            } catch (e: GitHubException.Validation) {
+                mutateCandidate {
+                    it.copy(
+                        confirm = null,
+                        message = UiMessage(
+                            "${state.target.repo.slug} has an older Assay workflow that does not accept decisions. Replace .github/workflows/assay.yml with the current template. (${e.message})",
+                            true,
+                        ),
+                    )
+                }
+            } catch (e: GitHubException) {
+                mutateCandidate { it.copy(confirm = null, message = UiMessage(e.message.orEmpty(), true)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                mutateCandidate { it.copy(confirm = null, message = UiMessage(unexpected(e), true)) }
+            } finally {
+                mutateCandidate { it.copy(busy = false) }
+            }
+        }
+    }
+
+    /** Opens a pull request for an approved candidate's fix branch. It never merges: a person does that on GitHub. */
+    @NetworkAction
+    fun openFixPr() {
+        val view = ui.candidateView ?: return
+        if (view.busy) return
+        val state = ui.targets.firstOrNull { it.target.key == view.key } ?: return
+        val candidate = candidateOf(view) ?: return
+        if (candidate.lifecycle != "approved") {
+            mutateCandidate { it.copy(message = UiMessage("Only an approved candidate can be opened as a pull request.", true)) }
+            return
+        }
+        mutateCandidate { it.copy(busy = true, message = null) }
+        viewModelScope.launch(io) {
+            try {
+                val url = client.openFixPullRequest(
+                    state.target.repo, candidate.fixBranch,
+                    "Assay fix ${candidate.candidateId}",
+                    "Fix proposed by Assay for finding `${candidate.findingFingerprint.take(16)}`, proven by a test that fails before the fix and " +
+                        "passes after it, and approved by a person. Review it like any change; nothing was merged for you.\n\nCandidate: `${candidate.candidateId}` (revision ${candidate.revision}).",
+                )
+                mutateCandidate { it.copy(message = UiMessage("Pull request opened. Review and merge it in GitHub.", false, url)) }
+            } catch (e: GitHubException) {
+                mutateCandidate { it.copy(message = UiMessage(e.message.orEmpty(), true)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                mutateCandidate { it.copy(message = UiMessage(unexpected(e), true)) }
+            } finally {
+                mutateCandidate { it.copy(busy = false) }
+            }
+        }
+    }
+
     /** Reads the AI explanation the audit published for one finding, if any, from the commit the list was read at. */
     @NetworkAction
     fun loadExplanation(fingerprint: String) {
@@ -506,10 +663,10 @@ class ConsoleViewModel(
 
     @NetworkAction
     fun loadCandidates(key: String) = withTarget(key) { target ->
-        val text = client.readFile(target.repo, "console.json", INTERNAL_BUS_BRANCH)
+        val text = client.readFile(target.repo, "console.json", CANDIDATES_BRANCH)
         update(key) {
             if (text == null) {
-                it.copy(candidates = null, candidatesNote = "No candidate data has been published to $INTERNAL_BUS_BRANCH yet.")
+                it.copy(candidates = null, candidatesNote = "No candidate data has been published to $CANDIDATES_BRANCH yet. Candidates are proposed and proven by the engine; see docs/RUNNER-ACTIONS.md.")
             } else {
                 runCatching { ConsoleSnapshotParser.parse(text) }.fold(
                     onSuccess = { snapshot -> it.copy(candidates = snapshot, candidatesNote = null) },
@@ -556,14 +713,18 @@ class ConsoleViewModel(
     }
 
     companion object {
+        /** The internal bus (fail-closed run history). The console no longer reads it; candidates have their own branch. */
         const val INTERNAL_BUS_BRANCH = "assay/audit"
+
+        /** Candidate records and the console.json projection of them, written by the engine and the decision workflow. */
+        const val CANDIDATES_BRANCH = "assay/candidates"
 
         /**
          * The commit of mbaliga/assay whose reusable workflow the proposed caller runs. Pinned to
-         * a commit that passed the hosted sample end-to-end run (8094c9b: schedule, runs_on), never a branch: the caller grants
+         * a commit of mbaliga/assay (64f05ea: adds assay-decide.yml; its audit workflow is the one CI verified in PR #18), never a branch: the caller grants
          * that workflow a write token, so it must not change underneath a merged pull request.
          * Update it deliberately when a newer workflow is verified.
          */
-        const val ASSAY_REF = "8094c9bd5403bf5c2f7c3ebab1302f44d3356889"
+        const val ASSAY_REF = "64f05eaffd1fa5778cb22cb72f56b21591505a10"
     }
 }

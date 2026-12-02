@@ -350,4 +350,44 @@ class GitHubClientTest {
         }
         return """{"total_count":${ids.size},"workflow_runs":[$items]}"""
     }
+
+    @Test
+    fun `comparing a fix branch lists the files and totals the changes`() {
+        server.enqueue(MockResponse().setBody("""{"ahead_by":2,"files":[{"filename":"a.kt","additions":4,"deletions":1},{"filename":"b/c.kt","additions":1,"deletions":0}]}"""))
+        val id = "cand1-" + "a".repeat(20)
+        val summary = client().compareToFix(repo, "b".repeat(40), "assay/fix/$id")
+        assertEquals(CompareSummary(2, 5, 1, listOf("a.kt", "b/c.kt"), false), summary)
+        assertEquals("/repos/octo/widget/compare/${"b".repeat(40)}...assay/fix/$id", server.takeRequest().path)
+        assertThrows(IllegalArgumentException::class.java) { client().compareToFix(repo, "short", "assay/fix/$id") }
+        assertThrows(IllegalArgumentException::class.java) { client().compareToFix(repo, "b".repeat(40), "main") }
+        server.enqueue(MockResponse().setResponseCode(404).setBody("{}"))
+        assertThrows(GitHubException.NotFound::class.java) { client().compareToFix(repo, "b".repeat(40), "assay/fix/$id") }
+    }
+
+    @Test
+    fun `a fix pull request needs the branch to exist and uses the default branch as its base`() {
+        val id = "cand1-" + "a".repeat(20)
+        server.enqueue(MockResponse().setResponseCode(404).setBody("{}")) // the fix branch was never pushed
+        assertThrows(GitHubException.NotFound::class.java) { client().openFixPullRequest(repo, "assay/fix/$id", "t", "b") }
+        assertEquals(1, server.requestCount)
+
+        server.enqueue(MockResponse().setBody("""{"object":{"sha":"d"}}"""))
+        server.enqueue(MockResponse().setBody("""{"default_branch":"trunk"}"""))
+        server.enqueue(MockResponse().setResponseCode(201).setBody("""{"html_url":"https://github.com/octo/widget/pull/4"}"""))
+        assertEquals("https://github.com/octo/widget/pull/4", client().openFixPullRequest(repo, "assay/fix/$id", "Assay fix", "body"))
+        server.takeRequest()
+        server.takeRequest()
+        server.takeRequest() // the first, failed call's request, then the repo lookup
+        val pull = server.takeRequest()
+        assertEquals("/repos/octo/widget/pulls", pull.path)
+        val body = JSONObject(pull.body.readUtf8())
+        assertEquals("trunk", body.getString("base"))
+        assertEquals("assay/fix/$id", body.getString("head"))
+
+        server.enqueue(MockResponse().setBody("""{"object":{"sha":"d"}}"""))
+        server.enqueue(MockResponse().setBody("""{"default_branch":"main"}"""))
+        server.enqueue(MockResponse().setResponseCode(422).setBody("""{"message":"A pull request already exists"}"""))
+        assertThrows(GitHubException.Validation::class.java) { client().openFixPullRequest(repo, "assay/fix/$id", "t", "b") }
+        assertThrows(IllegalArgumentException::class.java) { client().openFixPullRequest(repo, "main", "t", "b") }
+    }
 }

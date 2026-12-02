@@ -100,6 +100,14 @@ interface ConsoleActions {
     fun requestIssue(fingerprint: String)
     fun confirmIssue()
     fun cancelIssue()
+
+    fun openCandidate(key: String, candidateId: String)
+    fun closeCandidate()
+    fun loadCandidateDiff()
+    fun askDecision(decision: String)
+    fun cancelDecision()
+    fun confirmDecision()
+    fun openFixPr()
 }
 
 @Composable
@@ -108,14 +116,16 @@ fun AssayRoot(ui: ConsoleUiState, actions: ConsoleActions, initialTab: Tab = Tab
     val overlay = ui.overlay
     val picker = ui.picker
     val view = ui.findingsView
+    val candidate = ui.candidateView
     BackHandler(enabled = overlay != null) { actions.closeOverlay() }
     BackHandler(enabled = overlay == null && picker != null) { actions.closePicker() }
-    BackHandler(enabled = overlay == null && picker == null && view != null) {
+    BackHandler(enabled = overlay == null && picker == null && candidate != null) { actions.closeCandidate() }
+    BackHandler(enabled = overlay == null && picker == null && candidate == null && view != null) {
         if (view?.detail != null) actions.openFinding(null) else actions.closeFindings()
     }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = { if (overlay == null && picker == null && view == null && !ui.firstRun) TabBar(tab) { tab = it } },
+        bottomBar = { if (overlay == null && picker == null && view == null && candidate == null && !ui.firstRun) TabBar(tab) { tab = it } },
     ) { padding ->
         Column(
             Modifier
@@ -129,7 +139,9 @@ fun AssayRoot(ui: ConsoleUiState, actions: ConsoleActions, initialTab: Tab = Tab
                 is Overlay.Loading -> LoadingScreen(overlay)
                 is Overlay.LocalReport -> LocalReportScreen(overlay.report, actions)
                 is Overlay.Snapshot -> SnapshotScreen(overlay.snapshot, overlay.trust, actions)
-                null -> if (picker != null) AddFromGitHubScreen(picker, actions) else if (ui.firstRun) {
+                null -> if (picker != null) AddFromGitHubScreen(picker, actions) else if (candidate != null) {
+                    CandidateRoute(ui, candidate, actions)
+                } else if (ui.firstRun) {
                     FirstRunScreen(ui, actions)
                 } else if (view != null) {
                     FindingsRoute(ui, view, actions)
@@ -431,13 +443,12 @@ private fun CandidatesScreen(ui: ConsoleUiState, actions: ConsoleActions) {
     if (selected.busy) Muted("Working with GitHub…", Modifier.padding(top = 6.dp))
     TargetMessage(selected, actions)
     selected.candidatesNote?.let { Muted(it, Modifier.padding(top = 8.dp)) }
-    selected.candidates?.let { snapshot -> CandidateList(snapshot) }
+    selected.candidates?.let { snapshot -> CandidateList(snapshot, onOpen = { id -> actions.openCandidate(selected.target.key, id) }) }
     VerticalGap(16)
     InfoLine(
         "Where are the findings?",
-        "Findings are not browsed here. Open Fonebrew Audit, choose the repository, and tap Check branch " +
-            "to see them with their scanner, rule and proving test. Review and approval controls are not " +
-            "part of this build.",
+        "Findings are on Home, under Open findings. A candidate is a fix proposed for one of them; open one " +
+            "to see what it changes and, once its proof has passed, approve or reject it.",
     )
 }
 
@@ -495,4 +506,16 @@ private fun FindingsRoute(ui: ConsoleUiState, view: dev.assay.FindingsView, acti
     val finding = view.detail?.let { fp -> snapshot?.findings?.firstOrNull { it.fingerprint == fp } }
     if (snapshot != null && finding != null) FindingDetailScreen(state, snapshot, finding, view, actions)
     else FindingsListScreen(state, view, actions)
+}
+
+@Composable
+private fun CandidateRoute(ui: ConsoleUiState, view: dev.assay.CandidateView, actions: ConsoleActions) {
+    val state = ui.targets.firstOrNull { it.target.key == view.key }
+    val candidate = state?.candidates?.candidates?.firstOrNull { it.candidateId == view.candidateId }
+    if (state == null || candidate == null) {
+        Muted("That candidate is no longer in the list. Load candidates again.")
+        TextButton(onClick = { actions.closeCandidate() }) { Text("Back") }
+        return
+    }
+    CandidateDetailScreen(state, state.candidates!!, candidate, view, ui.account, actions)
 }

@@ -39,4 +39,17 @@ class CallerWorkflowTest {
     fun `the pinned console ref is a full commit sha`() {
         assertTrue(ConsoleViewModel.ASSAY_REF.matches(Regex("[0-9a-f]{40}")))
     }
+
+    @Test
+    fun `the caller can record a candidate decision, and auditing is skipped when it does`() {
+        val text = CallerWorkflow.render(sha)
+        assertTrue(text.contains("decision:") && text.contains("candidate_id:") && text.contains("candidate_revision:"))
+        assertTrue(text.contains("assay-decide.yml@$sha"))
+        assertTrue(text.contains("if: \${{ !inputs.decision }}") && text.contains("if: \${{ inputs.decision }}"))
+        assertTrue(text.contains("decision: \${{ inputs.decision }}"))
+        // The actor is never an input: the workflow takes the triggering login itself.
+        assertFalse(text.contains("actor:"))
+        // A weekly scheduled run has no decision, so it audits.
+        assertTrue(text.contains("schedule:"))
+    }
 }

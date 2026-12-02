@@ -120,4 +120,10 @@ class ScreenshotTest {
 
     @Test
     fun findingWithAiExplanationLightAndDarkAtNormalAndDoubleFontSize() = captureStates("finding_explained", TestFixtures.findingExplanationState)
+
+    @Test
+    fun candidateProofPassedLightAndDarkAtNormalAndDoubleFontSize() = captureStates("candidate_proof_passed", TestFixtures.candidateProofPassedState)
+
+    @Test
+    fun candidateApprovedLightAndDarkAtNormalAndDoubleFontSize() = captureStates("candidate_approved", TestFixtures.candidateApprovedState)
 }

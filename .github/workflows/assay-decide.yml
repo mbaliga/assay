@@ -1,0 +1,122 @@
+name: Assay candidate decision (reusable)
+
+# Records a person's decision on a proof-passed candidate. The actor is NOT an input: it is the GitHub login
+# that triggered the run (github.triggering_actor), so nobody can record a decision as someone else. The
+# candidate ledger itself enforces the rest: only a `human:` actor, only on a proof_passed candidate, only
+# at the revision the person saw. Approving never applies anything; see docs/CANDIDATE-LIFECYCLE.md.
+#
+#   uses: mbaliga/assay/.github/workflows/assay-decide.yml@<commit>
+
+on:
+  workflow_call:
+    inputs:
+      candidate_id:
+        type: string
+        required: true
+      revision:
+        description: The candidate revision the person decided on. A newer revision refuses the decision.
+        type: string
+        required: true
+      decision:
+        description: approve or reject.
+        type: string
+        required: true
+      assay_ref:
+        description: Commit of mbaliga/assay to build the CLI from.
+        type: string
+        required: true
+      candidates_branch:
+        type: string
+        default: assay/candidates
+      audit_branch:
+        description: The internal bus branch, read only to refresh console.json.
+        type: string
+        default: assay/audit
+      runs_on:
+        type: string
+        default: ubuntu-latest
+
+permissions:
+  contents: read
+
+concurrency:
+  group: assay-candidates-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  decide:
+    runs-on: ${{ inputs.runs_on }}
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      INPUT_CANDIDATE: ${{ inputs.candidate_id }}
+      INPUT_REVISION: ${{ inputs.revision }}
+      INPUT_DECISION: ${{ inputs.decision }}
+      INPUT_BRANCH: ${{ inputs.candidates_branch }}
+      INPUT_AUDIT_BRANCH: ${{ inputs.audit_branch }}
+      ACTOR_LOGIN: ${{ github.triggering_actor }}
+    steps:
+      - name: Validate inputs
+        run: |
+          set -euo pipefail
+          [[ "$INPUT_CANDIDATE" =~ ^cand1-[0-9a-f]{20}$ ]] || { echo "invalid candidate id"; exit 1; }
+          [[ "$INPUT_REVISION" =~ ^[1-9][0-9]{0,5}$ ]] || { echo "invalid revision"; exit 1; }
+          [[ "$INPUT_DECISION" == "approve" || "$INPUT_DECISION" == "reject" ]] || { echo "decision must be approve or reject"; exit 1; }
+          [[ "$INPUT_BRANCH" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$ && "$INPUT_BRANCH" != *..* ]] || { echo "invalid candidates branch"; exit 1; }
+          [[ "$INPUT_AUDIT_BRANCH" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$ && "$INPUT_AUDIT_BRANCH" != *..* ]] || { echo "invalid audit branch"; exit 1; }
+          # A person's login only. Bots and apps cannot approve a fix.
+          [[ "$ACTOR_LOGIN" =~ ^[A-Za-z0-9]([A-Za-z0-9-]{0,37}[A-Za-z0-9])?$ ]] || { echo "the triggering actor is not a person's login"; exit 1; }
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.candidates_branch }}
+          path: candidates-branch
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: ${{ inputs.audit_branch }}
+          path: bus
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: mbaliga/assay
+          ref: ${{ inputs.assay_ref }}
+          path: assay-engine
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Build the Assay CLI
+        run: gradle -p assay-engine installDist --no-daemon
+
+      - name: Record the decision
+        run: |
+          set -euo pipefail
+          ASSAY=assay-engine/build/install/assay/bin/assay
+          COMMAND="candidate-$INPUT_DECISION"
+          "$ASSAY" "$COMMAND" --store candidates-branch/candidates --candidate "$INPUT_CANDIDATE" \
+            --revision "$INPUT_REVISION" --actor "human:$ACTOR_LOGIN" > decision.json
+          echo "Recorded $INPUT_DECISION of $INPUT_CANDIDATE as human:$ACTOR_LOGIN" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Refresh console.json
+        run: |
+          set -euo pipefail
+          ASSAY=assay-engine/build/install/assay/bin/assay
+          ARGS=(console-snapshot --candidates candidates-branch/candidates --output candidates-branch/console.json)
+          if [[ -f bus/index.json ]]; then ARGS+=(--bus bus); fi
+          "$ASSAY" "${ARGS[@]}"
+
+      - name: Publish to the candidates branch
+        working-directory: candidates-branch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add candidates console.json
+          git commit -m "Assay: $INPUT_DECISION $INPUT_CANDIDATE as human:$ACTOR_LOGIN"
+          git push origin "HEAD:$INPUT_BRANCH"

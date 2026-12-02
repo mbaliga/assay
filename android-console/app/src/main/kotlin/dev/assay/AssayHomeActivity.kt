@@ -87,6 +87,14 @@ class AssayHomeActivity : ComponentActivity() {
         override fun requestIssue(fingerprint: String) = viewModel.requestIssue(fingerprint)
         override fun confirmIssue() = viewModel.confirmIssue()
         override fun cancelIssue() = viewModel.cancelIssue()
+
+        override fun openCandidate(key: String, candidateId: String) = viewModel.openCandidate(key, candidateId)
+        override fun closeCandidate() = viewModel.closeCandidate()
+        override fun loadCandidateDiff() = viewModel.loadCandidateDiff()
+        override fun askDecision(decision: String) = viewModel.askDecision(decision)
+        override fun cancelDecision() = viewModel.cancelDecision()
+        override fun confirmDecision() = viewModel.confirmDecision()
+        override fun openFixPr() = viewModel.openFixPr()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

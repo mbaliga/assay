@@ -110,3 +110,8 @@ assay candidate-apply \
 ```
 
 `candidate-apply` records that the approved fix commit is valid. It does not merge a branch and does not bypass repository review.
+
+
+## Deciding from the phone
+
+The console shows candidates from `console.json` on the `assay/candidates` branch. Approve and Reject dispatch the repository's Assay workflow, which calls `assay-decide.yml`. The decision is recorded as `human:<login>`, where the login is GitHub's `triggering_actor` for that run: it is never a workflow input, so nobody can record a decision as someone else, and bots are refused. The ledger then enforces the rest (a human actor, a `proof_passed` candidate, the revision the person saw). Approval applies nothing. The console's "Open pull request" opens the fix branch as a pull request and never merges it; recording `applied` remains `system:executor`'s alone.

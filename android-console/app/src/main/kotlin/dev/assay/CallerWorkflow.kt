@@ -40,10 +40,20 @@ on:
       runs_on:
         description: Runner label (ubuntu-latest, or a self-hosted Linux x64 runner for private repositories)
         default: @@RUNS_ON@@
+      decision:
+        description: Record a decision on a candidate instead of auditing (approve or reject). Leave empty to audit.
+        default: ''
+      candidate_id:
+        description: Candidate to decide on (with decision)
+        default: ''
+      candidate_revision:
+        description: Candidate revision the decision was made on (with decision)
+        default: ''
 permissions:
   contents: read
 jobs:
   audit:
+    if: §{{ !inputs.decision }}
     permissions:
       contents: write
     uses: mbaliga/assay/.github/workflows/assay-audit.yml@@@REF@@
@@ -52,6 +62,17 @@ jobs:
       output_branch: §{{ inputs.output_branch || 'assay/output' }}
       scanners: §{{ inputs.scanners || 'gitleaks,semgrep,osv' }}
       build_apk: §{{ inputs.build_apk || false }}
+      runs_on: §{{ inputs.runs_on || '@@RUNS_ON@@' }}
+  decide:
+    if: §{{ inputs.decision }}
+    permissions:
+      contents: write
+    uses: mbaliga/assay/.github/workflows/assay-decide.yml@@@REF@@
+    with:
+      candidate_id: §{{ inputs.candidate_id }}
+      revision: §{{ inputs.candidate_revision }}
+      decision: §{{ inputs.decision }}
+      assay_ref: @@REF@@
       runs_on: §{{ inputs.runs_on || '@@RUNS_ON@@' }}
 """.trimStart()
 }

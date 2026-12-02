@@ -144,7 +144,7 @@ fun SnapshotScreen(snapshot: ConsoleSnapshot, trust: SnapshotTrust, actions: Con
 }
 
 @Composable
-fun CandidateList(snapshot: ConsoleSnapshot) {
+fun CandidateList(snapshot: ConsoleSnapshot, onOpen: ((String) -> Unit)? = null) {
     if (snapshot.candidates.isEmpty()) {
         Muted("No candidates yet. Candidates are fixes proposed for a finding; none are published for this repository. Open Runs and start an audit to produce findings first.")
         return
@@ -156,6 +156,9 @@ fun CandidateList(snapshot: ConsoleSnapshot) {
             VerticalGap(8)
             Mono(candidate.candidateId)
             Muted("revision ${candidate.revision}")
+            if (onOpen != null) {
+                TextButton(onClick = { onOpen(candidate.candidateId) }) { Text("Review this candidate") }
+            }
             if (candidate.humanApproved) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     GlyphMark(Glyph.CHECK_CIRCLE, MaterialTheme.colorScheme.onSurface)

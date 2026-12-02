@@ -93,6 +93,26 @@ object TestFixtures {
         ),
     )
 
+    private val candidateId = "cand1-" + "a".repeat(20)
+
+    private fun candidateSnapshot(lifecycle: String) = ConsoleSnapshot(
+        generatedAt = "2026-12-02T00:00:00Z", availability = ConsoleAvailability.READY, reason = null,
+        sourceRepo = "octo/widget", sourceCommit = "b".repeat(40), runId = "run-1", findings = emptyList(),
+        candidates = listOf(ConsoleCandidate(candidateId, "c".repeat(64), lifecycle, 3, "assay/fix/$candidateId", lifecycle == "approved")),
+    )
+
+    private fun withCandidate(lifecycle: String, open: Boolean): ConsoleUiState = state.copy(
+        targets = state.targets.mapIndexed { i, t -> if (i == 0) t.copy(candidates = candidateSnapshot(lifecycle)) else t },
+        candidateView = if (open) CandidateView(
+            "octo/widget@assay/output", candidateId,
+            diff = CompareSummary(2, 3, 1, listOf("README.md", "app/src/main/kotlin/Web.kt"), false),
+        ) else null,
+    )
+
+    val candidatesListState: ConsoleUiState = withCandidate("proof_passed", open = false)
+    val candidateProofPassedState: ConsoleUiState = withCandidate("proof_passed", open = true)
+    val candidateApprovedState: ConsoleUiState = withCandidate("approved", open = true)
+
     private fun repo(name: String, private: Boolean = false, workflow: Boolean? = false, archived: Boolean = false, push: Boolean = true) =
         RepoSummary(RepoRef("octo", name), private, "main", archived, push, workflow)
 
@@ -159,5 +179,12 @@ object TestFixtures {
         override fun requestIssue(fingerprint: String) = Unit
         override fun confirmIssue() = Unit
         override fun cancelIssue() = Unit
+        override fun openCandidate(key: String, candidateId: String) = Unit
+        override fun closeCandidate() = Unit
+        override fun loadCandidateDiff() = Unit
+        override fun askDecision(decision: String) = Unit
+        override fun cancelDecision() = Unit
+        override fun confirmDecision() = Unit
+        override fun openFixPr() = Unit
     }
 }
