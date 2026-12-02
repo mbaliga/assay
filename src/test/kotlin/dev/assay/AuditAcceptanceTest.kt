@@ -187,8 +187,8 @@ fun main() {
     test("config errors fail closed") {
         installTools()
         check(runCatching { AuditRunner().run(config("work-sha", sha = "0".repeat(40))) }.exceptionOrNull() is AuditConfigException)
-        val ai = runCatching { AuditRunner().run(config("work-ai", ai = "asom")) }.exceptionOrNull()
-        check(ai is AuditConfigException && ai.message!!.contains("not available"))
+        val ai = runCatching { AuditRunner().run(config("work-ai-unknown", ai = "cloud:nobody")) }.exceptionOrNull()
+        check(ai is AuditConfigException && ai.message!!.contains("not valid")) { "message: ${ai?.message}" }
     }
 
     test("fixture-scanner output is rejected by audit") {
