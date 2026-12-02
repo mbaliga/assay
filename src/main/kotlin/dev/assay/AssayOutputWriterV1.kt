@@ -147,7 +147,14 @@ object AssayOutputCli {
         val sourceCommit = options.required("--source-commit")
         require(sourceCommit.matches(Regex("[0-9a-f]{40}"))) { "invalid source commit" }
         val findings = Sarif.decodeCanonical(Files.readString(Path.of(options.required("--findings-sarif"))))
-        val provingTests = options.repeated("--proving-test").map(::parseProvingTest)
+        val legacy = options.flag("--legacy")
+        val provingTestArgs = options.repeated("--proving-test")
+        // proving-tests.v1.json is generated from real candidates and recorded proof (`proving-refresh`); typed-in
+        // test entries could claim a test passed that never ran, so they survive only behind --legacy.
+        require(provingTestArgs.isEmpty() || legacy) {
+            "--proving-test is legacy-only: proving tests are generated from candidates by `assay proving-refresh`. Pass --legacy to use it anyway."
+        }
+        val provingTests = provingTestArgs.map(::parseProvingTest)
 
         val bus = Files.createTempDirectory("assay-output-v1-")
         val index = AssayOutputWriterV1(bus).write(
@@ -204,6 +211,7 @@ object AssayOutputCli {
     private class Options(args: List<String>) {
         private val values: Map<String, String>
         private val allValues: List<Pair<String, String>>
+        private val flags = mutableSetOf<String>()
 
         init {
             val parsed = linkedMapOf<String, String>()
@@ -212,6 +220,11 @@ object AssayOutputCli {
             while (index < args.size) {
                 val name = args[index]
                 require(name.startsWith("--")) { "unexpected argument '$name'" }
+                if (name == "--legacy") {
+                    flags += name
+                    index += 1
+                    continue
+                }
                 require(index + 1 < args.size && !args[index + 1].startsWith("--")) { "missing value for $name" }
                 all += name to args[index + 1]
                 parsed[name] = args[index + 1]
@@ -223,6 +236,7 @@ object AssayOutputCli {
 
         fun required(name: String): String = values[name] ?: error("missing $name")
         fun optional(name: String): String? = values[name]
+        fun flag(name: String): Boolean = name in flags
         fun repeated(name: String): List<String> = allValues.filter { it.first == name }.map { it.second }
     }
 }

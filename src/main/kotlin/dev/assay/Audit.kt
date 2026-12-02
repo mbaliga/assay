@@ -137,7 +137,17 @@ class AuditRunner(
         }
 
         // The internal trust-engine bus is fail-closed: it only records fully complete runs.
+        // With --push, the existing branch tree (earlier runs, index.json history, candidates/) is
+        // restored first so the new publication extends it instead of replacing it. The restored
+        // tip becomes the push lease, so a concurrent writer fails the publish rather than being lost.
+        var restoredInternalTip: String? = null
+        var restoredInternal = false
         val internalBus = if (completeness == AssayCompletenessV1.COMPLETE && bundle != null) {
+            if (config.push) {
+                restoredInternalTip = GitBusPublisher(config.repo, config.internalBranch)
+                    .restoreTree(config.remoteName, busRoot)
+                restoredInternal = true
+            }
             BusWriter(busRoot).publish(bundle, startedAt)
             busRoot
         } else {
@@ -175,7 +185,8 @@ class AuditRunner(
                 internalCommit = internalPublisher.publish(
                     busRoot = internalBus,
                     remote = config.remoteName,
-                    expectedRemoteCommit = internalPublisher.observedRemoteHead(config.remoteName),
+                    expectedRemoteCommit = if (restoredInternal) restoredInternalTip
+                    else internalPublisher.observedRemoteHead(config.remoteName),
                     expectedSourceCommit = config.commit,
                 )
             }
@@ -358,6 +369,7 @@ object AuditCli {
             ai = options.optional("--ai") ?: "off",
             push = options.flag("--push"),
             remoteName = options.optional("--remote-name") ?: "origin",
+            internalBranch = options.optional("--internal-branch") ?: "assay/audit",
             fonebrewProjectHint = options.optional("--fonebrew-project-hint"),
         )
     }

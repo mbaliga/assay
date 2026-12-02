@@ -31,7 +31,7 @@ object Sarif {
                 "id" to Json.str(ruleId),
                 "shortDescription" to Json.obj("text" to Json.str(exemplar.message)),
                 "properties" to propertiesJson(
-                    exemplar.properties + mapOf(
+                    exemplar.properties.filterKeys { it != "provingTestRef" } + mapOf(
                         "security-severity" to (exemplar.securitySeverity?.toString() ?: ""),
                         "assay.severityMappingVersion" to SeverityPolicy.VERSION,
                     ).filterValues { it.isNotBlank() },
@@ -59,7 +59,8 @@ object Sarif {
                 ),
                 "partialFingerprints" to Json.obj("assayFingerprint/v1" to Json.str(finding.fingerprint)),
                 "properties" to propertiesJson(
-                    finding.properties + mapOf(
+                    // A reference carried in from an earlier SARIF is dropped: only the entries passed in decide it.
+                    finding.properties.filterKeys { it != "provingTestRef" } + mapOf(
                         // Kept for internal decodeCanonical() round-tripping (resolves the Scanner
                         // enum on read) -- additive alongside the ratified §4 pair below, not a
                         // replacement for it.

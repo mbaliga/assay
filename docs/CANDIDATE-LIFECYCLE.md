@@ -110,3 +110,7 @@ assay candidate-apply \
 ```
 
 `candidate-apply` records that the approved fix commit is valid. It does not merge a branch and does not bypass repository review.
+
+## Hosted flow (WP4)
+
+`assay-propose.yml` creates the candidate (genesis actor `system:assay`) and records the proposal as `system:assay-ai` (or `system:assay-ai-fake`); `assay-prove.yml` records proof as `system:proof-runner`; `assay-approve.yml` records `approve` or `reject` as `human:<login>` and `apply` as `system:executor`. `apply` verifies the approved fix commit and opens a pull request; it does not merge. See [AI-LAYER.md](AI-LAYER.md).

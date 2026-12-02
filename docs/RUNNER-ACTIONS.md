@@ -71,3 +71,17 @@ because the JVM starts them with a cleared environment. The token has `contents:
 - **OSV egress.** See above.
 - **Branch protection.** The job can push to the output branch; GitHub branch rules on that branch
   can reject it, which fails the audit.
+
+## Candidate workflows (WP4)
+
+Three more reusable workflows run in the same isolated, ephemeral way and keep the candidate store on the internal bus branch (`candidates/`, restored at the start and persisted at the end, each push a compare-and-swap).
+
+| Workflow | Does | Token | Runs repository code |
+|---|---|---|---|
+| `assay-propose.yml` | restore state, ask the model (or the CI fake) for a fix and a test, push the fix branch, publish the `.assay/` update and the store | only in the restore and publish steps | no |
+| `assay-prove.yml` | run the proving test 2x before and 2x after in a network-less sandbox, replay the scanner, record, let `ProofGate` decide, publish | only in the restore and publish steps | **yes, only the AI-written test, in the sandbox step, with no token and no network** |
+| `assay-approve.yml` | record a human decision; for `apply`, verify the fix commit, open a pull request (never merges), persist | only where git or the API is called | no |
+
+The sandbox is `scripts/ci/run-isolated.sh`: a fresh network namespace (`unshare --net`) that the script first proves cannot reach the internet, then runs the command as the unprivileged uid 65534 with a cleared environment, from a read-only copy of the tree under `/tmp`, so a test cannot edit the candidate store, the `.assay/` tree or the evidence the job records afterwards. If isolation cannot be established the job fails; it never runs the test with network. `assay-approve.yml` requires `actor` to match `human:<login>`; with `actor_check: strict` (the default, used for console dispatch) it must also be the GitHub user who started the run.
+
+What this adds to the list of things the hosted runner cannot guarantee: the sandbox is a network namespace on a shared VM, not a hardened container, so a hostile test could still attack the VM kernel; it has no token and no network, and the VM is destroyed afterwards. The pull request is created with the job token, which needs the repository setting "Allow GitHub Actions to create and approve pull requests".

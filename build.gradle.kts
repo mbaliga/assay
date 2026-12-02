@@ -93,6 +93,36 @@ tasks.register<JavaExec>("auditAcceptanceTest") {
     mainClass.set("dev.assay.AuditAcceptanceTestKt")
 }
 
+tasks.register<JavaExec>("aiProvidersAcceptanceTest") {
+    group = "verification"
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("dev.assay.AiProvidersAcceptanceTestKt")
+}
+
+tasks.register<JavaExec>("candidateBranchStoreAcceptanceTest") {
+    group = "verification"
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("dev.assay.CandidateBranchStoreAcceptanceTestKt")
+}
+
+tasks.register<JavaExec>("aiAcceptanceTest") {
+    group = "verification"
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("dev.assay.AiAcceptanceTestKt")
+}
+
+tasks.register<JavaExec>("proveRecordAcceptanceTest") {
+    group = "verification"
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("dev.assay.ProveRecordAcceptanceTestKt")
+}
+
+tasks.register<JavaExec>("aiCannotOriginateFindingsTest") {
+    group = "verification"
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("dev.assay.AiCannotOriginateFindingsTestKt")
+}
+
 tasks.named("check") {
     dependsOn(
         "acceptanceTest",
@@ -107,5 +137,10 @@ tasks.named("check") {
         "assayOutputPublisherAcceptanceTest",
         "fonebrewExecutionAcceptanceTest",
         "auditAcceptanceTest",
+        "aiProvidersAcceptanceTest",
+        "candidateBranchStoreAcceptanceTest",
+        "aiAcceptanceTest",
+        "proveRecordAcceptanceTest",
+        "aiCannotOriginateFindingsTest",
     )
 }

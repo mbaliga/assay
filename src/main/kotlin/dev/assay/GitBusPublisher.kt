@@ -20,7 +20,7 @@ object RemoteBusCli {
                 require(it.matches(Regex("[0-9a-f]{40}"))) { "invalid expected remote commit" }
             }
         }
-        val commit = GitBusPublisher(Path.of(options.required("--repo"))).publish(
+        val commit = GitBusPublisher(Path.of(options.required("--repo")), options.optional("--branch") ?: "assay/audit").publish(
             busRoot = Path.of(options.required("--bus")),
             remote = options.optional("--remote") ?: "origin",
             expectedRemoteCommit = expected,
@@ -266,6 +266,119 @@ class GitBusPublisher(
     fun observedRemoteHead(remote: String): String? {
         require(remote.matches(Regex("[A-Za-z0-9._-]{1,64}"))) { "remote must be a configured Git remote name" }
         return remoteHead(remote, "refs/heads/$branch")
+    }
+
+    /**
+     * Materializes the tree of this publisher's [branch] on [remote] into [into] (which must be
+     * absent or an empty directory) and returns the branch tip commit, or null when the branch
+     * does not exist yet (nothing is written then).
+     *
+     * The caller repository's work tree, index and branches are never touched: the branch is
+     * fetched to `FETCH_HEAD` only, and file contents are read straight from the object database
+     * with `cat-file --batch` and written by this process. Nothing goes through `checkout`, so
+     * attribute filters, `core.autocrlf` or hooks configured in the repository cannot alter bytes.
+     *
+     * The tree gets the same safety checks as [validateBusTree] and fails closed before any file
+     * is written: only regular blobs (no symlinks, no submodules), no `.git` path component, no
+     * path escape, per-file 1..32 MiB, 256 MiB total, at most 10 000 files. On any failure
+     * [into] is left empty (or absent, if this call created it).
+     */
+    fun restoreTree(remote: String, into: Path): String? {
+        require(remote.matches(Regex("[A-Za-z0-9._-]{1,64}"))) { "remote must be a configured Git remote name" }
+        val target = into.toAbsolutePath().normalize()
+        val existed = Files.exists(target, LinkOption.NOFOLLOW_LINKS)
+        if (existed) {
+            require(!Files.isSymbolicLink(target) && Files.isDirectory(target, LinkOption.NOFOLLOW_LINKS)) {
+                "restore target is not a real directory"
+            }
+            Files.list(target).use { stream -> require(!stream.findAny().isPresent) { "restore target is not empty" } }
+        }
+
+        val remoteRef = "refs/heads/$branch"
+        val observed = remoteHead(remote, remoteRef) ?: return null
+        git(listOf("fetch", "--no-tags", remote, remoteRef))
+        val tip = git(listOf("rev-parse", "--verify", "FETCH_HEAD^{commit}")).text().trim()
+        require(tip.matches(Regex("[0-9a-f]{40}"))) { "invalid restored commit id" }
+        require(tip == observed) { "remote audit branch moved during restore: observed $observed, fetched $tip" }
+
+        class Entry(val path: String, val oid: String, val size: Long)
+
+        val entries = mutableListOf<Entry>()
+        var total = 0L
+        git(listOf("ls-tree", "-r", "-l", "-z", tip)).text().split('\u0000').filter { it.isNotEmpty() }.forEach { line ->
+            val tab = line.indexOf('\t')
+            require(tab > 0) { "invalid tree listing in audit branch" }
+            val header = line.substring(0, tab).trim().split(Regex("\\s+"))
+            val path = line.substring(tab + 1)
+            require(header.size == 4) { "invalid tree listing in audit branch" }
+            val (mode, type, oid, sizeText) = header
+            require(type == "blob" && (mode == "100644" || mode == "100755")) {
+                "audit branch holds a non-regular entry (symlink or submodule): $path"
+            }
+            require(oid.matches(Regex("[0-9a-f]{40}"))) { "invalid object id in audit branch" }
+            val segments = path.split('/')
+            require(segments.none { it.isEmpty() || it == "." || it == ".." || it.equals(".git", ignoreCase = true) }) {
+                "unsafe path in audit branch: $path"
+            }
+            require(!path.contains('\\') && !path.startsWith("/")) { "unsafe path in audit branch: $path" }
+            val size = sizeText.toLongOrNull() ?: error("invalid size in audit branch listing")
+            require(size in 1..32L * 1024 * 1024) { "audit artifact size rejected: $path" }
+            total += size
+            require(total <= 256L * 1024 * 1024) { "audit bus exceeds publication size limit" }
+            entries += Entry(path, oid, size)
+            require(entries.size <= 10_000) { "audit bus contains too many files" }
+        }
+        require(entries.isNotEmpty()) { "audit bus is empty" }
+
+        Files.createDirectories(target)
+        val process = ProcessBuilder(listOf("git", "-C", root.toString(), "cat-file", "--batch"))
+            .redirectError(ProcessBuilder.Redirect.DISCARD)
+            .start()
+        var success = false
+        try {
+            val toGit = process.outputStream
+            val fromGit = java.io.BufferedInputStream(process.inputStream)
+            fun readLine(): String {
+                val buffer = java.io.ByteArrayOutputStream()
+                while (true) {
+                    val next = fromGit.read()
+                    require(next >= 0) { "git cat-file ended unexpectedly" }
+                    if (next == '\n'.code) break
+                    buffer.write(next)
+                    require(buffer.size() < 1024) { "git cat-file header too long" }
+                }
+                return buffer.toString(Charsets.UTF_8)
+            }
+            entries.forEach { entry ->
+                toGit.write((entry.oid + "\n").toByteArray(Charsets.UTF_8))
+                toGit.flush()
+                val header = readLine().split(' ')
+                require(header.size == 3 && header[0] == entry.oid && header[1] == "blob") {
+                    "audit object unavailable: ${entry.path}"
+                }
+                require(header[2].toLongOrNull() == entry.size) { "audit object size mismatch: ${entry.path}" }
+                val bytes = fromGit.readNBytes(entry.size.toInt())
+                require(bytes.size.toLong() == entry.size) { "audit object truncated: ${entry.path}" }
+                require(readLine().isEmpty()) { "git cat-file framing error" }
+                val file = target.resolve(entry.path).normalize()
+                require(file.startsWith(target) && file != target) { "restored path escapes target: ${entry.path}" }
+                Files.createDirectories(file.parent)
+                Files.write(file, bytes, java.nio.file.StandardOpenOption.CREATE_NEW, java.nio.file.StandardOpenOption.WRITE)
+            }
+            success = true
+            return tip
+        } finally {
+            process.destroyForcibly()
+            if (!success) {
+                if (existed) {
+                    Files.list(target).use { it.toList() }.forEach { child ->
+                        Files.walk(child).use { walk -> walk.sorted(Comparator.reverseOrder()).forEach(Files::deleteIfExists) }
+                    }
+                } else {
+                    Files.walk(target).use { walk -> walk.sorted(Comparator.reverseOrder()).forEach(Files::deleteIfExists) }
+                }
+            }
+        }
     }
 
     private fun remoteHead(remote: String, remoteRef: String): String? {

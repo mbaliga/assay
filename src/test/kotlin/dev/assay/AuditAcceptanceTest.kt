@@ -190,6 +190,56 @@ fun main() {
         check(git(bare, "show", "assay/audit:index.json").contains(result.runId))
     }
 
+    test("two consecutive --push audits keep the first run in the internal bus index and keep candidates/") {
+        installTools()
+        val bare = base.resolve("remote-history.git")
+        git(base, "init", "-q", "--bare", bare.toString())
+        git(repo, "remote", "add", "history", bare.toString())
+        val firstResult = AuditRunner(clock = { java.time.Instant.parse("2026-09-01T10:00:00Z") })
+            .run(config("work-history-1", push = true, remote = "history"))
+        check(firstResult.exitCode == 0)
+        val firstTip = requireNotNull(firstResult.pushedInternalCommit)
+
+        // seed candidates/ on the internal branch the way a CI job would persist them
+        val seedBus = base.resolve("seed-bus")
+        val publisher = GitBusPublisher(repo, "assay/audit")
+        check(publisher.restoreTree("history", seedBus) == firstTip)
+        val seedStore = base.resolve("seed-store")
+        val identity = CandidateIdentity.create(
+            sourceRepo = "owner/sample",
+            sourceCommit = commit,
+            findingFingerprint = "a".repeat(64),
+            provingId = "pt1-gitleaks-assay-rule-${"a".repeat(16)}",
+            patchDigest = "3".repeat(64),
+            testDigest = "4".repeat(64),
+        )
+        val record = CandidateLedger.create(identity, "system:assay", java.time.Instant.parse("2026-09-01T10:30:00Z")).snapshot()
+        CandidateStore(seedStore).create(record)
+        CandidateBranchStore.persist(seedStore, seedBus)
+        val seededTip = publisher.publish(seedBus, "history", firstTip, commit)
+
+        val secondResult = AuditRunner(clock = { java.time.Instant.parse("2026-09-01T11:00:00Z") })
+            .run(config("work-history-2", push = true, remote = "history"))
+        check(secondResult.exitCode == 0)
+        val secondTip = requireNotNull(secondResult.pushedInternalCommit)
+        check(secondTip != seededTip && git(bare, "rev-parse", "refs/heads/assay/audit") == secondTip)
+        check(git(bare, "rev-parse", "$secondTip^") == seededTip) { "history is linear on top of the seeded tip" }
+        check(firstResult.runId != secondResult.runId)
+
+        val index = git(bare, "show", "assay/audit:index.json")
+        check(index.contains(firstResult.runId)) { "first run lost from index.json" }
+        check(index.contains(secondResult.runId))
+        check(git(bare, "show", "assay/audit:runs/${firstResult.runId}/run.json").contains(firstResult.runId))
+        check(git(bare, "show", "assay/audit:runs/${secondResult.runId}/run.json").contains(secondResult.runId))
+        val restored = base.resolve("history-restored")
+        check(publisher.restoreTree("history", restored) == secondTip)
+        val restoredStore = base.resolve("history-store")
+        CandidateBranchStore.restore(restored, restoredStore)
+        check(CandidateStore(restoredStore).list() == listOf(record)) { "candidates/ lost or changed" }
+        val state = BusReader(restored).read(commit)
+        check(state is BusState.Ready && state.run?.runId == secondResult.runId) { "bus state: $state" }
+    }
+
     test("write-time schema validation rejects a document Core would reject") {
         val bad = Files.readString(Path.of("fixtures/integrations/invalid/assay-index-partial-missing-explanation.invalid.json"))
         check(runCatching { IntegrationSchemas.validate(IntegrationSchemas.ASSAY_INDEX, bad) }.isFailure)
