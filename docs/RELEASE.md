@@ -15,7 +15,7 @@ Release builds are minified and shrunk. Signing comes only from the environment,
 3. Debug APKs are uploaded on every push to `main` (artifact `assay-android-console-debug`). They use a CI-generated debug key, so they cannot upgrade a release install.
 
 ## Application ID
-`applicationId` is `com.asoc.assay` (owner decision D1, 2026-11-29). It cannot change after the first public release. The Kotlin namespace stays `dev.assay`. An earlier `dev.assay` debug build installs separately; uninstall it first.
+`applicationId` is `com.asoc.assay` (owner decision D1, 2026-11-29, spelling confirmed 2026-12-02). It cannot change after the first public release. The Kotlin namespace stays `dev.assay`. An earlier `dev.assay` debug build installs separately; uninstall it first.
 
 ## Local check without the real key
 `ASSAY_KEYSTORE_FILE=/path/throwaway.jks ASSAY_KEYSTORE_PASSWORD=... ASSAY_KEY_ALIAS=... ASSAY_KEY_PASSWORD=... gradle -p android-console :app:assembleRelease`, then `apksigner verify --print-certs` on the APK.
