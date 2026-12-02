@@ -30,6 +30,10 @@ on:
       candidates_branch:
         type: string
         default: assay/candidates
+      audit_branch:
+        description: The internal bus branch. It exists only after a COMPLETE audit, and the console shows candidates only against it.
+        type: string
+        default: assay/audit
       runs_on:
         type: string
         default: ubuntu-latest
@@ -68,6 +72,7 @@ jobs:
       INPUT_OUTPUT_BRANCH: ${{ inputs.output_branch }}
       INPUT_AI: ${{ inputs.ai }}
       INPUT_BRANCH: ${{ inputs.candidates_branch }}
+      INPUT_AUDIT_BRANCH: ${{ inputs.audit_branch }}
       GH_TOKEN_VALUE: ${{ github.token }}
       SERVER_URL: ${{ github.server_url }}
       REMOTE_URL: ${{ github.server_url }}/${{ github.repository }}.git
@@ -80,11 +85,18 @@ jobs:
           [[ "$INPUT_OUTPUT_BRANCH" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$ && "$INPUT_OUTPUT_BRANCH" != *..* ]] || { echo "invalid output branch"; exit 1; }
           [[ "$INPUT_BRANCH" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$ && "$INPUT_BRANCH" != *..* ]] || { echo "invalid candidates branch"; exit 1; }
           [[ "$INPUT_AI" =~ ^(fake|cloud:(anthropic|openai|deepseek|grok|gemini))$ ]] || { echo "ai must be fake or cloud:<provider>"; exit 1; }
+          [[ "$INPUT_AUDIT_BRANCH" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$ && "$INPUT_AUDIT_BRANCH" != *..* ]] || { echo "invalid audit branch"; exit 1; }
 
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.output_branch }}
           path: published
+          persist-credentials: false
+      # The internal bus exists only after a COMPLETE audit; without it the console could not show the candidate.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.audit_branch }}
+          path: bus
           persist-credentials: false
       - name: Read the audited source commit
         id: src
@@ -92,6 +104,7 @@ jobs:
           set -euo pipefail
           COMMIT="$(python3 -c 'import json; print(json.load(open("published/.assay/assay-index.v1.json"))["sourceCommit"])')"
           [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "the published index has no valid sourceCommit"; exit 1; }
+          test -f bus/index.json || { echo "the audit bus has no index: the last audit was not COMPLETE"; exit 1; }
           echo "commit=$COMMIT" >> "$GITHUB_OUTPUT"
       # The scanned source carries no credentials; the fix branch is pushed later, from this step's token only.
       - uses: actions/checkout@v4
@@ -171,7 +184,8 @@ jobs:
           echo "::add-mask::$B64"
           export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.${SERVER_URL}/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $B64"
           git -C target push origin "assay/fix/$ID"
-          assay-engine/build/install/assay/bin/assay console-snapshot --candidates cand/candidates --output cand/console.json
+          assay-engine/build/install/assay/bin/assay console-snapshot --bus bus --expected-source-commit "${{ steps.src.outputs.commit }}" \
+            --candidates cand/candidates --output cand/console.json
           git -C cand config user.name "github-actions[bot]"
           git -C cand config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git -C cand add candidates console.json
@@ -205,6 +219,7 @@ jobs:
     permissions:
       contents: write
     env:
+      SOURCE_COMMIT: ${{ needs.propose.outputs.source_commit }}
       CANDIDATE_ID: ${{ needs.propose.outputs.candidate_id }}
       REVISION: ${{ needs.propose.outputs.revision }}
       INPUT_BRANCH: ${{ inputs.candidates_branch }}
@@ -217,6 +232,11 @@ jobs:
         with:
           ref: ${{ inputs.candidates_branch }}
           path: cand
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.audit_branch }}
+          path: bus
+          persist-credentials: false
       # The fix branch, with the audited source behind it: candidate-proof checks the proof's after-tree
       # against this branch's head and that it descends from the source.
       - uses: actions/checkout@v4
@@ -249,7 +269,8 @@ jobs:
           set -euo pipefail
           assay-engine/build/install/assay/bin/assay candidate-proof --store cand/candidates --candidate "$CANDIDATE_ID" \
             --revision "$REVISION" --proof proof/proof.json --repo fix
-          assay-engine/build/install/assay/bin/assay console-snapshot --candidates cand/candidates --output cand/console.json
+          assay-engine/build/install/assay/bin/assay console-snapshot --bus bus --expected-source-commit "$SOURCE_COMMIT" \
+            --candidates cand/candidates --output cand/console.json
       - name: Publish to the candidates branch
         working-directory: cand
         run: |
