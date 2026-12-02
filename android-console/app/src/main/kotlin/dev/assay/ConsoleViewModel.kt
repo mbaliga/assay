@@ -65,6 +65,7 @@ data class ConsoleUiState(
     val picker: PickerState? = null,
     val findingsView: FindingsView? = null,
     val candidateView: CandidateView? = null,
+    val modelsOpen: Boolean = false,
     /** The model "Propose a fix" will ask for, e.g. cloud:anthropic. */
     val modelProvider: String = ModelChoices.DEFAULT,
     /** True on a fresh install: the three-step path is shown instead of Home until finished or skipped. */
@@ -291,6 +292,10 @@ class ConsoleViewModel(
     fun setAcceptDays(days: Int) = mutateView { v -> v.acceptDraft?.takeIf { days in AcceptDraft.PERIODS }?.let { v.copy(acceptDraft = it.copy(days = days)) } ?: v }
 
     fun cancelAccept() = mutateView { it.copy(acceptDraft = null) }
+
+    fun openModels() = mutate { it.copy(modelsOpen = true) }
+
+    fun closeModels() = mutate { it.copy(modelsOpen = false) }
 
     fun setModelProvider(spec: String) {
         if (!ModelChoices.isValid(spec)) return

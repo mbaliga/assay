@@ -87,6 +87,8 @@ object TestFixtures {
 
     val firstRunHalfway: ConsoleUiState = ConsoleUiState(firstRun = true, tokenSaved = true, account = "octocat")
 
+    val modelsState: ConsoleUiState = state.copy(modelsOpen = true, modelProvider = "asom")
+
     val findingsListState: ConsoleUiState = state.copy(findingsView = FindingsView("octo/widget@assay/output"))
 
     val findingDetailState: ConsoleUiState = state.copy(
@@ -197,6 +199,8 @@ object TestFixtures {
         override fun cancelPropose() = Unit
         override fun confirmPropose() = Unit
         override fun setModelProvider(spec: String) = Unit
+        override fun openModels() = Unit
+        override fun closeModels() = Unit
         override fun setHideAccepted(hide: Boolean) = Unit
         override fun askAccept(fingerprint: String) = Unit
         override fun setAcceptReason(reason: String) = Unit

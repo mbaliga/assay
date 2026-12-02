@@ -21,7 +21,7 @@ on:
         type: string
         default: assay/output
       ai:
-        description: 'The model: fake (a deterministic test provider, labelled FAKE) or cloud:<anthropic|openai|deepseek|grok|gemini>. Cloud needs the ASSAY_MODEL_KEY secret.'
+        description: 'The model: fake (a deterministic test provider, labelled FAKE), asom (ASOM on a self-hosted runner at 127.0.0.1:11435; nothing leaves that machine) or cloud:<anthropic|openai|deepseek|grok|gemini> (needs the ASSAY_MODEL_KEY secret).'
         type: string
         required: true
       assay_ref:
@@ -84,7 +84,7 @@ jobs:
           [[ "$INPUT_FINGERPRINT" =~ ^[0-9a-f]{64}$ ]] || { echo "invalid finding fingerprint"; exit 1; }
           [[ "$INPUT_OUTPUT_BRANCH" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$ && "$INPUT_OUTPUT_BRANCH" != *..* ]] || { echo "invalid output branch"; exit 1; }
           [[ "$INPUT_BRANCH" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$ && "$INPUT_BRANCH" != *..* ]] || { echo "invalid candidates branch"; exit 1; }
-          [[ "$INPUT_AI" =~ ^(fake|cloud:(anthropic|openai|deepseek|grok|gemini))$ ]] || { echo "ai must be fake or cloud:<provider>"; exit 1; }
+          [[ "$INPUT_AI" =~ ^(fake|asom|cloud:(anthropic|openai|deepseek|grok|gemini))$ ]] || { echo "ai must be fake, asom or cloud:<provider>"; exit 1; }
           [[ "$INPUT_AUDIT_BRANCH" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$ && "$INPUT_AUDIT_BRANCH" != *..* ]] || { echo "invalid audit branch"; exit 1; }
 
       - uses: actions/checkout@v4
