@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -66,6 +67,27 @@ fun GlyphMark(glyph: Glyph, color: Color, modifier: Modifier = Modifier) {
     Canvas(modifier.size(side)) { drawGlyph(glyph, color) }
 }
 
+/**
+ * A plant cell: a hexagon with straight walls and softly rounded junctions, not a circle. Every mark that used to be a
+ * circle is now this shape, so marks read as cells of one tissue. [corner] is how much of each wall the junction takes.
+ */
+internal fun cellPath(c: Offset, r: Float, corner: Float = 0.26f): Path {
+    val pts = List(6) { i ->
+        val a = Math.toRadians(-90.0 + 60.0 * i)
+        Offset(c.x + (r * 1.08f) * Math.cos(a).toFloat(), c.y + (r * 1.08f) * Math.sin(a).toFloat())
+    }
+    fun toward(from: Offset, to: Offset) = Offset(from.x + (to.x - from.x) * corner, from.y + (to.y - from.y) * corner)
+    return Path().apply {
+        for (i in 0 until 6) {
+            val prev = pts[(i + 5) % 6]; val v = pts[i]; val next = pts[(i + 1) % 6]
+            val start = toward(v, prev); val end = toward(v, next)
+            if (i == 0) moveTo(start.x, start.y) else lineTo(start.x, start.y)
+            quadraticTo(v.x, v.y, end.x, end.y)
+        }
+        close()
+    }
+}
+
 internal fun DrawScope.drawGlyph(glyph: Glyph, color: Color) {
     val s = size.minDimension
     val stroke = Stroke(width = s * 0.14f, cap = StrokeCap.Round)
@@ -84,9 +106,9 @@ internal fun DrawScope.drawGlyph(glyph: Glyph, color: Color) {
             color,
             style = Fill,
         )
-        Glyph.CIRCLE_OUTLINE -> drawCircle(color, r, c, style = stroke)
-        Glyph.CIRCLE_DASHED -> drawCircle(
-            color, r, c,
+        Glyph.CIRCLE_OUTLINE -> drawPath(cellPath(c, r), color, style = stroke)
+        Glyph.CIRCLE_DASHED -> drawPath(
+            cellPath(c, r), color,
             style = Stroke(width = s * 0.14f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(s * 0.18f, s * 0.14f))),
         )
         Glyph.PLAY -> drawPath(
@@ -95,7 +117,7 @@ internal fun DrawScope.drawGlyph(glyph: Glyph, color: Color) {
             style = Fill,
         )
         Glyph.CHECK_CIRCLE -> {
-            drawCircle(color, r, c, style = stroke)
+            drawPath(cellPath(c, r), color, style = stroke)
             drawPath(
                 Path().apply { moveTo(c.x - r * 0.45f, c.y); lineTo(c.x - r * 0.1f, c.y + r * 0.4f); lineTo(c.x + r * 0.5f, c.y - r * 0.35f) },
                 color,
@@ -103,24 +125,24 @@ internal fun DrawScope.drawGlyph(glyph: Glyph, color: Color) {
             )
         }
         Glyph.HALF_CIRCLE -> {
-            drawCircle(color, r, c, style = stroke)
-            drawArc(color, 90f, 180f, true, Offset(c.x - r, c.y - r), Size(r * 2, r * 2), style = Fill)
+            drawPath(cellPath(c, r), color, style = stroke)
+            clipRect(left = c.x, top = 0f, right = size.width, bottom = size.height) { drawPath(cellPath(c, r), color, style = Fill) }
         }
         Glyph.CROSS -> {
             drawLine(color, Offset(c.x - r * 0.7f, c.y - r * 0.7f), Offset(c.x + r * 0.7f, c.y + r * 0.7f), stroke.width, StrokeCap.Round)
             drawLine(color, Offset(c.x + r * 0.7f, c.y - r * 0.7f), Offset(c.x - r * 0.7f, c.y + r * 0.7f), stroke.width, StrokeCap.Round)
         }
         Glyph.QUESTION -> {
-            drawCircle(color, r, c, style = stroke)
+            drawPath(cellPath(c, r), color, style = stroke)
             drawCircle(color, s * 0.06f, Offset(c.x, c.y + r * 0.35f), style = Fill)
             drawLine(color, Offset(c.x, c.y - r * 0.5f), Offset(c.x, c.y + r * 0.05f), stroke.width, StrokeCap.Round)
         }
         Glyph.CLOCK -> {
-            drawCircle(color, r, c, style = stroke)
+            drawPath(cellPath(c, r), color, style = stroke)
             drawLine(color, c, Offset(c.x, c.y - r * 0.6f), stroke.width, StrokeCap.Round)
             drawLine(color, c, Offset(c.x + r * 0.45f, c.y), stroke.width, StrokeCap.Round)
         }
-        Glyph.DOT -> drawCircle(color, r * 0.5f, c, style = Fill)
+        Glyph.DOT -> drawPath(cellPath(c, r * 0.55f), color, style = Fill)
     }
 }
 

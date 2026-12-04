@@ -116,6 +116,7 @@ class AssayHomeActivity : ComponentActivity() {
         override fun setTheme(theme: ThemeChoice) = viewModel.setTheme(theme)
         override fun setGuidance(guidance: Guidance) = viewModel.setGuidance(guidance)
         override fun setImmersive(enabled: Boolean) = viewModel.setImmersive(enabled)
+        override fun setHaptics(enabled: Boolean) = viewModel.setHaptics(enabled)
         override fun toggleBookmark(candidateId: String) = viewModel.toggleBookmark(candidateId)
         override fun snooze(key: String, marker: String) = viewModel.snooze(key, marker)
         override fun unsnooze(key: String) = viewModel.unsnooze(key)
@@ -127,13 +128,15 @@ class AssayHomeActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         if (CrashRecovery.maybeShowRecovery(this, "Assay")) return
         enableEdgeToEdge()
+        // The cell-growth loader plays once on a fresh install's first launch, never after a rotation or process restore.
+        val coldStartLoader = savedInstanceState == null && viewModel.ui.firstRun
         setContent {
             val ui = viewModel.ui
             AssayTheme(darkTheme = when (ui.appearance.theme) {
                 ThemeChoice.DARK -> true
                 ThemeChoice.LIGHT -> false
                 ThemeChoice.SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
-            }) { AssayRoot(ui, actions) }
+            }) { AssayRoot(ui, actions, playLoader = coldStartLoader) }
         }
     }
 

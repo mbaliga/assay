@@ -138,6 +138,13 @@ private fun AppearanceCell(ui: ConsoleUiState, actions: ConsoleActions) {
     )
     Muted("Rooms are then reached by swiping (sideways or up and down), Alt with an arrow key, TalkBack actions, or Show controls in the top margin. Back still returns to the Bench.")
     VerticalGap(8)
+    LabeledSwitch(
+        checked = ui.appearance.haptics,
+        onCheckedChange = actions::setHaptics,
+        label = "Haptics: a tick when a room settles, a two-step pulse on approve, a low pulse on reject",
+    )
+    Muted("On in regular mode and off in immersive mode until you choose. The compass bar's own tick comes with Hyle's bar and follows the phone's touch-feedback setting. No sounds: this build has no earcon set.")
+    VerticalGap(8)
     Muted("Guidance: how much a candidate's proof view shows. You can change it any time.")
     dev.assay.Guidance.entries.forEach { g ->
         ChoiceRow(label = g.label, description = g.blurb, selected = ui.appearance.guidance == g, onSelect = { actions.setGuidance(g) })

@@ -17,7 +17,11 @@ enum class ThemeChoice(val label: String, val storageKey: String) {
 data class Appearance(val theme: ThemeChoice = ThemeChoice.DARK, val guidance: Guidance = Guidance.GUIDE,
     /** Chrome hidden: no compass bar, system bars out of the way. Rooms are reached by swipes, keys or TalkBack actions. */
     val immersive: Boolean = false,
-)
+    /** Null means the default: haptics on in regular mode, off in immersive mode. A choice overrides it either way. */
+    val hapticsChoice: Boolean? = null,
+) {
+    val haptics: Boolean get() = hapticsChoice ?: !immersive
+}
 
 interface AppearanceStore {
     fun load(): Appearance
@@ -35,9 +39,10 @@ class PreferencesAppearanceStore(context: Context) : AppearanceStore {
         theme = ThemeChoice.from(prefs.getString("theme", null)),
         guidance = Guidance.from(prefs.getString("guidance", null)),
         immersive = prefs.getBoolean("immersive", false),
+        hapticsChoice = if (prefs.contains("haptics")) prefs.getBoolean("haptics", true) else null,
     )
     override fun save(value: Appearance) {
-        prefs.edit().putString("theme", value.theme.storageKey).putString("guidance", value.guidance.storageKey).putBoolean("immersive", value.immersive).apply()
+        prefs.edit().putString("theme", value.theme.storageKey).putString("guidance", value.guidance.storageKey).putBoolean("immersive", value.immersive).also { e -> value.hapticsChoice?.let { e.putBoolean("haptics", it) } ?: e.remove("haptics") }.apply()
     }
 }
 

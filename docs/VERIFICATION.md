@@ -153,3 +153,14 @@ On a real Linux host with systemd and Java 17 or newer:
 3. `/opt/assay/bin/assay` prints its usage; `sudo /opt/assay/scripts/install-tools.sh` installs Gitleaks and OSV-Scanner (a checksum mismatch must install nothing) and writes `tool-lock.json`.
 4. `systemctl status assay-runner-preflight.service` shows the unit loaded; run `assay audit` on a small repository.
 5. `sudo ./install.sh --uninstall` removes what was installed.
+
+## Owner checks: rooms (NEEDS-DEVICE-VALIDATION)
+On a phone, with the debug or release build:
+1. Bench: swipe left and right (Candidates, Repos), pull the Bench down (Runs) and up past its end (Settings). Ordinary scrolling must never change room. Back from any room returns to the Bench.
+2. Bring two fingers together on the Bench (Portfolio) and spread them (back). The Zoom buttons do the same.
+3. Candidates: open a proof-passed candidate. Hold Approve for about 0.6 s (the ring fills; letting go early must do nothing). With TalkBack on, the same action must be available as a long-click. Reject must refuse an empty reason.
+4. Settings, Appearance: try each Guidance setting on the proof view, switch theme, turn Immersive mode on (system bars hide, the top margin shows the room and how many things need you, Show controls brings the bar back) and off again.
+5. A hardware keyboard: Alt with the arrow keys and Esc.
+6. TalkBack: the screen offers room and zoom actions; every control has a spoken label.
+7. Haptics: a tick when a room settles, a confirm pulse when an approval hold completes, a reject pulse on rejecting. Turn the Haptics switch off and confirm silence.
+8. Fresh install: the cell-growth loader plays once (under a second) and a tap skips it.

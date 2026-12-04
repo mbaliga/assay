@@ -174,6 +174,7 @@ interface ConsoleActions {
     fun setTheme(theme: dev.assay.ThemeChoice)
     fun setGuidance(guidance: dev.assay.Guidance)
     fun setImmersive(enabled: Boolean)
+    fun setHaptics(enabled: Boolean)
     fun toggleBookmark(candidateId: String)
     fun snooze(key: String, marker: String)
     fun unsnooze(key: String)
@@ -182,8 +183,22 @@ interface ConsoleActions {
 }
 
 @Composable
-fun AssayRoot(ui: ConsoleUiState, actions: ConsoleActions, initialTab: Tab = Tab.HOME, initialZoomedOut: Boolean = false) {
+fun AssayRoot(
+    ui: ConsoleUiState,
+    actions: ConsoleActions,
+    initialTab: Tab = Tab.HOME,
+    initialZoomedOut: Boolean = false,
+    playLoader: Boolean = false,
+    /** Where felt feedback goes; null is the device's haptics through Hyle. Tests pass a recorder. */
+    feedbackSink: Feedback? = null,
+) {
     var tab by rememberSaveable { mutableStateOf(initialTab) }
+    var loading by rememberSaveable { mutableStateOf(playLoader) }
+    val feedback = rememberFeedback(ui.appearance.haptics, feedbackSink)
+    if (loading) {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { CellGrowthLoader { loading = false } }
+        return
+    }
     val overlay = ui.overlay
     val picker = ui.picker
     val view = ui.findingsView
@@ -211,7 +226,7 @@ fun AssayRoot(ui: ConsoleUiState, actions: ConsoleActions, initialTab: Tab = Tab
     val keyFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { keyFocus.requestFocus() } }
     Scaffold(
-        modifier = Modifier.roomKeys(inRoom && !(tab == Tab.HOME && zoomedOut), tab) { tab = it }.focusRequester(keyFocus).focusable(),
+        modifier = Modifier.roomKeys(inRoom && !(tab == Tab.HOME && zoomedOut), tab) { feedback.settle(); tab = it }.focusRequester(keyFocus).focusable(),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             if (inRoom && ui.appearance.immersive) {
@@ -225,9 +240,9 @@ fun AssayRoot(ui: ConsoleUiState, actions: ConsoleActions, initialTab: Tab = Tab
                 .fillMaxSize()
                 .padding(padding)
                 .pinchZoom(enabled = inRoom && tab == Tab.HOME) { pinch -> zoomedOut = pinch == Pinch.OUT }
-                .roomActions(inRoom, tab, zoomedOut, onMove = { tab = it }, onZoom = { zoomedOut = it })
-                .roomSwipes(enabled = inRoom && !(tab == Tab.HOME && zoomedOut), tab) { tab = it }
-                .verticalRoomPulls(inRoom && !(tab == Tab.HOME && zoomedOut), tab) { tab = it }
+                .roomActions(inRoom, tab, zoomedOut, onMove = { feedback.settle(); tab = it }, onZoom = { feedback.settle(); zoomedOut = it })
+                .roomSwipes(enabled = inRoom && !(tab == Tab.HOME && zoomedOut), tab) { feedback.settle(); tab = it }
+                .verticalRoomPulls(inRoom && !(tab == Tab.HOME && zoomedOut), tab) { feedback.settle(); tab = it }
                 .verticalScroll(scroll)
                 .padding(horizontal = 20.dp, vertical = 16.dp),
         ) {
@@ -237,7 +252,7 @@ fun AssayRoot(ui: ConsoleUiState, actions: ConsoleActions, initialTab: Tab = Tab
                 is Overlay.LocalReport -> LocalReportScreen(overlay.report, actions)
                 is Overlay.Snapshot -> SnapshotScreen(overlay.snapshot, overlay.trust, actions)
                 null -> if (models) ModelsScreen(ui, actions) else if (picker != null) AddFromGitHubScreen(picker, actions) else if (candidate != null) {
-                    CandidateRoute(ui, candidate, actions)
+                    CandidateRoute(ui, candidate, actions, feedback)
                 } else if (ui.firstRun) {
                     FirstRunScreen(ui, actions)
                 } else if (view != null) {
@@ -649,7 +664,7 @@ private fun FindingsRoute(ui: ConsoleUiState, view: dev.assay.FindingsView, acti
 }
 
 @Composable
-private fun CandidateRoute(ui: ConsoleUiState, view: dev.assay.CandidateView, actions: ConsoleActions) {
+private fun CandidateRoute(ui: ConsoleUiState, view: dev.assay.CandidateView, actions: ConsoleActions, feedback: Feedback) {
     val state = ui.targets.firstOrNull { it.target.key == view.key }
     val candidate = state?.candidates?.candidates?.firstOrNull { it.candidateId == view.candidateId }
     if (state == null || candidate == null) {
@@ -657,7 +672,7 @@ private fun CandidateRoute(ui: ConsoleUiState, view: dev.assay.CandidateView, ac
         TextButton(onClick = { actions.closeCandidate() }) { Text("Back") }
         return
     }
-    CandidateDetailScreen(state, state.candidates!!, candidate, view, ui.account, actions, ui.appearance.guidance, ui.marks)
+    CandidateDetailScreen(state, state.candidates!!, candidate, view, ui.account, actions, ui.appearance.guidance, ui.marks, feedback)
 }
 
 /**
