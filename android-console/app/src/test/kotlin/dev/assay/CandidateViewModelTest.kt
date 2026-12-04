@@ -99,11 +99,12 @@ class CandidateViewModelTest {
         }
     }
 
-    private fun viewModel(): ConsoleViewModel {
+    private fun viewModel(marksStore: MarksStore = InMemoryMarksStore()): ConsoleViewModel {
         val tokens = InMemoryTokenStore("github_pat_11TESTTOKEN0123456789")
         return ConsoleViewModel(
             tokens, InMemoryRepoStore(listOf(target)),
             GitHubClient({ tokens.get() }, baseUrl = server.url("/").toString().trimEnd('/')), dispatcher,
+            marksStore = marksStore,
         )
     }
 
@@ -150,13 +151,43 @@ class CandidateViewModelTest {
     }
 
     @Test
-    fun `rejecting works the same way, and cancelling sends nothing`() = runTest(dispatcher) {
+    fun `rejecting needs a reason, keeps it on this phone, and cancelling sends nothing`() = runTest(dispatcher) {
         serve("proof_passed")
-        val vm = viewModel().opened()
+        val marksStore = InMemoryMarksStore()
+        val vm = viewModel(marksStore).opened()
         vm.askDecision("reject"); vm.cancelDecision(); advanceUntilIdle()
         assertTrue(dispatches.isEmpty() && vm.ui.candidateView!!.confirm == null)
         vm.askDecision("reject"); vm.confirmDecision(); advanceUntilIdle()
-        assertEquals("reject", JSONObject(dispatches.single().body.readUtf8()).getJSONObject("inputs").getString("decision"))
+        assertTrue("an empty reason is refused", dispatches.isEmpty())
+        assertTrue(vm.ui.candidateView!!.message!!.isError && vm.ui.candidateView!!.message!!.text.contains("empty reason"))
+        vm.setRejectReason("   "); vm.confirmDecision(); advanceUntilIdle()
+        assertTrue("a blank reason is refused too", dispatches.isEmpty())
+        vm.setRejectReason("Breaks the settings screen"); vm.confirmDecision(); advanceUntilIdle()
+        val inputs = JSONObject(dispatches.single().body.readUtf8()).getJSONObject("inputs")
+        assertEquals("reject", inputs.getString("decision"))
+        assertEquals("the reason is never sent to the workflow", 3, inputs.length())
+        assertEquals("Breaks the settings screen", marksStore.load().notes[LocalMarks.noteKey(cid, 3)])
+        assertEquals("", vm.ui.candidateView!!.rejectReason)
+    }
+
+    @Test
+    fun `approving by holding goes straight to the workflow at the revision shown, once`() = runTest(dispatcher) {
+        serve("proof_passed")
+        val vm = viewModel().opened()
+        vm.approveByHold(); advanceUntilIdle()
+        val inputs = JSONObject(dispatches.single().body.readUtf8()).getJSONObject("inputs")
+        assertEquals("approve", inputs.getString("decision"))
+        assertEquals("3", inputs.getString("candidate_revision"))
+        assertTrue(vm.ui.candidateView!!.message!!.text.contains("human:octocat"))
+    }
+
+    @Test
+    fun `holding to approve is refused for a candidate that has not passed proof or a person who is not signed in`() = runTest(dispatcher) {
+        serve("proposed")
+        viewModel().opened().approveByHold(); advanceUntilIdle()
+        serve("proof_passed")
+        viewModel().opened(signedIn = false).approveByHold(); advanceUntilIdle()
+        assertTrue(dispatches.isEmpty())
     }
 
     @Test

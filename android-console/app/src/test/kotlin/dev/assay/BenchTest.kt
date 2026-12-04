@@ -116,4 +116,18 @@ class BenchTest {
         compose.onRoot().performTouchInput { swipeRight() }
         compose.onNodeWithText("Needs you").assertExists()
     }
+
+    @Test
+    fun `a snoozed line leaves Needs you and shows under Snoozed, and a new run brings it back`() {
+        val run = { id: Long -> WorkflowRun(id, "completed", "success", "u", "s", "2026-12-02T00:00:00Z", 1) }
+        val base = target("a", RunDisplay.COMPLETE, listOf("proof_passed")).copy(latestRun = run(100))
+        val marks = LocalMarks(snoozed = mapOf("octo/a|ready" to "100"))
+        assertTrue(Bench.needsYou(listOf(base), false, null, marks).isEmpty())
+        assertEquals(1, Bench.snoozed(listOf(base), false, null, marks).size)
+        val next = base.copy(latestRun = run(101))
+        assertEquals(1, Bench.needsYou(listOf(next), false, null, marks).size)
+        assertTrue(Bench.snoozed(listOf(next), false, null, marks).isEmpty())
+        // lines that must always show cannot be snoozed
+        assertNull(Bench.needsYou(listOf(base), true, null).first { it.mark == BenchMark.TOKEN }.snoozeKey)
+    }
 }

@@ -14,7 +14,7 @@ enum class ThemeChoice(val label: String, val storageKey: String) {
 }
 
 /** How the person wants the console to look. Local to this phone; never sent anywhere. */
-data class Appearance(val theme: ThemeChoice = ThemeChoice.DARK)
+data class Appearance(val theme: ThemeChoice = ThemeChoice.DARK, val guidance: Guidance = Guidance.GUIDE)
 
 interface AppearanceStore {
     fun load(): Appearance
@@ -28,9 +28,12 @@ class InMemoryAppearanceStore(private var value: Appearance = Appearance()) : Ap
 
 class PreferencesAppearanceStore(context: Context) : AppearanceStore {
     private val prefs = context.applicationContext.getSharedPreferences("assay_appearance", Context.MODE_PRIVATE)
-    override fun load() = Appearance(theme = ThemeChoice.from(prefs.getString("theme", null)))
+    override fun load() = Appearance(
+        theme = ThemeChoice.from(prefs.getString("theme", null)),
+        guidance = Guidance.from(prefs.getString("guidance", null)),
+    )
     override fun save(value: Appearance) {
-        prefs.edit().putString("theme", value.theme.storageKey).apply()
+        prefs.edit().putString("theme", value.theme.storageKey).putString("guidance", value.guidance.storageKey).apply()
     }
 }
 

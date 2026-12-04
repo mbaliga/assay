@@ -28,7 +28,7 @@ class NetworkPolicyTest {
         assertEquals(
             setOf(
                 "verifyToken", "checkWorkflow", "proposeWorkflow", "runAudit", "refresh", "loadCandidates",
-                "loadRepositories", "proposeSelected", "loadFindings", "loadFleet", "requestIssue", "confirmIssue", "loadExplanation", "loadCandidateDiff", "confirmDecision", "openFixPr", "confirmPropose", "confirmAccept",
+                "loadRepositories", "proposeSelected", "loadFindings", "loadFleet", "requestIssue", "confirmIssue", "loadExplanation", "loadCandidateDiff", "confirmDecision", "approveByHold", "openFixPr", "confirmPropose", "confirmAccept",
             ),
             networkActions.toSet(),
         )

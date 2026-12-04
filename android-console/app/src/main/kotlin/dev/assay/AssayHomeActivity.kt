@@ -32,6 +32,7 @@ class AssayHomeActivity : ComponentActivity() {
                     onboarding = PreferencesOnboardingStore(applicationContext),
                     modelPrefs = PreferencesModelPrefs(applicationContext),
                     appearanceStore = PreferencesAppearanceStore(applicationContext),
+                    marksStore = PreferencesMarksStore(applicationContext),
                     appVersion = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty(),
                 )
             }
@@ -111,6 +112,12 @@ class AssayHomeActivity : ComponentActivity() {
         override fun confirmDecision() = viewModel.confirmDecision()
         override fun openFixPr() = viewModel.openFixPr()
         override fun setTheme(theme: ThemeChoice) = viewModel.setTheme(theme)
+        override fun setGuidance(guidance: Guidance) = viewModel.setGuidance(guidance)
+        override fun toggleBookmark(candidateId: String) = viewModel.toggleBookmark(candidateId)
+        override fun snooze(key: String, marker: String) = viewModel.snooze(key, marker)
+        override fun unsnooze(key: String) = viewModel.unsnooze(key)
+        override fun approveByHold() = viewModel.approveByHold()
+        override fun setRejectReason(text: String) = viewModel.setRejectReason(text)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

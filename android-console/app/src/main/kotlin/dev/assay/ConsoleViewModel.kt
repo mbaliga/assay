@@ -51,6 +51,8 @@ data class CandidateView(
     val diff: CompareSummary? = null,
     /** "approve" or "reject" while the confirmation dialog is showing. */
     val confirm: String? = null,
+    /** What the person has typed for a rejection. Kept on this phone only; the ledger records the rejection and who made it. */
+    val rejectReason: String = "",
     val busy: Boolean = false,
     val message: UiMessage? = null,
 )
@@ -71,6 +73,7 @@ data class ConsoleUiState(
     /** True on a fresh install: the three-step path is shown instead of Home until finished or skipped. */
     val firstRun: Boolean = false,
     val appearance: Appearance = Appearance(),
+    val marks: LocalMarks = LocalMarks(),
     val appVersion: String = "",
 )
 
@@ -83,6 +86,7 @@ class ConsoleViewModel(
     private val onboarding: OnboardingStore = InMemoryOnboardingStore(),
     private val modelPrefs: ModelPrefs = InMemoryModelPrefs(),
     private val appearanceStore: AppearanceStore = InMemoryAppearanceStore(),
+    private val marksStore: MarksStore = InMemoryMarksStore(),
     appVersion: String = "",
     /** The date acceptances are stamped with. A parameter so tests are deterministic. */
     private val today: () -> java.time.LocalDate = { java.time.LocalDate.now(java.time.ZoneOffset.UTC) },
@@ -99,6 +103,7 @@ class ConsoleViewModel(
             firstRun = !onboarding.isDone() && repos.list().isEmpty(),
             modelProvider = modelPrefs.provider(),
             appearance = appearanceStore.load(),
+            marks = marksStore.load(),
             appVersion = appVersion,
             targets = repos.list().map { TargetState(it, hidden = hiddenStore.hidden(it.repo.slug)) },
         ),
@@ -219,7 +224,17 @@ class ConsoleViewModel(
             ui.account == null -> "Check your token in Settings first, so the decision can name you."
             else -> null
         }
-        mutateCandidate { it.copy(confirm = if (message == null) decision else null, message = message?.let { m -> UiMessage(m, true) }) }
+        mutateCandidate { it.copy(confirm = if (message == null) decision else null, rejectReason = if (message == null && decision == "reject") it.rejectReason else "", message = message?.let { m -> UiMessage(m, true) }) }
+    }
+
+    /**
+     * Approve by holding the control: the hold is the confirmation, so the decision goes straight to the workflow.
+     * The same checks as [askDecision] apply (proof passed, signed in), and the ledger still refuses anything else.
+     */
+    @NetworkAction
+    fun approveByHold() {
+        askDecision("approve")
+        if (ui.candidateView?.confirm == "approve") confirmDecision()
     }
 
     fun cancelDecision() = mutateCandidate { it.copy(confirm = null) }
@@ -314,6 +329,32 @@ class ConsoleViewModel(
         appearanceStore.save(next)
         mutate { it.copy(appearance = next) }
     }
+
+    fun setGuidance(guidance: Guidance) {
+        val next = ui.appearance.copy(guidance = guidance)
+        appearanceStore.save(next)
+        mutate { it.copy(appearance = next) }
+    }
+
+    private fun changeMarks(change: (LocalMarks) -> LocalMarks) {
+        val next = synchronized(lock) { change(ui.marks).also { m -> ui = ui.copy(marks = m) } }
+        marksStore.save(next)
+    }
+
+    /** Marks a candidate to come back to. Local to this phone. */
+    fun toggleBookmark(candidateId: String) = changeMarks { m ->
+        if (candidateId in m.bookmarks) m.copy(bookmarks = m.bookmarks - candidateId)
+        else if (m.bookmarks.size >= LocalMarks.MAX_ENTRIES) m else m.copy(bookmarks = m.bookmarks + candidateId)
+    }
+
+    /** Hides a Bench line until the next run of its repository. Local to this phone. */
+    fun snooze(key: String, marker: String) = changeMarks { m ->
+        if (m.snoozed.size >= LocalMarks.MAX_ENTRIES && key !in m.snoozed) m else m.copy(snoozed = m.snoozed + (key to marker))
+    }
+
+    fun unsnooze(key: String) = changeMarks { it.copy(snoozed = it.snoozed - key) }
+
+    fun setRejectReason(text: String) = mutateCandidate { it.copy(rejectReason = text.take(LocalMarks.MAX_NOTE)) }
 
     private fun mutateView(change: (FindingsView) -> FindingsView) {
         mutate { state -> state.findingsView?.let { state.copy(findingsView = change(it)) } ?: state }
@@ -509,6 +550,11 @@ class ConsoleViewModel(
             mutateCandidate { it.copy(confirm = null) }
             return
         }
+        val reason = view.rejectReason.trim()
+        if (decision == "reject" && reason.isEmpty()) {
+            mutateCandidate { it.copy(message = UiMessage("Say why you are rejecting this fix. An empty reason is refused.", true)) }
+            return
+        }
         mutateCandidate { it.copy(busy = true, message = null) }
         viewModelScope.launch(io) {
             try {
@@ -517,9 +563,11 @@ class ConsoleViewModel(
                     state.target.repo, CallerWorkflow.FILE, branch,
                     mapOf("decision" to decision, "candidate_id" to candidate.candidateId, "candidate_revision" to candidate.revision.toString()),
                 )
+                if (decision == "reject") changeMarks { m -> m.copy(notes = m.notes + (LocalMarks.noteKey(candidate.candidateId, candidate.revision) to reason.replace("\u0001", " "))) }
                 mutateCandidate {
                     it.copy(
                         confirm = null,
+                        rejectReason = "",
                         message = UiMessage(
                             "Your ${if (decision == "approve") "approval" else "rejection"} was requested as human:$login. The workflow records it on ${CANDIDATES_BRANCH}; open Candidates and tap Load candidates in a minute.",
                             false,
