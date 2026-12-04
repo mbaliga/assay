@@ -143,5 +143,8 @@ class ScreenshotTest {
     fun portfolioLightAndDarkAtNormalAndDoubleFontSize() = captureStates("portfolio", TestFixtures.candidatesListState, zoomedOut = true)
 
     @Test
+    fun immersiveBenchLightAndDarkAtNormalAndDoubleFontSize() = captureStates("bench_immersive", TestFixtures.immersiveState)
+
+    @Test
     fun modelsLightAndDarkAtNormalAndDoubleFontSize() = captureStates("models", TestFixtures.modelsState)
 }

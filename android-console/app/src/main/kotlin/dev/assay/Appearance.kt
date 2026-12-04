@@ -14,7 +14,10 @@ enum class ThemeChoice(val label: String, val storageKey: String) {
 }
 
 /** How the person wants the console to look. Local to this phone; never sent anywhere. */
-data class Appearance(val theme: ThemeChoice = ThemeChoice.DARK, val guidance: Guidance = Guidance.GUIDE)
+data class Appearance(val theme: ThemeChoice = ThemeChoice.DARK, val guidance: Guidance = Guidance.GUIDE,
+    /** Chrome hidden: no compass bar, system bars out of the way. Rooms are reached by swipes, keys or TalkBack actions. */
+    val immersive: Boolean = false,
+)
 
 interface AppearanceStore {
     fun load(): Appearance
@@ -31,9 +34,10 @@ class PreferencesAppearanceStore(context: Context) : AppearanceStore {
     override fun load() = Appearance(
         theme = ThemeChoice.from(prefs.getString("theme", null)),
         guidance = Guidance.from(prefs.getString("guidance", null)),
+        immersive = prefs.getBoolean("immersive", false),
     )
     override fun save(value: Appearance) {
-        prefs.edit().putString("theme", value.theme.storageKey).putString("guidance", value.guidance.storageKey).apply()
+        prefs.edit().putString("theme", value.theme.storageKey).putString("guidance", value.guidance.storageKey).putBoolean("immersive", value.immersive).apply()
     }
 }
 

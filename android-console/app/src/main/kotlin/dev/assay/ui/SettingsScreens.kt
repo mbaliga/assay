@@ -131,6 +131,13 @@ private fun AppearanceCell(ui: ConsoleUiState, actions: ConsoleActions) {
         )
     }
     VerticalGap(8)
+    LabeledSwitch(
+        checked = ui.appearance.immersive,
+        onCheckedChange = actions::setImmersive,
+        label = "Immersive mode: hide the compass bar and system bars",
+    )
+    Muted("Rooms are then reached by swiping (sideways or up and down), Alt with an arrow key, TalkBack actions, or Show controls in the top margin. Back still returns to the Bench.")
+    VerticalGap(8)
     Muted("Guidance: how much a candidate's proof view shows. You can change it any time.")
     dev.assay.Guidance.entries.forEach { g ->
         ChoiceRow(label = g.label, description = g.blurb, selected = ui.appearance.guidance == g, onSelect = { actions.setGuidance(g) })

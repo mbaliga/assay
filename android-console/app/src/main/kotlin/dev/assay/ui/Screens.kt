@@ -4,6 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
@@ -78,13 +80,28 @@ enum class Tab(val label: String, val glyph: Glyph) {
     SETTINGS("Settings", Glyph.DOT),
 }
 
-/** Where a horizontal swipe from [tab] goes. Swiping right reveals the room to the west. Null: no room that way. */
-fun swipeTarget(tab: Tab, towardsEast: Boolean): Tab? = when (tab) {
-    Tab.HOME -> if (towardsEast) Tab.CANDIDATES else Tab.REPOS
-    Tab.REPOS -> if (towardsEast) Tab.HOME else null
-    Tab.CANDIDATES -> if (towardsEast) null else Tab.HOME
-    else -> null
+/** The four ways to move between rooms. West is Repos, east Candidates, north Runs and south Settings, from the Bench. */
+enum class Direction(val label: String) { WEST("west"), EAST("east"), NORTH("north"), SOUTH("south") }
+
+/**
+ * The one rule for moving between rooms, shared by swipes, keys, the compass and TalkBack actions. From the Bench each
+ * direction reaches a room; from a room only the way back to the Bench is a move. Null: no room that way.
+ */
+fun roomMove(tab: Tab, direction: Direction): Tab? = when (tab) {
+    Tab.HOME -> when (direction) {
+        Direction.WEST -> Tab.REPOS
+        Direction.EAST -> Tab.CANDIDATES
+        Direction.NORTH -> Tab.RUNS
+        Direction.SOUTH -> Tab.SETTINGS
+    }
+    Tab.REPOS -> if (direction == Direction.EAST) Tab.HOME else null
+    Tab.CANDIDATES -> if (direction == Direction.WEST) Tab.HOME else null
+    Tab.RUNS -> if (direction == Direction.SOUTH) Tab.HOME else null
+    Tab.SETTINGS -> if (direction == Direction.NORTH) Tab.HOME else null
 }
+
+/** Where a horizontal swipe from [tab] goes. Swiping right reveals the room to the west. Null: no room that way. */
+fun swipeTarget(tab: Tab, towardsEast: Boolean): Tab? = roomMove(tab, if (towardsEast) Direction.EAST else Direction.WEST)
 
 /** Everything the UI can ask for. Network-touching members are called only from button taps. */
 interface ConsoleActions {
@@ -156,6 +173,7 @@ interface ConsoleActions {
     fun openFixPr()
     fun setTheme(theme: dev.assay.ThemeChoice)
     fun setGuidance(guidance: dev.assay.Guidance)
+    fun setImmersive(enabled: Boolean)
     fun toggleBookmark(candidateId: String)
     fun snooze(key: String, marker: String)
     fun unsnooze(key: String)
@@ -186,17 +204,31 @@ fun AssayRoot(ui: ConsoleUiState, actions: ConsoleActions, initialTab: Tab = Tab
     BackHandler(enabled = overlay == null && picker == null && candidate == null && view != null) {
         if (view?.detail != null) actions.openFinding(null) else actions.closeFindings()
     }
+    ImmersiveSystemBars(ui.appearance.immersive && inRoom)
+    val scroll = rememberScrollState()
+    // A new room opens at its top, so what you read first is the start of it and a pull down always means "north".
+    androidx.compose.runtime.LaunchedEffect(tab, zoomedOut) { scroll.scrollTo(0) }
+    val keyFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { keyFocus.requestFocus() } }
     Scaffold(
+        modifier = Modifier.roomKeys(inRoom && !(tab == Tab.HOME && zoomedOut), tab) { tab = it }.focusRequester(keyFocus).focusable(),
         containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = { if (inRoom) TabBar(tab) { tab = it } },
+        topBar = {
+            if (inRoom && ui.appearance.immersive) {
+                ImmersiveStrip(tab.label, Bench.needsYou(ui.targets, ui.tokenSaved, ui.account, ui.marks).size, onShowControls = { actions.setImmersive(false) })
+            }
+        },
+        bottomBar = { if (inRoom && !ui.appearance.immersive) TabBar(tab) { tab = it } },
     ) { padding ->
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .pinchZoom(enabled = inRoom && tab == Tab.HOME) { pinch -> zoomedOut = pinch == Pinch.OUT }
+                .roomActions(inRoom, tab, zoomedOut, onMove = { tab = it }, onZoom = { zoomedOut = it })
                 .roomSwipes(enabled = inRoom && !(tab == Tab.HOME && zoomedOut), tab) { tab = it }
-                .verticalScroll(rememberScrollState())
+                .verticalRoomPulls(inRoom && !(tab == Tab.HOME && zoomedOut), tab) { tab = it }
+                .verticalScroll(scroll)
                 .padding(horizontal = 20.dp, vertical = 16.dp),
         ) {
             ui.banner?.let { Banner(it, actions) }

@@ -344,6 +344,12 @@ class ConsoleViewModel(
         mutate { it.copy(appearance = next) }
     }
 
+    fun setImmersive(enabled: Boolean) {
+        val next = ui.appearance.copy(immersive = enabled)
+        appearanceStore.save(next)
+        mutate { it.copy(appearance = next) }
+    }
+
     private fun changeMarks(change: (LocalMarks) -> LocalMarks) {
         val next = synchronized(lock) { change(ui.marks).also { m -> ui = ui.copy(marks = m) } }
         marksStore.save(next)
