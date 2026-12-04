@@ -4,6 +4,9 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import dev.assay.BenchMark
 import dev.assay.BenchItem
@@ -147,6 +150,12 @@ interface ConsoleActions {
     fun confirmDecision()
     fun openFixPr()
     fun setTheme(theme: dev.assay.ThemeChoice)
+    fun setGuidance(guidance: dev.assay.Guidance)
+    fun toggleBookmark(candidateId: String)
+    fun snooze(key: String, marker: String)
+    fun unsnooze(key: String)
+    fun approveByHold()
+    fun setRejectReason(text: String)
 }
 
 @Composable
@@ -252,7 +261,8 @@ private fun BenchScreen(ui: ConsoleUiState, actions: ConsoleActions, goTo: (Tab)
     ScreenTitle("Bench")
     Muted("What needs you, what is running, and what finished. Swipe left for Candidates, right for Repos, or use the bar below.")
 
-    val needs = Bench.needsYou(ui.targets, ui.tokenSaved, ui.account)
+    val needs = Bench.needsYou(ui.targets, ui.tokenSaved, ui.account, ui.marks)
+    val snoozed = Bench.snoozed(ui.targets, ui.tokenSaved, ui.account, ui.marks)
     val running = Bench.running(ui.targets)
     val recent = Bench.recent(ui.targets)
     fun open(item: BenchItem) {
@@ -266,7 +276,9 @@ private fun BenchScreen(ui: ConsoleUiState, actions: ConsoleActions, goTo: (Tab)
     }
     if (needs.isNotEmpty()) {
         SectionTitle("Needs you")
-        needs.forEach { BenchLine(it) { open(it) } }
+        needs.forEach { item ->
+            BenchLine(item, menuLabel = item.snoozeKey?.let { "Snooze until the next run" }, onMenu = { item.snoozeKey?.let { actions.snooze(it, item.snoozeMarker) } }) { open(item) }
+        }
     }
     if (running.isNotEmpty()) {
         SectionTitle("Running")
@@ -276,7 +288,13 @@ private fun BenchScreen(ui: ConsoleUiState, actions: ConsoleActions, goTo: (Tab)
         SectionTitle("Recent")
         recent.forEach { BenchLine(it) { open(it) } }
     }
-    if (needs.isEmpty() && running.isEmpty() && recent.isEmpty()) {
+    if (snoozed.isNotEmpty()) {
+        SectionTitle("Snoozed until the next run (${snoozed.size})")
+        snoozed.forEach { item ->
+            BenchLine(item, menuLabel = "Bring back now", onMenu = { item.snoozeKey?.let { actions.unsnooze(it) } }) { open(item) }
+        }
+    }
+    if (needs.isEmpty() && running.isEmpty() && recent.isEmpty() && snoozed.isEmpty()) {
         VerticalGap(12)
         Muted(
             if (ui.targets.isEmpty()) "Nothing here yet. Add repositories in Repos (west), or try one of the pocket actions below."
@@ -329,7 +347,7 @@ private fun BenchScreen(ui: ConsoleUiState, actions: ConsoleActions, goTo: (Tab)
 
 /** One Bench line: a mark and a sentence that says the state in words. */
 @Composable
-private fun BenchLine(item: BenchItem, onClick: () -> Unit) {
+private fun BenchLine(item: BenchItem, menuLabel: String? = null, onMenu: () -> Unit = {}, onClick: () -> Unit) {
     val glyph = when (item.mark) {
         BenchMark.READY -> Glyph.CHECK_CIRCLE
         BenchMark.FAILED -> Glyph.CROSS
@@ -351,6 +369,25 @@ private fun BenchLine(item: BenchItem, onClick: () -> Unit) {
     ) {
         GlyphMark(glyph, MaterialTheme.colorScheme.onSurface)
         Text(item.text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        if (menuLabel != null) OverflowMenu(item.text, menuLabel, onMenu)
+    }
+}
+
+/** A "more" control with one action. The line's tap stays "Open"; this is the parity for a swipe or pull. */
+@Composable
+private fun OverflowMenu(forItem: String, label: String, onChoose: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Box(
+            Modifier
+                .size(48.dp)
+                .clickable(role = Role.Button, onClickLabel = "More actions") { open = true }
+                .semantics { contentDescription = "More actions for $forItem" },
+            contentAlignment = Alignment.Center,
+        ) { Text("⋯", style = MaterialTheme.typography.titleLarge) }
+        androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            androidx.compose.material3.DropdownMenuItem(text = { Text(label) }, onClick = { open = false; onChoose() })
+        }
     }
 }
 
@@ -537,7 +574,7 @@ private fun CandidatesScreen(ui: ConsoleUiState, actions: ConsoleActions) {
         }
         val shown = snapshot.copy(candidates = snapshot.candidates.filter { it.lifecycle in shelf.lifecycles })
         if (shown.candidates.isEmpty() && snapshot.candidates.isNotEmpty()) Muted("Nothing in ${shelf.label.lowercase()}.", Modifier.padding(top = 8.dp))
-        else CandidateList(shown, onOpen = { id -> actions.openCandidate(selected.target.key, id) })
+        else CandidateLines(shown, ui.marks, onOpen = { id -> actions.openCandidate(selected.target.key, id) }, onBookmark = { id -> actions.toggleBookmark(id) })
     }
     VerticalGap(16)
     InfoLine(
@@ -570,7 +607,7 @@ private fun CandidateRoute(ui: ConsoleUiState, view: dev.assay.CandidateView, ac
         TextButton(onClick = { actions.closeCandidate() }) { Text("Back") }
         return
     }
-    CandidateDetailScreen(state, state.candidates!!, candidate, view, ui.account, actions)
+    CandidateDetailScreen(state, state.candidates!!, candidate, view, ui.account, actions, ui.appearance.guidance, ui.marks)
 }
 
 /**

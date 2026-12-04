@@ -130,6 +130,11 @@ private fun AppearanceCell(ui: ConsoleUiState, actions: ConsoleActions) {
             onSelect = { actions.setTheme(choice) },
         )
     }
+    VerticalGap(8)
+    Muted("Guidance: how much a candidate's proof view shows. You can change it any time.")
+    dev.assay.Guidance.entries.forEach { g ->
+        ChoiceRow(label = g.label, description = g.blurb, selected = ui.appearance.guidance == g, onSelect = { actions.setGuidance(g) })
+    }
 }
 
 @Composable

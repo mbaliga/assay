@@ -57,6 +57,10 @@ class AccessibilityTest {
     @Test fun candidatesList() = audit("candidates list", TestFixtures.candidatesListState, Tab.CANDIDATES)
     @Test fun candidateProofPassed() = audit("candidate proof passed", TestFixtures.candidateProofPassedState)
     @Test fun candidateApproved() = audit("candidate approved", TestFixtures.candidateApprovedState)
+    @Test fun candidateWork() = audit("candidate work", TestFixtures.candidateWorkState)
+    @Test fun candidateExpert() = audit("candidate expert", TestFixtures.candidateExpertState)
+    @Test fun candidateRejectReason() = audit("candidate reject reason", TestFixtures.candidateRejectReasonState)
+    @Test fun candidatesBookmarked() = audit("candidates bookmarked", TestFixtures.candidatesBookmarkedState, Tab.CANDIDATES)
     @Test fun models() = audit("models", TestFixtures.modelsState)
     @Test fun findingExplained() = audit("finding explained", TestFixtures.findingExplanationState)
 }

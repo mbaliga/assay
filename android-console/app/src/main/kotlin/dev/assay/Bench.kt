@@ -6,7 +6,15 @@ enum class BenchDestination { CANDIDATES, RUNS, FINDINGS, SETTINGS }
 /** What a line's mark is, so the UI can pick a glyph and the label always says it in words. */
 enum class BenchMark { READY, FAILED, PARTIAL, NEW_FINDINGS, RUNNING, STALE, TOKEN, RECENT }
 
-data class BenchItem(val mark: BenchMark, val text: String, val destination: BenchDestination, val targetKey: String?)
+data class BenchItem(
+    val mark: BenchMark,
+    val text: String,
+    val destination: BenchDestination,
+    val targetKey: String?,
+    /** Set on lines a person may snooze until the next run; null on lines that must always show. */
+    val snoozeKey: String? = null,
+    val snoozeMarker: String = "",
+)
 
 /**
  * The Bench is a to-do list of what needs a person, computed from what the console has already read. It is
@@ -16,18 +24,29 @@ data class BenchItem(val mark: BenchMark, val text: String, val destination: Ben
 object Bench {
     const val RECENT_LIMIT = 3
 
-    fun needsYou(targets: List<TargetState>, tokenSaved: Boolean, account: String?): List<BenchItem> {
+    /** The marker a snooze is tied to: the latest run, so a new run brings a snoozed line back. */
+    fun marker(t: TargetState): String = t.latestRun?.id?.toString().orEmpty()
+
+    /** What needs you and has not been snoozed. */
+    fun needsYou(targets: List<TargetState>, tokenSaved: Boolean, account: String?, marks: LocalMarks = LocalMarks()): List<BenchItem> =
+        allNeedsYou(targets, tokenSaved, account).filterNot { it.snoozeKey != null && marks.isSnoozed(it.snoozeKey, it.snoozeMarker) }
+
+    /** Lines snoozed until the next run, so they can be brought back by hand. */
+    fun snoozed(targets: List<TargetState>, tokenSaved: Boolean, account: String?, marks: LocalMarks): List<BenchItem> =
+        allNeedsYou(targets, tokenSaved, account).filter { it.snoozeKey != null && marks.isSnoozed(it.snoozeKey, it.snoozeMarker) }
+
+    private fun allNeedsYou(targets: List<TargetState>, tokenSaved: Boolean, account: String?): List<BenchItem> {
         val items = ArrayList<BenchItem>()
         for (t in targets.sortedBy { it.target.repo.slug }) {
             val slug = t.target.repo.slug
             val ready = t.candidates?.candidates?.count { it.lifecycle == "proof_passed" } ?: 0
-            if (ready > 0) items += BenchItem(BenchMark.READY, "$slug: $ready candidate${plural(ready)} ready for your decision", BenchDestination.CANDIDATES, t.target.key)
+            if (ready > 0) items += BenchItem(BenchMark.READY, "$slug: $ready candidate${plural(ready)} ready for your decision", BenchDestination.CANDIDATES, t.target.key, "$slug|ready", marker(t))
         }
         for (t in targets.sortedBy { it.target.repo.slug }) {
-            if (t.display == RunDisplay.FAILED) items += BenchItem(BenchMark.FAILED, "${t.target.repo.slug}: the last audit failed", BenchDestination.RUNS, t.target.key)
+            if (t.display == RunDisplay.FAILED) items += BenchItem(BenchMark.FAILED, "${t.target.repo.slug}: the last audit failed", BenchDestination.RUNS, t.target.key, "${t.target.repo.slug}|failed", marker(t))
         }
         for (t in targets.sortedBy { it.target.repo.slug }) {
-            if (t.display == RunDisplay.PARTIAL) items += BenchItem(BenchMark.PARTIAL, "${t.target.repo.slug}: the last audit was partial", BenchDestination.RUNS, t.target.key)
+            if (t.display == RunDisplay.PARTIAL) items += BenchItem(BenchMark.PARTIAL, "${t.target.repo.slug}: the last audit was partial", BenchDestination.RUNS, t.target.key, "${t.target.repo.slug}|partial", marker(t))
         }
         for (t in targets.sortedBy { it.target.repo.slug }) {
             val snapshot = (t.findings as? FindingsLoad.Ready)?.snapshot ?: continue
@@ -35,11 +54,11 @@ object Bench {
             val fresh = snapshot.findings.count {
                 it.fingerprint in diff.newFingerprints && it.fingerprint !in t.hidden && snapshot.acceptanceFor(it) == null
             }
-            if (fresh > 0) items += BenchItem(BenchMark.NEW_FINDINGS, "${t.target.repo.slug}: $fresh new finding${plural(fresh)} since the last run", BenchDestination.FINDINGS, t.target.key)
+            if (fresh > 0) items += BenchItem(BenchMark.NEW_FINDINGS, "${t.target.repo.slug}: $fresh new finding${plural(fresh)} since the last run", BenchDestination.FINDINGS, t.target.key, "${t.target.repo.slug}|new", marker(t))
         }
         for (t in targets.sortedBy { it.target.repo.slug }) {
             val stale = t.candidates?.candidates?.count { it.lifecycle == "stale" } ?: 0
-            if (stale > 0) items += BenchItem(BenchMark.STALE, "${t.target.repo.slug}: $stale stale candidate${plural(stale)}", BenchDestination.CANDIDATES, t.target.key)
+            if (stale > 0) items += BenchItem(BenchMark.STALE, "${t.target.repo.slug}: $stale stale candidate${plural(stale)}", BenchDestination.CANDIDATES, t.target.key, "${t.target.repo.slug}|stale", marker(t))
         }
         if (tokenSaved && account == null) {
             items += BenchItem(BenchMark.TOKEN, "Your GitHub token has not been checked", BenchDestination.SETTINGS, null)

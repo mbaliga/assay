@@ -128,6 +128,18 @@ object TestFixtures {
     val candidatesListState: ConsoleUiState = withCandidate("proof_passed", open = false)
     val candidateProofPassedState: ConsoleUiState = withCandidate("proof_passed", open = true)
     val candidateApprovedState: ConsoleUiState = withCandidate("approved", open = true)
+    val candidateWorkState: ConsoleUiState = candidateProofPassedState.copy(account = "octocat", appearance = Appearance(guidance = Guidance.WORK))
+    val candidateExpertState: ConsoleUiState = candidateProofPassedState.copy(account = "octocat", appearance = Appearance(guidance = Guidance.EXPERT))
+    val candidateRejectReasonState: ConsoleUiState = candidateProofPassedState.copy(
+        account = "octocat",
+        candidateView = candidateProofPassedState.candidateView!!.copy(confirm = "reject", rejectReason = "Changes the settings screen"),
+    )
+    val candidatesBookmarkedState: ConsoleUiState = candidatesListState.copy(
+        marks = LocalMarks(bookmarks = setOf(candidateId)),
+        targets = candidatesListState.targets.mapIndexed { i, t ->
+            if (i == 0) t.copy(candidates = t.candidates!!.copy(findings = listOf(ConsoleFinding("c".repeat(64), "Semgrep", "android.webview.js-enabled", "SEV2", "m", "app/A.kt", 3, listOf(candidateId))))) else t
+        },
+    )
 
     private fun repo(name: String, private: Boolean = false, workflow: Boolean? = false, archived: Boolean = false, push: Boolean = true) =
         RepoSummary(RepoRef("octo", name), private, "main", archived, push, workflow)
@@ -215,5 +227,11 @@ object TestFixtures {
         override fun confirmDecision() = Unit
         override fun openFixPr() = Unit
         override fun setTheme(theme: ThemeChoice) = Unit
+        override fun setGuidance(guidance: Guidance) = Unit
+        override fun toggleBookmark(candidateId: String) = Unit
+        override fun snooze(key: String, marker: String) = Unit
+        override fun unsnooze(key: String) = Unit
+        override fun approveByHold() = Unit
+        override fun setRejectReason(text: String) = Unit
     }
 }
