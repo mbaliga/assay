@@ -65,6 +65,7 @@ fun CandidateDetailScreen(
     actions: ConsoleActions,
     guidance: Guidance = Guidance.GUIDE,
     marks: LocalMarks = LocalMarks(),
+    feedback: Feedback = Feedback.None,
 ) {
     val repo = state.target.repo
     val finding = snapshot.findings.firstOrNull { it.fingerprint == candidate.findingFingerprint }
@@ -125,7 +126,7 @@ fun CandidateDetailScreen(
             )
             VerticalGap(8)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                HoldToConfirmButton("Approve", enabled = !view.busy && account != null, onConfirm = { actions.approveByHold() })
+                HoldToConfirmButton("Approve", enabled = !view.busy && account != null, onConfirm = { feedback.confirm(); actions.approveByHold() })
                 OutlinedButton(onClick = { actions.askDecision("reject") }, enabled = !view.busy) { Text("Reject") }
             }
         }
@@ -175,7 +176,7 @@ fun CandidateDetailScreen(
                     Mono(candidate.candidateId)
                 }
             },
-            confirmButton = { Button(onClick = { actions.confirmDecision() }, enabled = !view.busy && view.rejectReason.isNotBlank()) { Text("Reject") } },
+            confirmButton = { Button(onClick = { feedback.reject(); actions.confirmDecision() }, enabled = !view.busy && view.rejectReason.isNotBlank()) { Text("Reject") } },
             dismissButton = { TextButton(onClick = { actions.cancelDecision() }) { Text("Cancel") } },
         )
     }
