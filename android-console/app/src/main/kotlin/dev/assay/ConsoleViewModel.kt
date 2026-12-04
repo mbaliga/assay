@@ -67,6 +67,8 @@ data class ConsoleUiState(
     val picker: PickerState? = null,
     val findingsView: FindingsView? = null,
     val candidateView: CandidateView? = null,
+    /** The repository whose latest run is open in the run detail, or null. */
+    val runDetailKey: String? = null,
     val modelsOpen: Boolean = false,
     /** The model "Propose a fix" will ask for, e.g. cloud:anthropic. */
     val modelProvider: String = ModelChoices.DEFAULT,
@@ -213,6 +215,12 @@ class ConsoleViewModel(
     }
 
     fun closeCandidate() = mutate { it.copy(candidateView = null) }
+
+    fun openRunDetail(key: String) = mutate { state ->
+        if (state.targets.none { it.target.key == key }) state else state.copy(runDetailKey = key)
+    }
+
+    fun closeRunDetail() = mutate { it.copy(runDetailKey = null) }
 
     /** Only a proof-passed candidate can be approved or rejected; the confirmation names who is deciding. */
     fun askDecision(decision: String) {

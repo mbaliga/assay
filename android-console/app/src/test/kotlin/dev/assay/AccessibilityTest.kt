@@ -26,8 +26,8 @@ class AccessibilityTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun audit(name: String, ui: ConsoleUiState, tab: Tab = Tab.HOME) {
-        compose.setContent { AssayTheme { AssayRoot(ui, TestFixtures.NoopActions, initialTab = tab) } }
+    private fun audit(name: String, ui: ConsoleUiState, tab: Tab = Tab.HOME, zoomedOut: Boolean = false) {
+        compose.setContent { AssayTheme { AssayRoot(ui, TestFixtures.NoopActions, initialTab = tab, initialZoomedOut = zoomedOut) } }
         val controls = compose.onAllNodes(hasClickAction() or isToggleable()).fetchSemanticsNodes()
         controls.forEach { node ->
             val config = node.config
@@ -61,6 +61,8 @@ class AccessibilityTest {
     @Test fun candidateExpert() = audit("candidate expert", TestFixtures.candidateExpertState)
     @Test fun candidateRejectReason() = audit("candidate reject reason", TestFixtures.candidateRejectReasonState)
     @Test fun candidatesBookmarked() = audit("candidates bookmarked", TestFixtures.candidatesBookmarkedState, Tab.CANDIDATES)
+    @Test fun runDetail() = audit("run detail", TestFixtures.runDetailState)
+    @Test fun portfolio() = audit("portfolio", TestFixtures.candidatesListState, zoomedOut = true)
     @Test fun models() = audit("models", TestFixtures.modelsState)
     @Test fun findingExplained() = audit("finding explained", TestFixtures.findingExplanationState)
 }

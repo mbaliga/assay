@@ -15,6 +15,8 @@ object TestFixtures {
     private fun index(completeness: String, explanation: String?, findings: Int) = IndexSummary(
         runId = "20261104T010000Z-aaaaaaa", sourceCommit = sha, completeness = completeness,
         explanation = explanation, finishedAt = "2026-11-04T01:09:00Z", findingCount = findings, provingTestCount = 0,
+        files = listOf(IndexFile("findings.sarif", findings, "d".repeat(64))),
+        startedAt = "2026-11-04T01:00:30Z", toolName = "assay", toolVersion = "1.1.0",
     )
 
     private fun snapshotOf(sarif: String, runId: String, completeness: String = "COMPLETE", explanation: String? = null, previous: String? = null): FindingsSnapshot {
@@ -125,6 +127,8 @@ object TestFixtures {
         ) else null,
     )
 
+    val runDetailState: ConsoleUiState = state.copy(runDetailKey = state.targets.first().target.key)
+
     val candidatesListState: ConsoleUiState = withCandidate("proof_passed", open = false)
     val candidateProofPassedState: ConsoleUiState = withCandidate("proof_passed", open = true)
     val candidateApprovedState: ConsoleUiState = withCandidate("approved", open = true)
@@ -227,6 +231,8 @@ object TestFixtures {
         override fun confirmDecision() = Unit
         override fun openFixPr() = Unit
         override fun setTheme(theme: ThemeChoice) = Unit
+        override fun openRunDetail(key: String) = Unit
+        override fun closeRunDetail() = Unit
         override fun setGuidance(guidance: Guidance) = Unit
         override fun toggleBookmark(candidateId: String) = Unit
         override fun snooze(key: String, marker: String) = Unit
