@@ -3,6 +3,7 @@ package dev.assay.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.Switch
 import androidx.compose.foundation.selection.toggleable
@@ -306,5 +307,23 @@ fun LabeledSwitch(
     ) {
         Switch(checked = checked, onCheckedChange = null, enabled = enabled)
         Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+    }
+}
+
+/** One choice among several. Shape (an outline and the word "selected") and weight carry the state, not colour. */
+@Composable
+fun ChoiceRow(label: String, description: String, selected: Boolean, onSelect: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp)
+    Column(
+        modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 56.dp)
+            .padding(vertical = 4.dp)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
+            .then(if (selected) Modifier.border(1.5.dp, MaterialTheme.colorScheme.onSurface, shape) else Modifier)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    ) {
+        Text(label + if (selected) " (selected)" else "", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        Muted(description, Modifier.padding(top = 2.dp))
     }
 }

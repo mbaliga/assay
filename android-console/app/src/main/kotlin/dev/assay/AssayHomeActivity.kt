@@ -31,6 +31,8 @@ class AssayHomeActivity : ComponentActivity() {
                     hiddenStore = PreferencesHiddenStore(applicationContext),
                     onboarding = PreferencesOnboardingStore(applicationContext),
                     modelPrefs = PreferencesModelPrefs(applicationContext),
+                    appearanceStore = PreferencesAppearanceStore(applicationContext),
+                    appVersion = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty(),
                 )
             }
         }
@@ -108,6 +110,7 @@ class AssayHomeActivity : ComponentActivity() {
         override fun cancelDecision() = viewModel.cancelDecision()
         override fun confirmDecision() = viewModel.confirmDecision()
         override fun openFixPr() = viewModel.openFixPr()
+        override fun setTheme(theme: ThemeChoice) = viewModel.setTheme(theme)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -115,7 +118,12 @@ class AssayHomeActivity : ComponentActivity() {
         if (CrashRecovery.maybeShowRecovery(this, "Assay")) return
         enableEdgeToEdge()
         setContent {
-            AssayTheme { AssayRoot(viewModel.ui, actions) }
+            val ui = viewModel.ui
+            AssayTheme(darkTheme = when (ui.appearance.theme) {
+                ThemeChoice.DARK -> true
+                ThemeChoice.LIGHT -> false
+                ThemeChoice.SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
+            }) { AssayRoot(ui, actions) }
         }
     }
 

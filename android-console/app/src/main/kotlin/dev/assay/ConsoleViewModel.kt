@@ -70,6 +70,8 @@ data class ConsoleUiState(
     val modelProvider: String = ModelChoices.DEFAULT,
     /** True on a fresh install: the three-step path is shown instead of Home until finished or skipped. */
     val firstRun: Boolean = false,
+    val appearance: Appearance = Appearance(),
+    val appVersion: String = "",
 )
 
 class ConsoleViewModel(
@@ -80,6 +82,8 @@ class ConsoleViewModel(
     private val hiddenStore: HiddenStore = InMemoryHiddenStore(),
     private val onboarding: OnboardingStore = InMemoryOnboardingStore(),
     private val modelPrefs: ModelPrefs = InMemoryModelPrefs(),
+    private val appearanceStore: AppearanceStore = InMemoryAppearanceStore(),
+    appVersion: String = "",
     /** The date acceptances are stamped with. A parameter so tests are deterministic. */
     private val today: () -> java.time.LocalDate = { java.time.LocalDate.now(java.time.ZoneOffset.UTC) },
 ) : ViewModel() {
@@ -94,6 +98,8 @@ class ConsoleViewModel(
             // skips, so saving a token does not make the path vanish before repositories are picked.
             firstRun = !onboarding.isDone() && repos.list().isEmpty(),
             modelProvider = modelPrefs.provider(),
+            appearance = appearanceStore.load(),
+            appVersion = appVersion,
             targets = repos.list().map { TargetState(it, hidden = hiddenStore.hidden(it.repo.slug)) },
         ),
     )
@@ -301,6 +307,12 @@ class ConsoleViewModel(
         if (!ModelChoices.isValid(spec)) return
         modelPrefs.setProvider(spec)
         mutate { it.copy(modelProvider = spec) }
+    }
+
+    fun setTheme(theme: ThemeChoice) {
+        val next = ui.appearance.copy(theme = theme)
+        appearanceStore.save(next)
+        mutate { it.copy(appearance = next) }
     }
 
     private fun mutateView(change: (FindingsView) -> FindingsView) {

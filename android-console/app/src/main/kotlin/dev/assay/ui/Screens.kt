@@ -146,6 +146,7 @@ interface ConsoleActions {
     fun cancelDecision()
     fun confirmDecision()
     fun openFixPr()
+    fun setTheme(theme: dev.assay.ThemeChoice)
 }
 
 @Composable
@@ -544,51 +545,6 @@ private fun CandidatesScreen(ui: ConsoleUiState, actions: ConsoleActions) {
         "Findings are on Home, under Open findings. A candidate is a fix proposed for one of them; open one " +
             "to see what it changes and, once its proof has passed, approve or reject it.",
     )
-}
-
-@Composable
-private fun SettingsScreen(ui: ConsoleUiState, actions: ConsoleActions) {
-    ScreenTitle("Settings")
-    SectionTitle("GitHub token")
-    Muted(
-        when {
-            ui.account != null -> "Signed in as ${ui.account}."
-            ui.tokenSaved -> "A token is saved on this device. Tap Check token to confirm it works."
-            else -> "No token saved. Without one the console works offline: quick check and snapshots only."
-        },
-    )
-    // Deliberately `remember`, not `rememberSaveable`: a token must never be written into the
-    // saved-instance-state bundle, only into the Keystore-backed store.
-    var token by remember { mutableStateOf("") }
-    VerticalGap(10)
-    OutlinedTextField(
-        value = token,
-        onValueChange = { token = it },
-        label = { Text("Fine-grained personal access token") },
-        singleLine = true,
-        visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        modifier = Modifier.fillMaxWidth(),
-    )
-    VerticalGap(10)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = { if (actions.saveToken(token)) token = "" }, enabled = token.isNotBlank()) { Text("Save token") }
-        OutlinedButton(onClick = actions::verifyToken, enabled = ui.tokenSaved) { Text("Check token") }
-        TextButton(onClick = actions::clearToken, enabled = ui.tokenSaved) { Text("Remove") }
-    }
-    VerticalGap(8)
-    InfoLine(
-        "What the token needs",
-        TokenGuide.PERMISSIONS.joinToString("; ") { "${it.label}: ${it.access}" } + ", on the repositories you audit. " +
-            "It is encrypted with a key in the Android Keystore, kept out of backups, and sent only to " +
-            "api.github.com when you tap a button that says GitHub.",
-    )
-    TextButton(onClick = { actions.openUrl(TokenGuide.PREFILLED_URL) }) { Text("Create a token on GitHub (pre-filled)") }
-    SectionTitle("Models")
-    Muted("Proposed fixes use ${dev.assay.ModelChoices.title(ui.modelProvider)} (${if (dev.assay.ModelChoices.isCloud(ui.modelProvider)) "cloud, an outside service" else if (dev.assay.ModelChoices.isLocal(ui.modelProvider)) "local" else "test provider"}).")
-    OutlinedButton(onClick = actions::openModels) { Text("Choose a model") }
-    SectionTitle("Privacy")
-    Muted("No analytics and no background network activity. The only network calls are the ones you start.")
 }
 
 @Composable
