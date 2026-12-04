@@ -28,6 +28,8 @@ data class TargetState(
     val busy: Boolean = false,
     val hasWorkflow: Boolean? = null,
     val latestRun: WorkflowRun? = null,
+    /** The last few workflow runs, newest first (read by Refresh in Runs). */
+    val history: List<WorkflowRun> = emptyList(),
     val index: IndexSummary? = null,
     val display: RunDisplay = RunDisplay.UNKNOWN,
     val candidates: ConsoleSnapshot? = null,
@@ -881,12 +883,14 @@ class ConsoleViewModel(
 
     @NetworkAction
     fun refresh(key: String) = withTarget(key) { target ->
-        val run = client.listWorkflowRuns(target.repo, CallerWorkflow.FILE, limit = 1, perPage = 1).firstOrNull()
+        val runs = client.listWorkflowRuns(target.repo, CallerWorkflow.FILE, limit = RUN_HISTORY, perPage = RUN_HISTORY)
+        val run = runs.firstOrNull()
         val index = client.readFile(target.repo, ".assay/assay-index.v1.json", target.outputBranch)
             ?.let { runCatching { IndexSummaryParser.parse(it) }.getOrNull() }
         update(key) {
             it.copy(
                 latestRun = run,
+                history = runs,
                 index = index,
                 display = RunDisplayMapper.map(run, index),
                 message = if (run == null) UiMessage("No audit run found. Start one first.", false) else null,
@@ -946,6 +950,9 @@ class ConsoleViewModel(
     }
 
     companion object {
+        /** How many recent runs the Runs room lists. */
+        const val RUN_HISTORY = 5
+
         /** The internal bus (fail-closed run history). The console no longer reads it; candidates have their own branch. */
         const val INTERNAL_BUS_BRANCH = "assay/audit"
 

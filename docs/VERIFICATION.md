@@ -164,3 +164,5 @@ On a phone, with the debug or release build:
 6. TalkBack: the screen offers room and zoom actions; every control has a spoken label.
 7. Haptics: a tick when a room settles, a confirm pulse when an approval hold completes, a reject pulse on rejecting. Turn the Haptics switch off and confirm silence.
 8. Fresh install: the cell-growth loader plays once (under a second) and a tap skips it.
+9. Runs: pull the room down from its top: the selected repository refreshes once (not while it is busy); Candidates likewise loads candidates. Pulling Runs up returns to the Bench. With two repositories choose each in the selector. "Earlier runs" lists up to four older runs, none called Complete without a matching index.
+10. Runs: Share to Fonebrew Audit and Share status to Orrery open the system share sheet with a short plain-text message; confirm Fonebrew and Orrery appear as targets if installed and that no secret is in the text.

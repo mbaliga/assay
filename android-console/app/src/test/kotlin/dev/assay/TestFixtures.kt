@@ -179,6 +179,7 @@ object TestFixtures {
         override fun openSample() = Unit
         override fun closeOverlay() = Unit
         override fun openUrl(url: String) = Unit
+        override fun shareText(title: String, text: String) = Unit
         override fun saveToken(token: String): Boolean = true
         override fun clearToken() = Unit
         override fun verifyToken() = Unit

@@ -63,7 +63,9 @@ import androidx.compose.ui.unit.dp
 import dev.assay.ConsoleUiState
 import dev.assay.Overlay
 import dev.assay.RepoTarget
+import dev.assay.HandOff
 import dev.assay.RunDisplay
+import dev.assay.RunDisplayMapper
 import dev.assay.TokenGuide
 import dev.assay.TargetState
 import dev.assay.UiMessage
@@ -110,6 +112,9 @@ interface ConsoleActions {
     fun openSample()
     fun closeOverlay()
     fun openUrl(url: String)
+
+    /** Hands plain text to another app through the system share sheet. The person picks the app; nothing is sent by Assay. */
+    fun shareText(title: String, text: String)
 
     /** Returns true when the token was stored, so the field can be cleared. */
     fun saveToken(token: String): Boolean
@@ -242,7 +247,19 @@ fun AssayRoot(
                 .pinchZoom(enabled = inRoom && tab == Tab.HOME) { pinch -> zoomedOut = pinch == Pinch.OUT }
                 .roomActions(inRoom, tab, zoomedOut, onMove = { feedback.settle(); tab = it }, onZoom = { feedback.settle(); zoomedOut = it })
                 .roomSwipes(enabled = inRoom && !(tab == Tab.HOME && zoomedOut), tab) { feedback.settle(); tab = it }
-                .verticalRoomPulls(inRoom && !(tab == Tab.HOME && zoomedOut), tab) { feedback.settle(); tab = it }
+                .verticalRoomPulls(
+                    inRoom && !(tab == Tab.HOME && zoomedOut), tab,
+                    onRefresh = {
+                        val target = ui.targets.firstOrNull { it.target.key == ui.selectedKey } ?: ui.targets.firstOrNull()
+                        if (target != null && !target.busy && overlay == null && candidate == null && runDetail == null && view == null) {
+                            when (tab) {
+                                Tab.RUNS -> { feedback.settle(); actions.refresh(target.target.key) }
+                                Tab.CANDIDATES -> { feedback.settle(); actions.loadCandidates(target.target.key) }
+                                else -> Unit
+                            }
+                        }
+                    },
+                ) { feedback.settle(); tab = it }
                 .verticalScroll(scroll)
                 .padding(horizontal = 20.dp, vertical = 16.dp),
         ) {
@@ -546,15 +563,42 @@ private fun TargetMessage(state: TargetState, actions: ConsoleActions) {
 @Composable
 private fun RunsScreen(ui: ConsoleUiState, actions: ConsoleActions) {
     ScreenTitle("Runs")
-    Muted("Start an audit, then tap Refresh to follow it. Nothing here updates by itself.")
-    if (ui.targets.isEmpty()) {
+    Muted("Start an audit, then tap Refresh or pull down to follow it. Nothing here updates by itself.")
+    val selected = ui.targets.firstOrNull { it.target.key == ui.selectedKey } ?: ui.targets.firstOrNull()
+    if (selected == null) {
         VerticalGap(16)
         Muted("Add a repository first.")
         return
     }
-    ui.targets.forEachIndexed { index, state ->
-        if (index > 0) Hairline()
-        RunBlock(state, actions)
+    if (ui.targets.size > 1) {
+        SectionTitle("Repository")
+        ui.targets.forEach { state ->
+            val isSelected = state.target.key == selected.target.key
+            TextButton(onClick = { actions.selectTarget(state.target.key) }) {
+                Text((if (isSelected) "\u25CF " else "\u25CB ") + state.target.repo.slug + if (isSelected) " (selected)" else "")
+            }
+        }
+    }
+    RunBlock(selected, actions)
+}
+
+/** One line per recent run: number, time, short commit and the state in words with its shape. */
+@Composable
+private fun RunHistory(state: TargetState) {
+    val older = state.history.drop(1)
+    if (older.isEmpty()) return
+    SectionTitle("Earlier runs")
+    older.forEach { run ->
+        // An older run has no index of its own here, so a finished run is "Unverified" unless the latest index names its commit.
+        val display = RunDisplayMapper.map(run, state.index)
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 6.dp).semantics(mergeDescendants = true) {},
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            StatusChip(display)
+            Mono("#${run.runNumber} \u00B7 ${run.createdAt} \u00B7 ${run.headSha.take(7)}")
+        }
     }
 }
 
@@ -597,9 +641,14 @@ private fun RunBlock(state: TargetState, actions: ConsoleActions) {
             VerticalGap(10)
             Muted(
                 "Open in Fonebrew Audit: choose ${state.target.repo.slug}, then Check branch " +
-                    "“${state.target.outputBranch}”.",
+                    "\u201c${state.target.outputBranch}\u201d.",
             )
+            TextButton(onClick = { actions.shareText("Open in Fonebrew Audit", HandOff.fonebrew(state)) }) { Text("Share to Fonebrew Audit") }
         }
+        if (state.latestRun != null) {
+            TextButton(onClick = { actions.shareText("Status in Orrery", HandOff.orrery(state)) }) { Text("Share status to Orrery") }
+        }
+        RunHistory(state)
     }
 }
 
