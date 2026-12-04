@@ -63,6 +63,7 @@ class AccessibilityTest {
     @Test fun candidatesBookmarked() = audit("candidates bookmarked", TestFixtures.candidatesBookmarkedState, Tab.CANDIDATES)
     @Test fun runDetail() = audit("run detail", TestFixtures.runDetailState)
     @Test fun portfolio() = audit("portfolio", TestFixtures.candidatesListState, zoomedOut = true)
+    @Test fun immersiveBench() = audit("immersive bench", TestFixtures.immersiveState)
     @Test fun models() = audit("models", TestFixtures.modelsState)
     @Test fun findingExplained() = audit("finding explained", TestFixtures.findingExplanationState)
 }

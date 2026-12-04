@@ -115,6 +115,7 @@ class AssayHomeActivity : ComponentActivity() {
         override fun openFixPr() = viewModel.openFixPr()
         override fun setTheme(theme: ThemeChoice) = viewModel.setTheme(theme)
         override fun setGuidance(guidance: Guidance) = viewModel.setGuidance(guidance)
+        override fun setImmersive(enabled: Boolean) = viewModel.setImmersive(enabled)
         override fun toggleBookmark(candidateId: String) = viewModel.toggleBookmark(candidateId)
         override fun snooze(key: String, marker: String) = viewModel.snooze(key, marker)
         override fun unsnooze(key: String) = viewModel.unsnooze(key)

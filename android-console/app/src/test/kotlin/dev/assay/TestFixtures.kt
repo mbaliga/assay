@@ -127,6 +127,8 @@ object TestFixtures {
         ) else null,
     )
 
+    val immersiveState: ConsoleUiState = state.copy(appearance = Appearance(immersive = true))
+
     val runDetailState: ConsoleUiState = state.copy(runDetailKey = state.targets.first().target.key)
 
     val candidatesListState: ConsoleUiState = withCandidate("proof_passed", open = false)
@@ -234,6 +236,7 @@ object TestFixtures {
         override fun openRunDetail(key: String) = Unit
         override fun closeRunDetail() = Unit
         override fun setGuidance(guidance: Guidance) = Unit
+        override fun setImmersive(enabled: Boolean) = Unit
         override fun toggleBookmark(candidateId: String) = Unit
         override fun snooze(key: String, marker: String) = Unit
         override fun unsnooze(key: String) = Unit
