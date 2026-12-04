@@ -4,6 +4,9 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -144,6 +147,8 @@ interface ConsoleActions {
 
     fun openCandidate(key: String, candidateId: String)
     fun closeCandidate()
+    fun openRunDetail(key: String)
+    fun closeRunDetail()
     fun loadCandidateDiff()
     fun askDecision(decision: String)
     fun cancelDecision()
@@ -159,15 +164,21 @@ interface ConsoleActions {
 }
 
 @Composable
-fun AssayRoot(ui: ConsoleUiState, actions: ConsoleActions, initialTab: Tab = Tab.HOME) {
+fun AssayRoot(ui: ConsoleUiState, actions: ConsoleActions, initialTab: Tab = Tab.HOME, initialZoomedOut: Boolean = false) {
     var tab by rememberSaveable { mutableStateOf(initialTab) }
     val overlay = ui.overlay
     val picker = ui.picker
     val view = ui.findingsView
     val candidate = ui.candidateView
     val models = ui.modelsOpen
+    val runDetail = ui.runDetailKey?.let { k -> ui.targets.firstOrNull { it.target.key == k } }
+    // Z position: the Bench zoomed out to the Portfolio. Saved with the room so a restart returns to it.
+    var zoomedOut by rememberSaveable { mutableStateOf(initialZoomedOut) }
+    val inRoom = overlay == null && picker == null && view == null && candidate == null && !models && !ui.firstRun && runDetail == null
     // Back from any cardinal room returns to the origin (registered first, so every more specific handler wins).
-    BackHandler(enabled = tab != Tab.HOME && overlay == null && picker == null && view == null && candidate == null && !models && !ui.firstRun) { tab = Tab.HOME }
+    BackHandler(enabled = tab != Tab.HOME && inRoom) { tab = Tab.HOME }
+    BackHandler(enabled = tab == Tab.HOME && zoomedOut && inRoom) { zoomedOut = false }
+    BackHandler(enabled = overlay == null && runDetail != null && picker == null && candidate == null && view == null && !models) { actions.closeRunDetail() }
     BackHandler(enabled = overlay != null) { actions.closeOverlay() }
     BackHandler(enabled = overlay == null && picker != null) { actions.closePicker() }
     BackHandler(enabled = overlay == null && models) { actions.closeModels() }
@@ -177,13 +188,14 @@ fun AssayRoot(ui: ConsoleUiState, actions: ConsoleActions, initialTab: Tab = Tab
     }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = { if (overlay == null && picker == null && view == null && candidate == null && !models && !ui.firstRun) TabBar(tab) { tab = it } },
+        bottomBar = { if (inRoom) TabBar(tab) { tab = it } },
     ) { padding ->
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .roomSwipes(enabled = overlay == null && picker == null && view == null && candidate == null && !models && !ui.firstRun, tab) { tab = it }
+                .pinchZoom(enabled = inRoom && tab == Tab.HOME) { pinch -> zoomedOut = pinch == Pinch.OUT }
+                .roomSwipes(enabled = inRoom && !(tab == Tab.HOME && zoomedOut), tab) { tab = it }
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 16.dp),
         ) {
@@ -198,8 +210,12 @@ fun AssayRoot(ui: ConsoleUiState, actions: ConsoleActions, initialTab: Tab = Tab
                     FirstRunScreen(ui, actions)
                 } else if (view != null) {
                     FindingsRoute(ui, view, actions)
+                } else if (runDetail != null) {
+                    RunDetailScreen(runDetail, actions)
                 } else when (tab) {
-                    Tab.HOME -> BenchScreen(ui, actions) { tab = it }
+                    Tab.HOME -> if (zoomedOut) {
+                        PortfolioScreen(ui.targets, onZoomIn = { zoomedOut = false }, onOpen = { key -> actions.selectTarget(key); zoomedOut = false })
+                    } else BenchScreen(ui, actions, onZoomOut = { zoomedOut = true }) { tab = it }
                     Tab.REPOS -> ReposScreen(ui, actions)
                     Tab.RUNS -> RunsScreen(ui, actions)
                     Tab.CANDIDATES -> CandidatesScreen(ui, actions)
@@ -255,11 +271,12 @@ fun ScreenTitle(text: String) {
 
 /** The origin room: what needs a person, what is running, what finished, then the portfolio and the pocket actions. */
 @Composable
-private fun BenchScreen(ui: ConsoleUiState, actions: ConsoleActions, goTo: (Tab) -> Unit) {
+private fun BenchScreen(ui: ConsoleUiState, actions: ConsoleActions, onZoomOut: () -> Unit, goTo: (Tab) -> Unit) {
     Text("ASSAY", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
     VerticalGap(10)
     ScreenTitle("Bench")
     Muted("What needs you, what is running, and what finished. Swipe left for Candidates, right for Repos, or use the bar below.")
+    TextButton(onClick = onZoomOut) { Text("Zoom out to the Portfolio") }
 
     val needs = Bench.needsYou(ui.targets, ui.tokenSaved, ui.account, ui.marks)
     val snoozed = Bench.snoozed(ui.targets, ui.tokenSaved, ui.account, ui.marks)
@@ -508,6 +525,7 @@ private fun RunBlock(state: TargetState, actions: ConsoleActions) {
             Muted("Run #${run.runNumber} · ${run.createdAt}")
             TextButton(onClick = { actions.openUrl(run.htmlUrl) }) { Text("Open run in GitHub") }
         }
+        if (state.latestRun != null || state.index != null) TextButton(onClick = { actions.openRunDetail(key) }) { Text("Run details") }
         state.index?.let { index ->
             VerticalGap(6)
             Text("${index.findingCount} finding(s) · ${index.provingTestCount} proving test(s)", style = MaterialTheme.typography.bodyLarge)
@@ -631,4 +649,31 @@ private fun Modifier.roomSwipes(enabled: Boolean, tab: Tab, onMove: (Tab) -> Uni
                 if (target != null) onMove(target)
             },
         ) { _, dragAmount -> total += dragAmount }
+    }
+
+
+/** Which way a two-finger pinch went: fingers together shrinks the view (zoom out), fingers apart grows it (zoom in). */
+enum class Pinch { OUT, IN }
+
+/**
+ * Detects a two-finger pinch without consuming anything, so scrolling and swipes keep working. It fires once per
+ * gesture, when the fingers have moved clearly together (to under 80 %) or apart (over 125 %) from where they started.
+ */
+internal fun Modifier.pinchZoom(enabled: Boolean, onPinch: (Pinch) -> Unit): Modifier =
+    if (!enabled) this else pointerInput(Unit) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false)
+            var scale = 1f
+            var fired = false
+            do {
+                val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                if (!fired && event.changes.count { it.pressed } >= 2) {
+                    scale *= event.calculateZoom()
+                    when {
+                        scale < 0.8f -> { fired = true; onPinch(Pinch.OUT) }
+                        scale > 1.25f -> { fired = true; onPinch(Pinch.IN) }
+                    }
+                }
+            } while (event.changes.any { it.pressed })
+        }
     }

@@ -106,6 +106,8 @@ class AssayHomeActivity : ComponentActivity() {
 
         override fun openCandidate(key: String, candidateId: String) = viewModel.openCandidate(key, candidateId)
         override fun closeCandidate() = viewModel.closeCandidate()
+        override fun openRunDetail(key: String) = viewModel.openRunDetail(key)
+        override fun closeRunDetail() = viewModel.closeRunDetail()
         override fun loadCandidateDiff() = viewModel.loadCandidateDiff()
         override fun askDecision(decision: String) = viewModel.askDecision(decision)
         override fun cancelDecision() = viewModel.cancelDecision()

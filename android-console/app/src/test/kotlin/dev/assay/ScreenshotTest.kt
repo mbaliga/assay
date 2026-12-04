@@ -85,13 +85,13 @@ class ScreenshotTest {
         }
     }
 
-    private fun captureStates(prefix: String, ui: ConsoleUiState, tab: Tab = Tab.HOME) {
+    private fun captureStates(prefix: String, ui: ConsoleUiState, tab: Tab = Tab.HOME, zoomedOut: Boolean = false) {
         val options = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.005f))
         compose.setContent {
             key(dark.value, scale.value) {
                 val density = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(density.density, scale.value)) {
-                    AssayTheme(darkTheme = dark.value) { AssayRoot(ui, TestFixtures.NoopActions, initialTab = tab) }
+                    AssayTheme(darkTheme = dark.value) { AssayRoot(ui, TestFixtures.NoopActions, initialTab = tab, initialZoomedOut = zoomedOut) }
                 }
             }
         }
@@ -135,6 +135,12 @@ class ScreenshotTest {
 
     @Test
     fun candidatesBookmarkedLightAndDarkAtNormalAndDoubleFontSize() = captureStates("candidates_bookmarked", TestFixtures.candidatesBookmarkedState, Tab.CANDIDATES)
+
+    @Test
+    fun runDetailLightAndDarkAtNormalAndDoubleFontSize() = captureStates("run_detail", TestFixtures.runDetailState)
+
+    @Test
+    fun portfolioLightAndDarkAtNormalAndDoubleFontSize() = captureStates("portfolio", TestFixtures.candidatesListState, zoomedOut = true)
 
     @Test
     fun modelsLightAndDarkAtNormalAndDoubleFontSize() = captureStates("models", TestFixtures.modelsState)

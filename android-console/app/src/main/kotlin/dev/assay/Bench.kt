@@ -87,3 +87,24 @@ enum class CandidateShelf(val label: String, val lifecycles: Set<String>) {
     DECIDED("Decided", setOf("approved", "rejected", "applied")),
     STALE("Stale", setOf("stale", "superseded", "withdrawn", "obsolete")),
 }
+
+/** One repository as a cell in the Portfolio overview: its last-run state and how many candidates await a person. */
+data class PortfolioCell(val key: String, val slug: String, val display: RunDisplay, val readyCandidates: Int, val openCandidates: Int, val findings: Int?)
+
+object Portfolio {
+    /** Every repository, by name. Counts come only from what has already been read; unknown stays unknown (null), never zero. */
+    fun cells(targets: List<TargetState>): List<PortfolioCell> = targets.sortedBy { it.target.repo.slug }.map { t ->
+        val candidates = t.candidates?.candidates.orEmpty()
+        PortfolioCell(
+            key = t.target.key,
+            slug = t.target.repo.slug,
+            display = t.display,
+            readyCandidates = candidates.count { it.lifecycle == "proof_passed" },
+            openCandidates = candidates.count { it.lifecycle in CandidateShelf.OPEN.lifecycles },
+            findings = t.index?.findingCount,
+        )
+    }
+
+    /** With one repository the Bench already is the portfolio, so zooming out has nothing more to show. */
+    fun hasOverview(targets: List<TargetState>) = targets.size > 1
+}

@@ -24,7 +24,14 @@ data class IndexSummary(
     val finishedAt: String,
     val findingCount: Int,
     val provingTestCount: Int,
+    /** The finding files the index lists for this run: path, count and digest. */
+    val files: List<IndexFile> = emptyList(),
+    val startedAt: String? = null,
+    val toolName: String? = null,
+    val toolVersion: String? = null,
 )
+
+data class IndexFile(val path: String, val count: Int, val sha256: String)
 
 object IndexSummaryParser {
     fun parse(text: String): IndexSummary {
@@ -43,6 +50,13 @@ object IndexSummaryParser {
             finishedAt = root.getString("finishedAt"),
             findingCount = total,
             provingTestCount = root.getJSONObject("provingTests").getInt("count"),
+            files = (0 until files.length()).map { i ->
+                val f = files.getJSONObject(i)
+                IndexFile(f.optString("path").take(120), f.optInt("count"), f.optString("sha256").take(64))
+            },
+            startedAt = root.optString("startedAt").ifBlank { null },
+            toolName = root.optJSONObject("tool")?.optString("name")?.ifBlank { null },
+            toolVersion = root.optJSONObject("tool")?.optString("version")?.ifBlank { null },
         )
     }
 }
