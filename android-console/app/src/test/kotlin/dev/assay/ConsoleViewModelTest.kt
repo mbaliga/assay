@@ -240,4 +240,19 @@ class ConsoleViewModelTest {
         assertEquals(before, server.requestCount)
         assertTrue(vm.ui.picker!!.message!!.isError)
     }
+
+    @Test
+    fun `refresh reads the recent runs and keeps the newest as the latest`() = runTest(dispatcher) {
+        fun runJson(n: Int, sha: String) =
+            """{"id":$n,"status":"completed","conclusion":"success","html_url":"https://github.com/octo/widget/actions/runs/$n","head_sha":"$sha","created_at":"2026-11-0${n}T01:00:00Z","run_number":$n}"""
+        server.enqueue(MockResponse().setBody("""{"workflow_runs":[${runJson(3, "c".repeat(40))},${runJson(2, "b".repeat(40))},${runJson(1, "a".repeat(40))}]}"""))
+        server.enqueue(MockResponse().setResponseCode(404).setBody("{}"))
+        val vm = viewModel()
+        vm.refresh(target.key)
+        advanceUntilIdle()
+        val state = vm.ui.targets.single()
+        assertEquals(listOf(3, 2, 1), state.history.map { it.runNumber })
+        assertEquals(3, state.latestRun!!.runNumber)
+        assertTrue(server.takeRequest().path!!.contains("per_page=${ConsoleViewModel.RUN_HISTORY}"))
+    }
 }

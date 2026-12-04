@@ -90,3 +90,22 @@ object RunDisplayMapper {
         }
     }
 }
+
+/**
+ * The text handed to other apps through the share sheet. Plain text only, built from what has already been read:
+ * nothing here is fetched, and it never contains a token, a finding's message or a path inside the repository.
+ */
+object HandOff {
+    /** What to do in Fonebrew Audit to look at this repository's output branch. */
+    fun fonebrew(state: TargetState): String =
+        "Assay audit output for ${state.target.repo.slug}: in Fonebrew Audit choose this repository, then Check branch " +
+            "\u201c${state.target.outputBranch}\u201d."
+
+    /** A short status line for Orrery. Says "no run read yet" rather than guessing. */
+    fun orrery(state: TargetState): String {
+        val slug = state.target.repo.slug
+        val run = state.latestRun ?: return "Assay status for $slug: no run has been read yet."
+        val counts = state.index?.let { "; ${it.findingCount} finding(s), completeness ${it.completeness}" }.orEmpty()
+        return "Assay status for $slug: ${state.display.label}, run #${run.runNumber} (${run.createdAt})$counts."
+    }
+}

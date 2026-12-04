@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,8 +45,9 @@ import androidx.core.view.WindowInsetsControllerCompat
  * content has scrolled as far as it can, so ordinary scrolling never moves rooms.
  */
 @Composable
-internal fun Modifier.verticalRoomPulls(enabled: Boolean, tab: Tab, onMove: (Tab) -> Unit): Modifier {
+internal fun Modifier.verticalRoomPulls(enabled: Boolean, tab: Tab, onRefresh: () -> Unit = {}, onMove: (Tab) -> Unit): Modifier {
     val threshold = with(LocalDensity.current) { 110.dp.toPx() }
+    val refresh by androidx.compose.runtime.rememberUpdatedState(onRefresh)
     val connection = remember(tab, threshold) {
         object : NestedScrollConnection {
             var pulled = 0f
@@ -63,6 +65,8 @@ internal fun Modifier.verticalRoomPulls(enabled: Boolean, tab: Tab, onMove: (Tab
                     else -> null
                 }
                 if (target != null) onMove(target)
+                // A pull down in Runs or Candidates has no room to reach, so it refreshes (the Refresh button is the parity).
+                else if (total >= threshold && (tab == Tab.RUNS || tab == Tab.CANDIDATES)) refresh()
                 return Velocity.Zero
             }
         }

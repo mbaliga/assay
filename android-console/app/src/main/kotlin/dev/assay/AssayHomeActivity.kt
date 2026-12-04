@@ -53,6 +53,10 @@ class AssayHomeActivity : ComponentActivity() {
         override fun openSample() = viewModel.showOverlay(Overlay.Snapshot(DemoData.snapshot(), SnapshotTrust.SAMPLE))
         override fun closeOverlay() = viewModel.showOverlay(null)
         override fun openUrl(url: String) = openGitHubUrl(url)
+        override fun shareText(title: String, text: String) {
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+            startActivity(Intent.createChooser(send, title))
+        }
 
         override fun saveToken(token: String): Boolean = viewModel.saveToken(token)
         override fun clearToken() = viewModel.clearToken()
