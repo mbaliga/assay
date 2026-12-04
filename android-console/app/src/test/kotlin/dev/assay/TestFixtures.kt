@@ -214,5 +214,6 @@ object TestFixtures {
         override fun cancelDecision() = Unit
         override fun confirmDecision() = Unit
         override fun openFixPr() = Unit
+        override fun setTheme(theme: ThemeChoice) = Unit
     }
 }

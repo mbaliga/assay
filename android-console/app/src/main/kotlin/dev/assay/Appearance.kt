@@ -1,0 +1,62 @@
+package dev.assay
+
+import android.content.Context
+
+/** Dark is the primary theme; light is for print and bright rooms; System follows the phone. */
+enum class ThemeChoice(val label: String, val storageKey: String) {
+    DARK("Dark", "dark"),
+    LIGHT("Light", "light"),
+    SYSTEM("Follow the phone", "system");
+
+    companion object {
+        fun from(key: String?): ThemeChoice = entries.firstOrNull { it.storageKey == key } ?: DARK
+    }
+}
+
+/** How the person wants the console to look. Local to this phone; never sent anywhere. */
+data class Appearance(val theme: ThemeChoice = ThemeChoice.DARK)
+
+interface AppearanceStore {
+    fun load(): Appearance
+    fun save(value: Appearance)
+}
+
+class InMemoryAppearanceStore(private var value: Appearance = Appearance()) : AppearanceStore {
+    override fun load() = value
+    override fun save(value: Appearance) { this.value = value }
+}
+
+class PreferencesAppearanceStore(context: Context) : AppearanceStore {
+    private val prefs = context.applicationContext.getSharedPreferences("assay_appearance", Context.MODE_PRIVATE)
+    override fun load() = Appearance(theme = ThemeChoice.from(prefs.getString("theme", null)))
+    override fun save(value: Appearance) {
+        prefs.edit().putString("theme", value.theme.storageKey).apply()
+    }
+}
+
+/**
+ * The scanner versions and digests the hosted audit installs, shown read-only in Settings. They mirror the pins in
+ * `.github/workflows/assay-audit.yml`; `ScannerPinsTest` fails if the two ever differ, so this is never a second source
+ * of truth that can quietly drift. The engine owns the policy; the console only displays it.
+ */
+object ScannerPins {
+    data class Pin(val tool: String, val version: String, val sha256: String?, val how: String)
+
+    val pins = listOf(
+        Pin("Gitleaks", "8.30.1", "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb", "release archive, SHA-256 checked"),
+        Pin("OSV-Scanner", "2.3.8", "bc98e15319ed0d515e3f9235287ba53cdc5535d576d24fd573978ecfe9ab92dc", "release binary, SHA-256 checked"),
+        Pin("Semgrep", "1.164.0", null, "exact version from PyPI (no digest pin)"),
+    )
+
+    const val DEFAULT_SEMGREP_CONFIG = "rules/android-baseline.yml"
+}
+
+/** Every host this app can contact. Shown in Settings, About, and asserted by the network-policy test. */
+object ContactableHosts {
+    data class Host(val host: String, val why: String)
+
+    val all = listOf(
+        Host("api.github.com", "your repositories, workflow runs and candidates, and the token check; only when you tap a button that says GitHub"),
+        Host("github.com", "opens a page in your browser, only when you tap a link"),
+    )
+}
