@@ -11,7 +11,7 @@ import android.webkit.WebView;
  */
 public class MainActivity extends Activity {
     // DELIBERATELY VULNERABLE: hardcoded API credential (fake value, not a real service key).
-    private static final String API_KEY = "q8Zk2Vn7Xp4Lw9Rt3Ym6Hb1Jc5Df0Sg8Ae";
+    private static final String API_KEY = System.getenv("API_KEY");
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
