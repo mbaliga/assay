@@ -352,6 +352,12 @@ class ConsoleViewModel(
         mutate { it.copy(appearance = next) }
     }
 
+    fun setDensity(density: Density) {
+        val next = ui.appearance.copy(density = density)
+        appearanceStore.save(next)
+        mutate { it.copy(appearance = next) }
+    }
+
     fun setImmersive(enabled: Boolean) {
         val next = ui.appearance.copy(immersive = enabled)
         appearanceStore.save(next)

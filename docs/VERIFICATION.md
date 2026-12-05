@@ -166,3 +166,5 @@ On a phone, with the debug or release build:
 8. Fresh install: the cell-growth loader plays once (under a second) and a tap skips it.
 9. Runs: pull the room down from its top: the selected repository refreshes once (not while it is busy); Candidates likewise loads candidates. Pulling Runs up returns to the Bench. With two repositories choose each in the selector. "Earlier runs" lists up to four older runs, none called Complete without a matching index.
 10. Runs: Share to Fonebrew Audit and Share status to Orrery open the system share sheet with a short plain-text message; confirm Fonebrew and Orrery appear as targets if installed and that no secret is in the text.
+11. Bench: swipe a Needs you line left (it moves to Snoozed) and right (it opens). A swipe that starts in the top margin or on a Running line still changes room. Spread two fingers on a Needs you line or a candidate: it opens.
+12. Settings, Appearance, Density: Compact fits visibly more lines; buttons stay easy to hit. A running mark pulses three times and stops; a failed mark contracts once. With the phone's animations off nothing moves.
