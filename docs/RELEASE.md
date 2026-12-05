@@ -11,7 +11,7 @@ Release builds are minified and shrunk. Signing comes only from the environment,
 
 ## Cutting a release
 1. The tag must equal `v` plus `versionName` in `android-console/app/build.gradle.kts` (currently `v1.3.0`); the workflow refuses a mismatch.
-2. Push the tag. `.github/workflows/release.yml` builds the minified release APK. With all four secrets set it signs the APK, verifies it with `apksigner`, and uploads it as the artifact `assay-release-<tag>`. Without them the signed step is skipped with a visible warning and the unsigned minified build still runs.
+2. Push the tag. `.github/workflows/release.yml` builds the minified release APK and the Google Play bundle (AAB). With all four secrets set it signs both, verifies the APK with `apksigner` and the AAB with `jarsigner` (rejecting a debug-signed bundle), and uploads them with the AAB checksum as the artifact `assay-release-<tag>`. Without them the signed step is skipped with a visible warning and the unsigned minified build still runs.
 3. Debug APKs are uploaded on every push to `main` (artifact `assay-android-console-debug`). They use a CI-generated debug key, so they cannot upgrade a release install.
 
 ## Application ID
