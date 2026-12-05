@@ -239,6 +239,7 @@ object TestFixtures {
         override fun setGuidance(guidance: Guidance) = Unit
         override fun setImmersive(enabled: Boolean) = Unit
         override fun setHaptics(enabled: Boolean) = Unit
+        override fun setDensity(density: Density) = Unit
         override fun toggleBookmark(candidateId: String) = Unit
         override fun snooze(key: String, marker: String) = Unit
         override fun unsnooze(key: String) = Unit

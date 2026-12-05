@@ -180,6 +180,7 @@ interface ConsoleActions {
     fun setGuidance(guidance: dev.assay.Guidance)
     fun setImmersive(enabled: Boolean)
     fun setHaptics(enabled: Boolean)
+    fun setDensity(density: dev.assay.Density)
     fun toggleBookmark(candidateId: String)
     fun snooze(key: String, marker: String)
     fun unsnooze(key: String)
@@ -196,6 +197,20 @@ fun AssayRoot(
     playLoader: Boolean = false,
     /** Where felt feedback goes; null is the device's haptics through Hyle. Tests pass a recorder. */
     feedbackSink: Feedback? = null,
+) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalDensityChoice provides ui.appearance.density) {
+        AssayRootContent(ui, actions, initialTab, initialZoomedOut, playLoader, feedbackSink)
+    }
+}
+
+@Composable
+private fun AssayRootContent(
+    ui: ConsoleUiState,
+    actions: ConsoleActions,
+    initialTab: Tab,
+    initialZoomedOut: Boolean,
+    playLoader: Boolean,
+    feedbackSink: Feedback?,
 ) {
     var tab by rememberSaveable { mutableStateOf(initialTab) }
     var loading by rememberSaveable { mutableStateOf(playLoader) }
@@ -357,6 +372,7 @@ private fun BenchScreen(ui: ConsoleUiState, actions: ConsoleActions, onZoomOut: 
     }
     if (needs.isNotEmpty()) {
         SectionTitle("Needs you")
+        Muted("Swipe a line left to snooze it, right to open it, or spread two fingers on it to open it. The ⋯ menu does the same.")
         needs.forEach { item ->
             BenchLine(item, menuLabel = item.snoozeKey?.let { "Snooze until the next run" }, onMenu = { item.snoozeKey?.let { actions.snooze(it, item.snoozeMarker) } }) { open(item) }
         }
@@ -444,11 +460,13 @@ private fun BenchLine(item: BenchItem, menuLabel: String? = null, onMenu: () -> 
             .fillMaxWidth()
             .defaultMinSize(minHeight = 48.dp)
             .clickable(onClickLabel = "Open", role = Role.Button, onClick = onClick)
-            .padding(vertical = 10.dp),
+            .lineSwipes(onLeft = if (menuLabel != null) onMenu else null, onRight = if (menuLabel != null) onClick else null)
+            .pinchZoom(true) { if (it == Pinch.IN) onClick() }
+            .padding(vertical = lineGap(10.dp, 4.dp)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        GlyphMark(glyph, MaterialTheme.colorScheme.onSurface)
+        GlyphMark(glyph, MaterialTheme.colorScheme.onSurface, Modifier.cellLife(when (item.mark) { BenchMark.RUNNING -> CellLife.RUNNING; BenchMark.FAILED -> CellLife.FAILED; else -> CellLife.NONE }))
         Text(item.text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         if (menuLabel != null) OverflowMenu(item.text, menuLabel, onMenu)
     }
@@ -592,7 +610,7 @@ private fun RunHistory(state: TargetState) {
         // An older run has no index of its own here, so a finished run is "Unverified" unless the latest index names its commit.
         val display = RunDisplayMapper.map(run, state.index)
         Row(
-            Modifier.fillMaxWidth().padding(vertical = 6.dp).semantics(mergeDescendants = true) {},
+            Modifier.fillMaxWidth().padding(vertical = lineGap(6.dp, 2.dp)).semantics(mergeDescendants = true) {},
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {

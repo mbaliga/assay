@@ -145,6 +145,13 @@ private fun AppearanceCell(ui: ConsoleUiState, actions: ConsoleActions) {
     )
     Muted("On in regular mode and off in immersive mode until you choose. The compass bar's own tick comes with Hyle's bar and follows the phone's touch-feedback setting. No sounds: this build has no earcon set.")
     VerticalGap(8)
+    Muted("Density: how much room a list line takes. Controls keep their size.")
+    dev.assay.Density.entries.forEach { d ->
+        ChoiceRow(label = d.label, description = d.blurb, selected = ui.appearance.density == d, onSelect = { actions.setDensity(d) })
+    }
+    VerticalGap(8)
+    Muted("Chart colours: this build has no charts, so there is nothing to colour. Severity is a shape and a word everywhere.")
+    VerticalGap(8)
     Muted("Guidance: how much a candidate's proof view shows. You can change it any time.")
     dev.assay.Guidance.entries.forEach { g ->
         ChoiceRow(label = g.label, description = g.blurb, selected = ui.appearance.guidance == g, onSelect = { actions.setGuidance(g) })

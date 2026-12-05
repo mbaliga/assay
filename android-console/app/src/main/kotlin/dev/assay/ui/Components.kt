@@ -157,6 +157,7 @@ private fun StateChip(
     dashed: Boolean = false,
     filled: Boolean = false,
     strike: Boolean = false,
+    life: CellLife = CellLife.NONE,
 ) {
     val on = MaterialTheme.colorScheme.onSurface
     val shape = RoundedCornerShape(50)
@@ -174,7 +175,7 @@ private fun StateChip(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Box(Modifier.alpha(luminance)) { GlyphMark(glyph, on) }
+        Box(Modifier.alpha(luminance).cellLife(life)) { GlyphMark(glyph, on) }
         Text(
             label,
             style = MaterialTheme.typography.labelLarge,
@@ -200,6 +201,7 @@ fun StatusChip(display: RunDisplay, modifier: Modifier = Modifier) {
         describedAs = "Run status: ${display.label}",
         dashed = display == RunDisplay.QUEUED,
         filled = display == RunDisplay.COMPLETE,
+        life = when (display) { RunDisplay.RUNNING -> CellLife.RUNNING; RunDisplay.FAILED -> CellLife.FAILED; else -> CellLife.NONE },
         modifier = modifier,
     )
 }

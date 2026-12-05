@@ -13,12 +13,23 @@ enum class ThemeChoice(val label: String, val storageKey: String) {
     }
 }
 
+/** How much room a list line takes. Compact fits more on a screen; tap targets stay at least 48 dp either way. */
+enum class Density(val label: String, val storageKey: String, val blurb: String) {
+    COMFORTABLE("Comfortable", "comfortable", "Roomy lines. The default."),
+    COMPACT("Compact", "compact", "Tighter lines, so more fit on a screen. Controls keep their size.");
+
+    companion object {
+        fun from(key: String?): Density = entries.firstOrNull { it.storageKey == key } ?: COMFORTABLE
+    }
+}
+
 /** How the person wants the console to look. Local to this phone; never sent anywhere. */
 data class Appearance(val theme: ThemeChoice = ThemeChoice.DARK, val guidance: Guidance = Guidance.GUIDE,
     /** Chrome hidden: no compass bar, system bars out of the way. Rooms are reached by swipes, keys or TalkBack actions. */
     val immersive: Boolean = false,
     /** Null means the default: haptics on in regular mode, off in immersive mode. A choice overrides it either way. */
     val hapticsChoice: Boolean? = null,
+    val density: Density = Density.COMFORTABLE,
 ) {
     val haptics: Boolean get() = hapticsChoice ?: !immersive
 }
@@ -40,9 +51,10 @@ class PreferencesAppearanceStore(context: Context) : AppearanceStore {
         guidance = Guidance.from(prefs.getString("guidance", null)),
         immersive = prefs.getBoolean("immersive", false),
         hapticsChoice = if (prefs.contains("haptics")) prefs.getBoolean("haptics", true) else null,
+        density = Density.from(prefs.getString("density", null)),
     )
     override fun save(value: Appearance) {
-        prefs.edit().putString("theme", value.theme.storageKey).putString("guidance", value.guidance.storageKey).putBoolean("immersive", value.immersive).also { e -> value.hapticsChoice?.let { e.putBoolean("haptics", it) } ?: e.remove("haptics") }.apply()
+        prefs.edit().putString("theme", value.theme.storageKey).putString("guidance", value.guidance.storageKey).putBoolean("immersive", value.immersive).putString("density", value.density.storageKey).also { e -> value.hapticsChoice?.let { e.putBoolean("haptics", it) } ?: e.remove("haptics") }.apply()
     }
 }
 

@@ -121,6 +121,7 @@ class AssayHomeActivity : ComponentActivity() {
         override fun setGuidance(guidance: Guidance) = viewModel.setGuidance(guidance)
         override fun setImmersive(enabled: Boolean) = viewModel.setImmersive(enabled)
         override fun setHaptics(enabled: Boolean) = viewModel.setHaptics(enabled)
+        override fun setDensity(density: Density) = viewModel.setDensity(density)
         override fun toggleBookmark(candidateId: String) = viewModel.toggleBookmark(candidateId)
         override fun snooze(key: String, marker: String) = viewModel.snooze(key, marker)
         override fun unsnooze(key: String) = viewModel.unsnooze(key)

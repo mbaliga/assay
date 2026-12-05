@@ -12,7 +12,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -110,4 +117,64 @@ fun CellGrowthLoader(onDone: () -> Unit) {
             drawPath(cellPath(c, cellR * 0.38f), violet, style = Fill)
         }
     }
+}
+
+/** Density, provided once at the root. */
+val LocalDensityChoice = compositionLocalOf { dev.assay.Density.COMFORTABLE }
+
+/** A list line's vertical padding: [comfortable] normally, [compact] when the person chose Compact. */
+@Composable
+fun lineGap(comfortable: Dp, compact: Dp): Dp = if (LocalDensityChoice.current == dev.assay.Density.COMPACT) compact else comfortable
+
+/**
+ * A swipe on one list line: left and right each do one thing, or nothing when null. The line takes the drag, so a
+ * swipe that starts on a line does not also move rooms; a swipe that starts elsewhere still does. Every action here
+ * also exists as a visible control (overflow menu, Review, Bookmark).
+ */
+@Composable
+internal fun Modifier.lineSwipes(onLeft: (() -> Unit)?, onRight: (() -> Unit)?): Modifier {
+    if (onLeft == null && onRight == null) return this
+    val left by rememberUpdatedState(onLeft)
+    val right by rememberUpdatedState(onRight)
+    return pointerInput(Unit) {
+        var total = 0f
+        val threshold = 72.dp.toPx()
+        detectHorizontalDragGestures(
+            onDragStart = { total = 0f },
+            onDragCancel = { total = 0f },
+            onDragEnd = {
+                when {
+                    total <= -threshold -> left?.invoke()
+                    total >= threshold -> right?.invoke()
+                }
+                total = 0f
+            },
+        ) { _, amount -> total += amount }
+    }
+}
+
+/** How a mark shows life. Always finite, so nothing animates forever, and still when animations are off. */
+enum class CellLife { NONE, RUNNING, FAILED }
+
+/** Running: the mark swells and settles three times. Failed: it contracts once and relaxes. Nothing else moves. */
+@Composable
+internal fun Modifier.cellLife(life: CellLife): Modifier {
+    if (life == CellLife.NONE) return this
+    val reduced = reducedMotion()
+    val scale = remember { Animatable(1f) }
+    LaunchedEffect(life, reduced) {
+        if (reduced) return@LaunchedEffect
+        when (life) {
+            CellLife.RUNNING -> repeat(3) {
+                scale.animateTo(1.2f, tween(450))
+                scale.animateTo(1f, tween(450))
+            }
+            CellLife.FAILED -> {
+                scale.animateTo(0.7f, tween(220))
+                scale.animateTo(1f, tween(320))
+            }
+            CellLife.NONE -> Unit
+        }
+    }
+    return graphicsLayer { scaleX = scale.value; scaleY = scale.value }
 }

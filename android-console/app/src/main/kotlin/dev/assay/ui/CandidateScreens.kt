@@ -247,7 +247,9 @@ fun CandidateLines(snapshot: ConsoleSnapshot, marks: LocalMarks, onOpen: (String
                     onClick = { onOpen(candidate.candidateId) },
                     onDoubleClick = { onBookmark(candidate.candidateId) },
                 )
-                .padding(vertical = 12.dp),
+                .lineSwipes(onLeft = { onBookmark(candidate.candidateId) }, onRight = { onOpen(candidate.candidateId) })
+                .pinchZoom(true) { if (it == Pinch.IN) onOpen(candidate.candidateId) }
+                .padding(vertical = lineGap(12.dp, 5.dp)),
         ) {
             Text(finding?.ruleId ?: candidate.candidateId.take(24), style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
             VerticalGap(6)
