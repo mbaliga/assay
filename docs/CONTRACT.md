@@ -11,6 +11,10 @@ Assay has two layers of contract, deliberately kept separate:
    Assay's candidate lifecycle (`docs/CANDIDATE-LIFECYCLE.md`), console/Orrery projections, and
    proof verification working exactly as before. It is intact and unchanged.
 
+A third, Assay-owned contract, the journey report (`schemas/journeys/journey-report.v1.schema.json`, see
+`docs/JOURNEYS.md`), describes scripted user-journey runs. It is published under `journeys/` on its own output branch
+and is neither part of the ratified `.assay/` shape nor of the internal bus.
+
 The two are related but not identical: the trust-engine bus is Assay's internal working state
 (full run history, `activeRuns`, per-finding lifecycle); the ratified output is the narrow,
 single-run, externally-publishable *projection* of that state Core actually reads. Prior to this

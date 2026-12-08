@@ -17,6 +17,7 @@ dependencies {
 // Bundle the byte-identical schema mirror so the installed CLI can validate without a checkout.
 tasks.processResources {
     from("schemas/integrations") { into("schemas/integrations") }
+    from("schemas/journeys") { into("schemas/journeys") }
 }
 
 kotlin { jvmToolchain(17) }
@@ -176,6 +177,12 @@ tasks.register<JavaExec>("acceptedRiskAcceptanceTest") {
     mainClass.set("dev.assay.AcceptedRiskAcceptanceTestKt")
 }
 
+tasks.register<JavaExec>("journeysAcceptanceTest") {
+    group = "verification"
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("dev.assay.JourneysAcceptanceTestKt")
+}
+
 tasks.named("check") {
     dependsOn(
         "acceptanceTest",
@@ -193,5 +200,6 @@ tasks.named("check") {
         "aiAcceptanceTest",
         "proveAcceptanceTest",
         "acceptedRiskAcceptanceTest",
+        "journeysAcceptanceTest",
     )
 }

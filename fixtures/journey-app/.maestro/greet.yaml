@@ -1,0 +1,13 @@
+# A critical journey that should pass: open the app, enter a name, continue, see the greeting.
+appId: dev.assayjourney
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Welcome"
+- takeScreenshot: welcome
+- tapOn: "Your name"
+- inputText: "Ada"
+- hideKeyboard
+- tapOn: "Continue"
+- assertVisible: "Hello, Ada"
+- takeScreenshot: greeted

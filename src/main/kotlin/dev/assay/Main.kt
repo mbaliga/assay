@@ -39,6 +39,11 @@ fun main(args: Array<String>) {
         if (code != 0) kotlin.system.exitProcess(code)
         return
     }
+    if (dev.assay.journeys.JourneysCli.handles(args.firstOrNull())) {
+        val code = dev.assay.journeys.JourneysCli.run(args)
+        if (code != 0) kotlin.system.exitProcess(code)
+        return
+    }
     if (AuditCli.handles(args.firstOrNull())) {
         val code = AuditCli.run(args)
         if (code != 0) kotlin.system.exitProcess(code)
@@ -206,6 +211,7 @@ private fun usage() {
     println("  console-snapshot [--bus PATH] [--candidates PATH] [--expected-source-commit SHA] [--output FILE]")
     println("  orrery-status [--bus PATH] [--candidates PATH] [--expected-source-commit SHA] [--output FILE]")
     println("  fonebrew-propose --bus PATH --candidates PATH --source-commit SHA --finding-fingerprint SHA256 --patch-digest SHA256 --test-digest SHA256")
+    println("  journeys-run --apk FILE --app-id ID --flows DIR --out DIR [--device SERIAL] [--run-id ID] [--maestro FILE] [--adb FILE] [--source-commit SHA] [--timeout-seconds N]   (Maestro user journeys on one device; exit 0 all passed, 1 some failed, 2 could not run)")
     println("  runner-preflight --work-root PATH --tool-lock FILE --gitleaks FILE --semgrep FILE --osv FILE --git FILE --container-runtime FILE [--minimum-usable-bytes N] [--output FILE]")
     println("  verify-tool-lock --file FILE")
     println("  fixture --root PATH")
