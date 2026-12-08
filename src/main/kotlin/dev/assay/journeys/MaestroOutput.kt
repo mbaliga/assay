@@ -11,27 +11,50 @@ import dev.assay.Redaction
  * this file, decides whether a journey passed.
  */
 object MaestroCommands {
-    data class Parsed(val steps: List<JourneyStep>, val failedStep: JourneyStep?, val failureMessage: String?)
+    /**
+     * [failedStep] is the innermost failure: Maestro marks the enclosing runFlow/repeat/retry FAILED too, so the deepest
+     * FAILED entry (by `metadata.depth`; the last one on a tie) names the step that actually broke.
+     * [failedScreenshots] are the file names Maestro recorded as that step's SCREENSHOT artifacts.
+     */
+    data class Parsed(
+        val steps: List<JourneyStep>,
+        val failedStep: JourneyStep?,
+        val failureMessage: String?,
+        val failedScreenshots: Set<String> = emptySet(),
+    )
 
     fun parse(text: String?): Parsed {
         if (text.isNullOrBlank()) return Parsed(emptyList(), null, null)
         val root = runCatching { Json.parse(text) }.getOrNull() as? JsonValue.Arr ?: return Parsed(emptyList(), null, null)
         var failed: JourneyStep? = null
+        var failedDepth = -1
         var message: String? = null
+        var shots: Set<String> = emptySet()
         val steps = root.values.take(MAX_STEPS).mapIndexedNotNull { i, entry ->
             val obj = entry as? JsonValue.Obj ?: return@mapIndexedNotNull null
             val metadata = obj.values["metadata"] as? JsonValue.Obj
             val status = (metadata?.values?.get("status") as? JsonValue.Str)?.value ?: "UNKNOWN"
             val step = JourneyStep(i + 1, label(obj.values["command"]), status)
-            if (status == "FAILED" && failed == null) {
+            val depth = (metadata?.values?.get("depth") as? JsonValue.Num)?.value?.toInt() ?: 0
+            if (status == "FAILED" && depth >= failedDepth) {
                 failed = step
+                failedDepth = depth
                 val error = metadata?.values?.get("error") as? JsonValue.Obj
-                message = (error?.values?.get("message") as? JsonValue.Str)?.value
+                message = (error?.values?.get("message") as? JsonValue.Str)?.value ?: message
+                shots = screenshotNames(metadata?.values?.get("artifacts"))
             }
             step
         }
-        return Parsed(steps, failed, message?.let { clean(it) })
+        return Parsed(steps, failed, message?.let { clean(it) }, shots)
     }
+
+    private fun screenshotNames(artifacts: JsonValue?): Set<String> =
+        (artifacts as? JsonValue.Arr)?.values.orEmpty().mapNotNull { a ->
+            val o = a as? JsonValue.Obj ?: return@mapNotNull null
+            val kind = ((o.values["type"] ?: o.values["kind"]) as? JsonValue.Str)?.value
+            val path = (o.values["path"] as? JsonValue.Str)?.value ?: return@mapNotNull null
+            if (kind != null && kind != "SCREENSHOT") null else path.substringAfterLast('/')
+        }.toSet()
 
     /** "assertConditionCommand {condition: ...}" becomes "assertCondition {...}", short, redacted, on one line. */
     fun label(command: JsonValue?): String {

@@ -108,7 +108,7 @@
               "required": ["path", "source", "sha256", "widthPx", "heightPx", "playStoreReady", "playStoreIssues"],
               "properties": {
                 "path": { "type": "string", "pattern": "^[A-Za-z0-9._-]+/screenshots/[A-Za-z0-9._-]+\\.png$" },
-                "source": { "enum": ["takeScreenshot", "failure", "final"] },
+                "source": { "enum": ["takeScreenshot", "failure", "step"] },
                 "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
                 "widthPx": { "type": ["integer", "null"] },
                 "heightPx": { "type": ["integer", "null"] },

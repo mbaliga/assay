@@ -52,7 +52,7 @@ A journey is never a Finding. Only the four scanners create Findings (rule 1).
 ```text
 journeys/runs/<run-id>/<device-key>/
   journey-report.v1.json        <- schemas/journeys/journey-report.v1.schema.json
-  <journey-id>/screenshots/*.png  the flow's takeScreenshot shots, then the failed step, then the final screen
+  <journey-id>/screenshots/*.png  the flow's takeScreenshot shots, then the step screenshots Maestro took (source "failure" for the failed step)
   <journey-id>/maestro/           Maestro's raw output (logs, step log, view hierarchy); kept in CI artifacts only
 ```
 

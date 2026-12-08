@@ -40,7 +40,13 @@ fun main(args: Array<String>) {
         return
     }
     if (dev.assay.journeys.JourneysCli.handles(args.firstOrNull())) {
-        val code = dev.assay.journeys.JourneysCli.run(args)
+        // Exit 1 means "a journey failed"; anything that stops the run itself is exit 2, "could not run".
+        val code = try {
+            dev.assay.journeys.JourneysCli.run(args)
+        } catch (e: Exception) {
+            System.err.println("journeys-run could not run: ${e.message}")
+            2
+        }
         if (code != 0) kotlin.system.exitProcess(code)
         return
     }

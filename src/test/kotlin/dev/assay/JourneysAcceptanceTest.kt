@@ -57,14 +57,19 @@ fun main() {
                 }
             }
             if (command.getOrNull(1) == "--version") return Exec.Result(0, "2.13.0\n")
-            val out = Path.of(command[command.indexOf("--test-output-dir") + 1])
+            val testOutput = Path.of(command[command.indexOf("--test-output-dir") + 1])
             val flow = Path.of(command.last()).fileName.toString()
-            fun commands(vararg steps: Pair<String, String>, error: String? = null) = Files.writeString(
+            // Maestro 2.13 writes its bundle to <test-output-dir>/<yyyy-MM-dd_HHmmss>/<flowName>/, not to the dir itself.
+            val out = Files.createDirectories(testOutput.resolve("2026-12-08_100000").resolve(flow.substringBeforeLast('.')))
+            Files.writeString(out.resolve("manifest.json"), "{}")
+            // Each step: command JSON, status, depth, screenshot artifact name (or null).
+            fun commands(vararg steps: Pair<String, String>, error: String? = null, depths: List<Int> = emptyList(), shots: Map<Int, String> = emptyMap()) = Files.writeString(
                 out.resolve("commands.json"),
-                steps.joinToString(",", "[", "]") { (cmd, status) ->
+                steps.toList().mapIndexed { i, (cmd, status) ->
                     val err = if (status == "FAILED" && error != null) ""","error":{"message":${Json.stringify(Json.str(error))}}""" else ""
-                    """{"command":{$cmd},"metadata":{"status":"$status","sequenceNumber":0$err}}"""
-                },
+                    val art = shots[i]?.let { ""","artifacts":[{"type":"SCREEN_HIERARCHY","path":"screen-hierarchy/x.json"},{"type":"SCREENSHOT","path":"screenshots/$it"}]""" } ?: ""
+                    """{"command":{$cmd},"metadata":{"status":"$status","sequenceNumber":0,"depth":${depths.getOrElse(i) { 0 }}$err$art}}"""
+                }.joinToString(",", "[", "]"),
             )
             return when {
                 flow.startsWith("greet") -> {
@@ -74,18 +79,34 @@ fun main() {
                     Exec.Result(0, "Flow greet passed")
                 }
                 flow.startsWith("checkout") -> {
+                    // An optional step that only WARNED, then a runFlow composite that FAILED because its child did.
                     commands(
                         """"launchAppCommand":{"appId":"dev.assayjourney"}""" to "COMPLETED",
+                        """"assertConditionCommand":{"condition":{"visible":{"textRegex":"Banner"}},"optional":true}""" to "WARNED",
+                        """"runFlowCommand":{"sourceDescription":"pay.yaml"}""" to "FAILED",
                         """"assertConditionCommand":{"condition":{"visible":{"textRegex":"Checkout"}}}""" to "FAILED",
                         """"tapOnElement":{"selector":{"textRegex":"Pay"}}""" to "SKIPPED",
                         error = "Assertion is false: \"Checkout\" is visible (token=ghp_abcdefghijklmnopqrstuvwxyz0123)",
+                        depths = listOf(0, 0, 0, 1, 1),
+                        shots = mapOf(1 to "step-002-assertCondition-banner.png", 3 to "step-004-assertCondition.png"),
                     )
                     Files.createDirectories(out.resolve("screenshots"))
-                    Files.write(out.resolve("screenshots/step-002-assertCondition.png"), png(1080, 2400, 6))
-                    Files.write(out.resolve("screenshots/final.png"), png(1080, 2400, 6))
+                    Files.write(out.resolve("screenshots/step-002-assertCondition-banner.png"), png(1080, 2400, 6))
+                    Files.write(out.resolve("screenshots/step-004-assertCondition.png"), png(1080, 2400, 6))
                     Exec.Result(1, "Flow checkout failed")
                 }
-                flow.startsWith("crashes-maestro") -> Exec.Result(1, "Device $serial not found by Maestro")
+                flow.startsWith("long-names") -> {
+                    commands(""""takeScreenshotCommand":{"path":"x"}""" to "COMPLETED", """"assertConditionCommand":{}""" to "FAILED", error = "nope")
+                    Files.createDirectories(out.resolve("takeScreenshot"))
+                    Files.write(out.resolve("takeScreenshot/" + "a".repeat(120) + ".PNG"), png(1080, 1920, 2))
+                    Files.createDirectories(out.resolve("screenshots"))
+                    // No artifacts recorded in commands.json: the last step shot of a failed run is taken as the failure.
+                    Files.write(out.resolve("screenshots/step-001.png"), png(1080, 1920, 2))
+                    Files.write(out.resolve("screenshots/step-002.png"), png(1080, 1920, 2))
+                    Exec.Result(1, "failed")
+                }
+                // The serial sits where a naive cut at 600 characters would leave half of it.
+                flow.startsWith("crashes-maestro") -> Exec.Result(1, "Device $serial not found by Maestro" + "x".repeat(600 - 5 - "not found by Maestro".length))
                 flow.startsWith("hangs") -> Exec.Result(null, "")
                 flow.startsWith("lies") -> {
                     commands(""""assertConditionCommand":{}""" to "FAILED", error = "x")
@@ -123,10 +144,13 @@ fun main() {
         check(greet.result == JourneyStatus.PASSED && greet.failure == null && greet.exitCode == 0)
         check(checkout.result == JourneyStatus.FAILED && checkout.exitCode == 1)
         val f = checkout.failure!!
-        check(f.stepIndex == 2 && f.step!!.startsWith("assertCondition") && f.step!!.contains("Checkout")) { f }
+        // The innermost failure is named, not the runFlow that wraps it.
+        check(f.stepIndex == 4 && f.step!!.startsWith("assertCondition") && f.step!!.contains("Checkout")) { f }
         check(f.message.contains("Checkout") && !f.message.contains("ghp_") && f.message.contains("[REDACTED]")) { f.message }
-        check(f.screenshot == "checkout/screenshots/01-step-002-assertCondition.png") { f.screenshot!! }
-        check(checkout.steps.map { it.status } == listOf("COMPLETED", "FAILED", "SKIPPED"))
+        check(f.screenshot == "checkout/screenshots/02-step-004-assertCondition.png") { f.screenshot!! }
+        // The WARNED optional step's shot is kept but not called the failure.
+        check(checkout.screenshots.map { it.source } == listOf("step", "failure")) { checkout.screenshots }
+        check(checkout.steps.map { it.status } == listOf("COMPLETED", "WARNED", "FAILED", "FAILED", "SKIPPED"))
         check(!checkout.stepsDisagreeWithExitCode && !greet.stepsDisagreeWithExitCode)
         // Only flows run; config.yaml and README.md are not journeys.
         check(report.journeys.map { it.id } == listOf("checkout", "greet"))
@@ -176,7 +200,8 @@ fun main() {
         val report = JourneyRunner(Fake(), clock).run(config(ws))
         check(report.outcome == Outcome.ERROR)
         val crash = report.journeys.single { it.id == "crashes-maestro" }
-        check(crash.result == JourneyStatus.ERROR && crash.failure!!.message.contains("without running the flow") && !crash.failure!!.message.contains(serial)) { crash.failure!!.message }
+        val m = crash.failure!!.message
+        check(crash.result == JourneyStatus.ERROR && m.contains("without running the flow") && !m.contains(serial) && !m.contains(serial.takeLast(4))) { m }
         val hang = report.journeys.single { it.id == "hangs" }
         check(hang.result == JourneyStatus.ERROR && hang.exitCode == null && hang.failure!!.message.contains("did not finish"))
     }
@@ -216,6 +241,39 @@ fun main() {
         check(PlayStoreScreenshotRules.check(Png.read(png(200, 300, 2))).issues.any { "under 320" in it })
         check(PlayStoreScreenshotRules.check(Png.read(png(2000, 4000, 2))).issues.any { "over 3840" in it })
         check(!PlayStoreScreenshotRules.check(Png.read("not a png".toByteArray())).ready)
+    }
+
+    test("long screenshot names keep .png, and a failed run without artifact names points at its last step shot") {
+        val ws = workspace("long-names.yaml")
+        val report = JourneyRunner(Fake(), clock).run(config(ws))
+        val j = report.journeys.single()
+        check(j.result == JourneyStatus.FAILED)
+        check(j.screenshots.all { it.path.endsWith(".png") && it.path.substringAfterLast('/').length <= 80 }) { j.screenshots }
+        check(j.screenshots.map { it.source } == listOf("takeScreenshot", "step", "failure")) { j.screenshots }
+        check(j.failure!!.screenshot!!.endsWith("03-step-002.png")) { j.failure!! }
+    }
+
+    test("flow files whose names give the same journey id are refused before anything runs") {
+        val fake = Fake()
+        val e = runCatching { JourneyRunner(fake, clock).run(config(workspace("a b.yaml", "a_b.yml"))) }.exceptionOrNull()
+        check(e != null && e.message!!.contains("share a journey id")) { e.toString() }
+        check(fake.calls.isEmpty())
+    }
+
+    test("a PNG with an absurd chunk length is read, not thrown on") {
+        val b = png(1080, 1920, 2).copyOf()
+        // Corrupt the IHDR chunk length so the walk would overflow an Int.
+        b[8] = 0x7F; b[9] = 0xFF.toByte(); b[10] = 0xFF.toByte(); b[11] = 0xF0.toByte()
+        check(Png.read(b)?.width == 1080)
+    }
+
+    test("the step log of a real Maestro 2.13.0 failure (CI emulator run) names the failing step and its screenshot") {
+        val text = Files.readString(Path.of("fixtures/journeys/maestro-2.13.0-failed-commands.json"))
+        val parsed = MaestroCommands.parse(text)
+        check(parsed.steps.size == 5 && parsed.failedStep?.index == 5) { parsed }
+        check(parsed.failedStep!!.label.startsWith("assertCondition") && parsed.failedStep!!.label.contains("Checkout")) { parsed.failedStep!! }
+        check(parsed.failureMessage == "Assertion is false: \"Checkout\" is visible") { parsed.failureMessage!! }
+        check(parsed.failedScreenshots == setOf("step-005-assertCondition-Checkout.png")) { parsed.failedScreenshots }
     }
 
     test("the step log parser tolerates junk and never throws") {

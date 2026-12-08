@@ -61,6 +61,13 @@ class JourneyRunner(private val exec: Exec = Exec.SYSTEM, private val clock: () 
                 .sorted().toList()
         }
         require(flows.isNotEmpty()) { "no Maestro flows (*.yaml) in ${config.flowsDir}" }
+        val ids = flows.associateWith { journeyId(it) }
+        ids.forEach { (flow, id) ->
+            require(RUN_ID.matches(id) && id != "." && id != "..") { "flow file name ${flow.fileName} does not give a usable journey id" }
+        }
+        ids.values.groupingBy { it }.eachCount().filterValues { it > 1 }.keys.let { dup ->
+            require(dup.isEmpty()) { "flow files share a journey id (${dup.joinToString()}); rename one" }
+        }
         val startedAt = clock()
 
         val serial = config.deviceSerial ?: onlyDevice(config.adb)
@@ -76,7 +83,7 @@ class JourneyRunner(private val exec: Exec = Exec.SYSTEM, private val clock: () 
 
         val deviceDir = config.outDir.resolve("runs").resolve(config.runId).resolve(device.deviceKey)
         Files.createDirectories(deviceDir)
-        val results = flows.map { flow -> runFlow(config, serial, flow, deviceDir) }
+        val results = flows.map { flow -> runFlow(config, serial, flow, ids.getValue(flow), deviceDir) }
         val report = JourneyReport(
             runId = config.runId,
             startedAt = startedAt.toString(),
@@ -92,8 +99,10 @@ class JourneyRunner(private val exec: Exec = Exec.SYSTEM, private val clock: () 
         return report
     }
 
-    private fun runFlow(config: JourneyRunConfig, serial: String, flow: Path, deviceDir: Path): JourneyResult {
-        val id = flow.fileName.toString().substringBeforeLast('.').replace(Regex("[^A-Za-z0-9._-]"), "_").take(64)
+    private fun journeyId(flow: Path): String =
+        flow.fileName.toString().substringBeforeLast('.').replace(Regex("[^A-Za-z0-9._-]"), "_").take(64)
+
+    private fun runFlow(config: JourneyRunConfig, serial: String, flow: Path, id: String, deviceDir: Path): JourneyResult {
         val journeyDir = deviceDir.resolve(id)
         val raw = journeyDir.resolve("maestro")
         Files.createDirectories(raw)
@@ -112,10 +121,17 @@ class JourneyRunner(private val exec: Exec = Exec.SYSTEM, private val clock: () 
             config.flowTimeout,
         )
         val durationMs = Duration.between(began, clock()).toMillis().coerceAtLeast(0)
-        val commandsFile = raw.resolve("commands.json")
+        // Maestro 2.13 writes its bundle (commands.json, takeScreenshot/, screenshots/) two folders down, at
+        // <test-output-dir>/<yyyy-MM-dd_HHmmss>/<flowName>/. One flow runs per process, so the folder holding
+        // commands.json (or manifest.json, if no step ran) is this flow's bundle; the newest wins if there are several.
+        val bundle = findBundle(raw)
+        val commandsFile = bundle?.resolve("commands.json")
         // The serial is a hardware identifier: it is taken out of everything Maestro wrote before it reaches the report.
-        val parsed = MaestroCommands.parse(if (Files.isRegularFile(commandsFile)) Files.readString(commandsFile).replace(serial, "[device]") else null)
-        val screenshots = collectScreenshots(raw, journeyDir)
+        val parsed = MaestroCommands.parse(
+            if (commandsFile != null && Files.isRegularFile(commandsFile)) Files.readString(commandsFile).replace(serial, "[device]") else null,
+        )
+        val failedRun = outcome.exitCode != null && outcome.exitCode != 0
+        val screenshots = if (bundle == null) emptyList() else collectScreenshots(bundle, journeyDir, parsed.failedScreenshots, failedRun)
         val status = when {
             outcome.exitCode == null -> JourneyStatus.ERROR
             outcome.exitCode == 0 -> JourneyStatus.PASSED
@@ -123,13 +139,13 @@ class JourneyRunner(private val exec: Exec = Exec.SYSTEM, private val clock: () 
             parsed.steps.isEmpty() -> JourneyStatus.ERROR
             else -> JourneyStatus.FAILED
         }
-        val failureShot = screenshots.firstOrNull { it.source == "failure" } ?: screenshots.lastOrNull { it.source == "final" }
+        val failureShot = screenshots.firstOrNull { it.source == "failure" }
         val failure = when (status) {
             JourneyStatus.PASSED -> null
             JourneyStatus.ERROR -> JourneyFailure(
                 null, null,
                 if (outcome.exitCode == null) "Maestro did not finish within ${config.flowTimeout.toSeconds()} s; the flow was stopped."
-                else "Maestro exited ${outcome.exitCode} without running the flow: " + MaestroCommands.clean(outcome.output.takeLast(600).replace(serial, "[device]")),
+                else "Maestro exited ${outcome.exitCode} without running the flow: " + MaestroCommands.clean(outcome.output.replace(serial, "[device]").takeLast(600)),
                 failureShot?.path,
             )
             JourneyStatus.FAILED -> JourneyFailure(
@@ -154,23 +170,36 @@ class JourneyRunner(private val exec: Exec = Exec.SYSTEM, private val clock: () 
         )
     }
 
+    private fun findBundle(raw: Path): Path? {
+        if (!Files.isDirectory(raw)) return null
+        fun holding(marker: String) = Files.walk(raw, 3).use { st ->
+            st.filter { it.isRegularFile() && !Files.isSymbolicLink(it) && it.name == marker }.map { it.parent }.toList()
+        }
+        // Timestamped folder names sort by time, so the greatest path is the newest bundle.
+        return holding("commands.json").maxByOrNull { it.toString() } ?: holding("manifest.json").maxByOrNull { it.toString() }
+    }
+
     /**
      * Copies Maestro's screenshots next to the report under stable names, in order: the flow's own takeScreenshot
-     * shots, then the failed step, then the final screen. Paths in the report are relative to the report.
+     * shots, then the step screenshots Maestro took (labelled "failure" when they belong to the failed step, or, when
+     * Maestro recorded no artifact names, the last one of a failed run; otherwise "step"). Paths are relative to the report.
      */
-    private fun collectScreenshots(raw: Path, journeyDir: Path): List<Screenshot> {
+    private fun collectScreenshots(bundle: Path, journeyDir: Path, failedNames: Set<String>, failedRun: Boolean): List<Screenshot> {
         val shotsDir = journeyDir.resolve("screenshots")
         fun pngs(dir: Path): List<Path> = if (!Files.isDirectory(dir)) emptyList() else Files.walk(dir).use { s ->
             s.filter { it.isRegularFile() && it.extension.equals("png", true) && !Files.isSymbolicLink(it) }.sorted().toList()
         }
-        val taken = pngs(raw.resolve("takeScreenshot")).map { it to "takeScreenshot" }
-        val steps = pngs(raw.resolve("screenshots")).map { it to if (it.name.startsWith("final")) "final" else "failure" }
-        val all = (taken + steps.sortedBy { it.second == "final" }).take(MAX_SHOTS)
+        val taken = pngs(bundle.resolve("takeScreenshot")).map { it to "takeScreenshot" }
+        val stepShots = pngs(bundle.resolve("screenshots"))
+        val fallback = if (failedRun && failedNames.isEmpty()) stepShots.lastOrNull() else null
+        val steps = stepShots.map { it to if (it.name in failedNames || it == fallback) "failure" else "step" }
+        val all = (taken + steps).take(MAX_SHOTS)
         if (all.isEmpty()) return emptyList()
         Files.createDirectories(shotsDir)
         return all.mapIndexed { i, (source, kind) ->
-            val name = "%02d-%s".format(i + 1, source.name.replace(Regex("[^A-Za-z0-9._-]"), "_").take(80))
-            val target = shotsDir.resolve(name)
+            val stem = source.name.substring(0, source.name.length - source.extension.length - 1)
+                .replace(Regex("[^A-Za-z0-9._-]"), "_").take(73).ifEmpty { "shot" }
+            val target = shotsDir.resolve("%02d-%s.png".format(i + 1, stem))
             Files.copy(source, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
             val bytes = Files.readAllBytes(target)
             val info = Png.read(bytes)

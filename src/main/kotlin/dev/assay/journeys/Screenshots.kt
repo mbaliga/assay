@@ -20,7 +20,9 @@ object Png {
             val type = String(bytes, offset + 4, 4, Charsets.US_ASCII)
             if (type == "tRNS") alpha = true
             if (type == "IDAT" || type == "IEND" || length < 0) break
-            offset += 12 + length
+            val next = offset.toLong() + 12L + length.toLong()
+            if (next > bytes.size) break
+            offset = next.toInt()
         }
         if (width <= 0 || height <= 0) return null
         return PngInfo(width, height, alpha)

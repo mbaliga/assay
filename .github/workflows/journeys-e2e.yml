@@ -8,7 +8,10 @@ name: Journeys end-to-end
 on:
   pull_request:
     paths:
-      - 'src/main/kotlin/dev/assay/journeys/**'
+      - 'src/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'fixtures/journeys/**'
       - 'schemas/journeys/**'
       - 'fixtures/journey-app/**'
       - 'scripts/journeys-e2e-run.sh'
@@ -158,9 +161,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    concurrency:
-      group: journeys-publish
-      cancel-in-progress: false
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -173,13 +173,19 @@ jobs:
           RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
         run: |
           set -euo pipefail
-          git init -q pub && cd pub
-          git config user.name 'assay-journeys'
-          git config user.email 'assay-journeys@users.noreply.github.com'
-          git remote add origin "https://x-access-token:${TOKEN}@github.com/${REPO}.git"
-          if git fetch -q --depth=1 origin assay/sample-journeys; then git checkout -q -b pub FETCH_HEAD; else git checkout -q --orphan pub; fi
-          cp -R ../publish/journeys .
-          printf '%s\n' '# Assay journeys (sample)' '' 'Journey reports from .github/workflows/journeys-e2e.yml: journeys/runs/<run>/<device>/journey-report.v1.json and its screenshots.' 'Schema: schemas/journeys/journey-report.v1.schema.json on main. Not the ratified .assay/ output.' > README.md
-          git add -A
-          git commit -q -m "Journeys run ${RUN_ID}"
-          git push -q origin pub:assay/sample-journeys
+          # Each run writes only journeys/runs/<run>/, so on a rejected push it is safe to rebuild on the new tip.
+          for attempt in 1 2 3 4 5; do
+            rm -rf pub && git init -q pub && cd pub
+            git config user.name 'assay-journeys'
+            git config user.email 'assay-journeys@users.noreply.github.com'
+            git remote add origin "https://x-access-token:${TOKEN}@github.com/${REPO}.git"
+            if git fetch -q --depth=1 origin assay/sample-journeys; then git checkout -q -b pub FETCH_HEAD; else git checkout -q --orphan pub; fi
+            cp -R ../publish/journeys .
+            printf '%s\n' '# Assay journeys (sample)' '' 'Journey reports from .github/workflows/journeys-e2e.yml: journeys/runs/<run>/<device>/journey-report.v1.json and its screenshots.' 'Schema: schemas/journeys/journey-report.v1.schema.json on main. Not the ratified .assay/ output.' > README.md
+            git add -A
+            git commit -q -m "Journeys run ${RUN_ID}"
+            if git push -q origin pub:assay/sample-journeys; then exit 0; fi
+            cd .. && sleep $((attempt * 5))
+          done
+          echo "could not publish after 5 attempts" >&2
+          exit 1
