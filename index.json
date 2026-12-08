@@ -1,50 +1,27 @@
 {
   "activeRuns": [],
-  "latestComplete": "20261204T124503Z-7e1d9ca",
+  "latestComplete": "20261208T082331Z-55801b0",
   "producer": {
     "app": "Assay",
     "runnerContract": "1.1.0"
   },
   "runs": [
     {
-      "createdAt": "2026-12-04T12:45:03.172118668Z",
-      "findingsRef": "runs/20261204T124503Z-7e1d9ca/findings.sarif",
+      "createdAt": "2026-12-08T08:23:31.609502575Z",
+      "findingsRef": "runs/20261208T082331Z-55801b0/findings.sarif",
       "gate": {
         "passed": false,
         "provingTestsPassed": 0,
         "provingTestsRequired": 70
       },
-      "manifestDigest": "9f09da460e216faa49bd0d9c3035fb4d5961479282850abfe640707ce4610f23",
-      "manifestRef": "runs/20261204T124503Z-7e1d9ca/manifest.sha256",
-      "path": "runs/20261204T124503Z-7e1d9ca",
-      "runId": "20261204T124503Z-7e1d9ca",
-      "runRef": "runs/20261204T124503Z-7e1d9ca/run.json",
-      "sourceCommit": "7e1d9ca39a9a2dddc3ce4dd7763d4ca422be6a28",
+      "manifestDigest": "ef658e5bec8c04f13b82721a0476c741cc51502398d0a55095f85e576764b182",
+      "manifestRef": "runs/20261208T082331Z-55801b0/manifest.sha256",
+      "path": "runs/20261208T082331Z-55801b0",
+      "runId": "20261208T082331Z-55801b0",
+      "runRef": "runs/20261208T082331Z-55801b0/run.json",
+      "sourceCommit": "55801b0b1a140c1c9797164ba0aa5e0f4e34a8b3",
       "status": "complete",
-      "statusRef": "runs/20261204T124503Z-7e1d9ca/status.json",
-      "summary": {
-        "sev1": 12,
-        "sev2": 45,
-        "sev3": 13,
-        "sev4": 0
-      }
-    },
-    {
-      "createdAt": "2026-12-02T06:03:11.079006076Z",
-      "findingsRef": "runs/20261202T060311Z-6f2193d/findings.sarif",
-      "gate": {
-        "passed": false,
-        "provingTestsPassed": 0,
-        "provingTestsRequired": 70
-      },
-      "manifestDigest": "a2cd0a5809cb1a994e4b28ca0a7fe103d0b5a1a7ab7b106279b00770f328eb16",
-      "manifestRef": "runs/20261202T060311Z-6f2193d/manifest.sha256",
-      "path": "runs/20261202T060311Z-6f2193d",
-      "runId": "20261202T060311Z-6f2193d",
-      "runRef": "runs/20261202T060311Z-6f2193d/run.json",
-      "sourceCommit": "6f2193de4ea0e0c4fb7762b708a1414849ce1fc4",
-      "status": "complete",
-      "statusRef": "runs/20261202T060311Z-6f2193d/status.json",
+      "statusRef": "runs/20261208T082331Z-55801b0/status.json",
       "summary": {
         "sev1": 12,
         "sev2": 45,
