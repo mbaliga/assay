@@ -274,6 +274,9 @@ fun main() {
         check(parsed.failedStep!!.label.startsWith("assertCondition") && parsed.failedStep!!.label.contains("Checkout")) { parsed.failedStep!! }
         check(parsed.failureMessage == "Assertion is false: \"Checkout\" is visible") { parsed.failureMessage!! }
         check(parsed.failedScreenshots == setOf("step-005-assertCondition-Checkout.png")) { parsed.failedScreenshots }
+        // defineVariables carries Maestro's environment (values, and the device id): only the names are kept.
+        val first = parsed.steps.first().label
+        check(first.startsWith("defineVariables") && first.contains("MAESTRO_API_URL") && !first.contains("127.0.0.1") && !first.contains("emulator-")) { first }
     }
 
     test("the step log parser tolerates junk and never throws") {

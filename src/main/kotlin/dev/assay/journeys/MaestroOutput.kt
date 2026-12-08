@@ -61,8 +61,11 @@ object MaestroCommands {
         val obj = command as? JsonValue.Obj ?: return "unknown step"
         val (name, args) = obj.values.entries.firstOrNull() ?: return "unknown step"
         val short = name.removeSuffix("Command")
-        val detail = when (args) {
-            is JsonValue.Obj -> args.values.filterKeys { it != "optional" && it != "label" && it != "sourceDescription" }
+        val detail = when {
+            // Maestro puts every MAESTRO_* environment variable (and the device id) into defineVariables: names only.
+            short == "defineVariables" && args is JsonValue.Obj ->
+                (args.values["env"] as? JsonValue.Obj)?.values?.keys?.sorted()?.joinToString(", ", " ") ?: ""
+            args is JsonValue.Obj -> args.values.filterKeys { it != "optional" && it != "label" && it != "sourceDescription" }
                 .let { if (it.isEmpty()) "" else " " + Json.stringify(JsonValue.Obj(LinkedHashMap(it))) }
             else -> ""
         }
