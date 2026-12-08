@@ -1,8 +1,7 @@
 # A critical journey that should pass: open the app, enter a name, continue, see the greeting.
 appId: dev.assayjourney
 ---
-- launchApp:
-    clearState: true
+- runFlow: common/launch.yaml
 - assertVisible: "Welcome"
 - takeScreenshot: welcome
 - tapOn: "Your name"

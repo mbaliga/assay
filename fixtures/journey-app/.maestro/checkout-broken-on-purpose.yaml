@@ -2,7 +2,7 @@
 # FAILED at the assertVisible step, with a screenshot of the screen it failed on.
 appId: dev.assayjourney
 ---
-- launchApp
+- runFlow: common/launch.yaml
 - assertVisible: "Welcome"
 - assertVisible: "Checkout"
 - tapOn: "Pay now"

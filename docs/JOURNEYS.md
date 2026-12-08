@@ -25,7 +25,7 @@ appId: dev.assayjourney
 ```
 
 Put a repository's journeys in one folder (Maestro's convention is `.maestro/`). Every `*.yaml` there except
-`config.yaml` is one journey.
+`config.yaml` is one journey. Flows in subfolders are not run on their own, so shared steps (for example `common/launch.yaml`, used with `runFlow`) go there.
 
 ## Running
 
