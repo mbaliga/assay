@@ -168,3 +168,13 @@ On a phone, with the debug or release build:
 10. Runs: Share to Fonebrew Audit and Share status to Orrery open the system share sheet with a short plain-text message; confirm Fonebrew and Orrery appear as targets if installed and that no secret is in the text.
 11. Bench: swipe a Needs you line left (it moves to Snoozed) and right (it opens). A swipe that starts in the top margin or on a Running line still changes room. Spread two fingers on a Needs you line or a candidate: it opens.
 12. Settings, Appearance, Density: Compact fits visibly more lines; buttons stay easy to hit. A running mark pulses three times and stops; a failed mark contracts once. With the phone's animations off nothing moves.
+
+## Owner checks: journeys on a real phone (NEEDS-DEVICE-VALIDATION)
+J1 is proven on a CI emulator only. On a computer with a USB-connected phone (developer options and USB debugging on,
+the computer's key accepted), with Maestro 2.13.0 installed and `adb devices` listing the phone as `device`:
+1. Build the fixture: `cd fixtures/journey-app && ./gradlew assembleDebug`.
+2. Run: `assay journeys-run --apk fixtures/journey-app/app/build/outputs/apk/debug/app-debug.apk --app-id dev.assayjourney --flows fixtures/journey-app/.maestro --out journeys-out`. Expect exit 1: greet PASSED, checkout-broken-on-purpose FAILED.
+3. Open `journeys-out/runs/<run>/<device-key>/journey-report.v1.json`: the device is `physical`, with your phone's maker, model, Android version and screen size; the failure names the `assertCondition … Checkout` step; the report contains no device serial (compare with `adb devices`).
+4. Open the screenshots: greet has two (`welcome`, `greeted`) at the phone's resolution; the checkout failure shot shows the screen at the moment the Checkout check failed. Note whether `playStoreReady` matches what Play Console accepts when you upload one.
+5. With two phones connected, the run refuses without `--device <serial>`; with it, each phone gets its own `<device-key>` folder.
+6. Watch network use during a run (for example with a firewall log): Maestro should make no calls beyond the phone and localhost.

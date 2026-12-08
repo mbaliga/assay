@@ -1,0 +1,192 @@
+name: Journeys end-to-end
+
+# Proves `assay journeys-run` on a real Android emulator: the fixture app's greet journey must pass, its deliberately
+# broken checkout journey must fail at the named step with a screenshot, and the report must hold no device serial.
+# The report and screenshots are pushed to assay/sample-journeys (the journeys output branch), and the full output,
+# including Maestro's raw logs, is kept as a workflow artifact.
+
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'fixtures/journeys/**'
+      - 'schemas/journeys/**'
+      - 'fixtures/journey-app/**'
+      - 'scripts/journeys-e2e-run.sh'
+      - '.github/workflows/journeys-e2e.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: journeys-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Maestro CLI, pinned by version and by the SHA-256 of its release archive.
+  MAESTRO_VERSION: '2.13.0'
+  MAESTRO_SHA256: 'ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff'
+
+jobs:
+  # The app under test is built in its own job and handed over as an artifact; the job that runs it never builds it.
+  build-fixture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+      - name: Install the Android platform
+        run: yes | sdkmanager --licenses >/dev/null && sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Build the fixture APK
+        working-directory: fixtures/journey-app
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: journey-fixture-apk
+          path: fixtures/journey-app/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+  journeys:
+    needs: build-fixture
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: assay-engine
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: journey-fixture-apk
+          path: fixture-apk
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Build the Assay CLI
+        run: gradle -p assay-engine installDist --no-daemon
+      - name: Install pinned Maestro
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip"
+          echo "${MAESTRO_SHA256}  $RUNNER_TEMP/maestro.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "MAESTRO_HOME=$RUNNER_TEMP/maestro" >> "$GITHUB_ENV"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the journeys on an emulator
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+          SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash assay-engine/scripts/journeys-e2e-run.sh
+      - name: Assert the report
+        env:
+          RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, pathlib
+          code = int(pathlib.Path('journeys-exit-code').read_text().strip())
+          assert code == 1, f'expected exit 1 (one journey fails on purpose), got {code}'
+          run = pathlib.Path('journeys-out/runs') / os.environ['RUN_ID']
+          devices = [d for d in run.iterdir() if d.is_dir()]
+          assert len(devices) == 1, devices
+          dev = devices[0]
+          report = json.loads((dev / 'journey-report.v1.json').read_text())
+          assert report['outcome'] == 'SOME_FAILED', report['outcome']
+          assert report['device']['kind'] == 'emulator', report['device']
+          assert report['device']['screenWidthPx'] and report['device']['screenHeightPx'], report['device']
+          j = {x['id']: x for x in report['journeys']}
+          greet, broken = j['greet'], j['checkout-broken-on-purpose']
+          assert greet['result'] == 'PASSED' and greet['exitCode'] == 0, greet
+          taken = [s for s in greet['screenshots'] if s['source'] == 'takeScreenshot']
+          assert len(taken) == 2, greet['screenshots']
+          assert [s['path'].rsplit('/', 1)[1] for s in taken] == ['01-welcome.png', '02-greeted.png'], taken  # flow order, not name order
+          assert broken['result'] == 'FAILED', broken
+          f = broken['failure']
+          assert f['step'] and 'Checkout' in f['step'], f
+          assert f['screenshot'] and (dev / f['screenshot']).is_file(), f
+          for s in greet['screenshots'] + broken['screenshots']:
+              assert (dev / s['path']).is_file(), s
+          text = (dev / 'journey-report.v1.json').read_text()
+          assert 'emulator-5554' not in text, 'device serial leaked into the report'
+          print('journeys report OK:', report['device']['model'], report['summary'])
+          print('failed at step', f['stepIndex'], f['step'], '-', f['message'][:200])
+          PY
+      - name: Keep the full output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: journeys-output
+          path: journeys-out
+          if-no-files-found: warn
+      - name: Stage the report for the output branch (without Maestro's raw logs)
+        run: |
+          set -euo pipefail
+          mkdir -p publish/journeys
+          rsync -a --exclude 'maestro/' journeys-out/runs publish/journeys/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: journeys-publish
+          path: publish
+
+  publish:
+    needs: journeys
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: journeys-publish
+          path: publish
+      - name: Push to assay/sample-journeys
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          # Each run writes only journeys/runs/<run>/, so on a rejected push it is safe to rebuild on the new tip.
+          for attempt in 1 2 3 4 5; do
+            rm -rf pub && git init -q pub && cd pub
+            git config user.name 'assay-journeys'
+            git config user.email 'assay-journeys@users.noreply.github.com'
+            git remote add origin "https://x-access-token:${TOKEN}@github.com/${REPO}.git"
+            if git fetch -q --depth=1 origin assay/sample-journeys; then git checkout -q -b pub FETCH_HEAD; else git checkout -q --orphan pub; fi
+            cp -R ../publish/journeys .
+            printf '%s\n' '# Assay journeys (sample)' '' 'Journey reports from .github/workflows/journeys-e2e.yml: journeys/runs/<run>/<device>/journey-report.v1.json and its screenshots.' 'Schema: schemas/journeys/journey-report.v1.schema.json on main. Not the ratified .assay/ output.' > README.md
+            git add -A
+            git commit -q -m "Journeys run ${RUN_ID}"
+            if git push -q origin pub:assay/sample-journeys; then exit 0; fi
+            cd .. && sleep $((attempt * 5))
+          done
+          echo "could not publish after 5 attempts" >&2
+          exit 1

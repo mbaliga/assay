@@ -1,0 +1,8 @@
+# DELIBERATELY FAILING: this app has no checkout. The journeys pipeline must report this flow as
+# FAILED at the assertVisible step, with a screenshot of the screen it failed on.
+appId: dev.assayjourney
+---
+- runFlow: common/launch.yaml
+- assertVisible: "Welcome"
+- assertVisible: "Checkout"
+- tapOn: "Pay now"

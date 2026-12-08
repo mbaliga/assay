@@ -1,0 +1,18 @@
+# Shared start for the fixture's journeys (in a subfolder, so `assay journeys-run` does not run it on its own).
+# On a slow, freshly booted emulator Android can kill the relaunched process while it is still removing the task
+# that clearState stopped (seen on CI: "Destroy timeout of remove-task ... Killing ... remove task"), leaving a
+# blank splash screen. If the first screen is not up, launch once more and wait for it; a second miss is a real failure.
+appId: dev.assayjourney
+---
+- launchApp:
+    clearState: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    when:
+      notVisible: "Welcome"
+    commands:
+      - launchApp
+      - extendedWaitUntil:
+          visible: "Welcome"
+          timeout: 20000
