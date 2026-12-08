@@ -279,6 +279,11 @@ fun main() {
         check(first.startsWith("defineVariables") && first.contains("MAESTRO_API_URL") && !first.contains("127.0.0.1") && !first.contains("emulator-")) { first }
     }
 
+    test("takeScreenshot shots keep the order the flow took them in (real Maestro 2.13.0 log)") {
+        val parsed = MaestroCommands.parse(Files.readString(Path.of("fixtures/journeys/maestro-2.13.0-passed-commands.json")))
+        check(parsed.failedStep == null && parsed.takenInOrder == listOf("welcome.png", "greeted.png")) { parsed.takenInOrder }
+    }
+
     test("the step log parser tolerates junk and never throws") {
         check(MaestroCommands.parse(null).steps.isEmpty())
         check(MaestroCommands.parse("{not json").steps.isEmpty())

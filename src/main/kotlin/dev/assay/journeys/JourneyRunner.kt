@@ -131,7 +131,7 @@ class JourneyRunner(private val exec: Exec = Exec.SYSTEM, private val clock: () 
             if (commandsFile != null && Files.isRegularFile(commandsFile)) Files.readString(commandsFile).replace(serial, "[device]") else null,
         )
         val failedRun = outcome.exitCode != null && outcome.exitCode != 0
-        val screenshots = if (bundle == null) emptyList() else collectScreenshots(bundle, journeyDir, parsed.failedScreenshots, failedRun)
+        val screenshots = if (bundle == null) emptyList() else collectScreenshots(bundle, journeyDir, parsed.failedScreenshots, parsed.takenInOrder, failedRun)
         val status = when {
             outcome.exitCode == null -> JourneyStatus.ERROR
             outcome.exitCode == 0 -> JourneyStatus.PASSED
@@ -184,12 +184,17 @@ class JourneyRunner(private val exec: Exec = Exec.SYSTEM, private val clock: () 
      * shots, then the step screenshots Maestro took (labelled "failure" when they belong to the failed step, or, when
      * Maestro recorded no artifact names, the last one of a failed run; otherwise "step"). Paths are relative to the report.
      */
-    private fun collectScreenshots(bundle: Path, journeyDir: Path, failedNames: Set<String>, failedRun: Boolean): List<Screenshot> {
+    private fun collectScreenshots(
+        bundle: Path, journeyDir: Path, failedNames: Set<String>, takenOrder: List<String>, failedRun: Boolean,
+    ): List<Screenshot> {
         val shotsDir = journeyDir.resolve("screenshots")
         fun pngs(dir: Path): List<Path> = if (!Files.isDirectory(dir)) emptyList() else Files.walk(dir).use { s ->
             s.filter { it.isRegularFile() && it.extension.equals("png", true) && !Files.isSymbolicLink(it) }.sorted().toList()
         }
-        val taken = pngs(bundle.resolve("takeScreenshot")).map { it to "takeScreenshot" }
+        // In the order the flow took them (from commands.json); any it did not list follow, by name.
+        val taken = pngs(bundle.resolve("takeScreenshot"))
+            .sortedBy { p -> takenOrder.indexOf(p.name).let { if (it < 0) Int.MAX_VALUE else it } }
+            .map { it to "takeScreenshot" }
         val stepShots = pngs(bundle.resolve("screenshots"))
         val fallback = if (failedRun && failedNames.isEmpty()) stepShots.lastOrNull() else null
         val steps = stepShots.map { it to if (it.name in failedNames || it == fallback) "failure" else "step" }

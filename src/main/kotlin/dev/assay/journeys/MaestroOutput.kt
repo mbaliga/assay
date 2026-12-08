@@ -21,6 +21,8 @@ object MaestroCommands {
         val failedStep: JourneyStep?,
         val failureMessage: String?,
         val failedScreenshots: Set<String> = emptySet(),
+        /** File names of takeScreenshot shots in the order the flow took them (TAKE_SCREENSHOT artifacts). */
+        val takenInOrder: List<String> = emptyList(),
     )
 
     fun parse(text: String?): Parsed {
@@ -30,31 +32,33 @@ object MaestroCommands {
         var failedDepth = -1
         var message: String? = null
         var shots: Set<String> = emptySet()
+        val taken = mutableListOf<String>()
         val steps = root.values.take(MAX_STEPS).mapIndexedNotNull { i, entry ->
             val obj = entry as? JsonValue.Obj ?: return@mapIndexedNotNull null
             val metadata = obj.values["metadata"] as? JsonValue.Obj
             val status = (metadata?.values?.get("status") as? JsonValue.Str)?.value ?: "UNKNOWN"
             val step = JourneyStep(i + 1, label(obj.values["command"]), status)
+            taken += artifactNames(metadata?.values?.get("artifacts"), "TAKE_SCREENSHOT").filter { it !in taken }
             val depth = (metadata?.values?.get("depth") as? JsonValue.Num)?.value?.toInt() ?: 0
             if (status == "FAILED" && depth >= failedDepth) {
                 failed = step
                 failedDepth = depth
                 val error = metadata?.values?.get("error") as? JsonValue.Obj
                 message = (error?.values?.get("message") as? JsonValue.Str)?.value ?: message
-                shots = screenshotNames(metadata?.values?.get("artifacts"))
+                shots = artifactNames(metadata?.values?.get("artifacts"), "SCREENSHOT").toSet()
             }
             step
         }
-        return Parsed(steps, failed, message?.let { clean(it) }, shots)
+        return Parsed(steps, failed, message?.let { clean(it) }, shots, taken)
     }
 
-    private fun screenshotNames(artifacts: JsonValue?): Set<String> =
+    private fun artifactNames(artifacts: JsonValue?, wanted: String): List<String> =
         (artifacts as? JsonValue.Arr)?.values.orEmpty().mapNotNull { a ->
             val o = a as? JsonValue.Obj ?: return@mapNotNull null
             val kind = ((o.values["type"] ?: o.values["kind"]) as? JsonValue.Str)?.value
             val path = (o.values["path"] as? JsonValue.Str)?.value ?: return@mapNotNull null
-            if (kind != null && kind != "SCREENSHOT") null else path.substringAfterLast('/')
-        }.toSet()
+            if (kind != null && kind != wanted) null else path.substringAfterLast('/')
+        }
 
     /** "assertConditionCommand {condition: ...}" becomes "assertCondition {...}", short, redacted, on one line. */
     fun label(command: JsonValue?): String {

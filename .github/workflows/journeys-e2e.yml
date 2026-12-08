@@ -127,6 +127,7 @@ jobs:
           assert greet['result'] == 'PASSED' and greet['exitCode'] == 0, greet
           taken = [s for s in greet['screenshots'] if s['source'] == 'takeScreenshot']
           assert len(taken) == 2, greet['screenshots']
+          assert [s['path'].rsplit('/', 1)[1] for s in taken] == ['01-welcome.png', '02-greeted.png'], taken  # flow order, not name order
           assert broken['result'] == 'FAILED', broken
           f = broken['failure']
           assert f['step'] and 'Checkout' in f['step'], f
