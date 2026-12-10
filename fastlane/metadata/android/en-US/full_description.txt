@@ -1,0 +1,39 @@
+Assay is a phone console for security audits of your Android repositories. It starts the audit in your own repository's GitHub Actions, shows you the results, worst first, and asks you before anything is changed. There is no Assay server and no Assay account: the app talks to GitHub, and to nothing else.
+
+HOW IT WORKS
+• Connect GitHub with a fine-grained personal access token that you create. The app links to GitHub's token form with the permissions already chosen. The token is stored encrypted with a key held in the Android Keystore and is kept out of Android backups.
+• Pick repositories. For each one, Assay opens a pull request that adds an audit workflow. You review it and merge it yourself. Assay never merges anything.
+• Tap Run audit now, or let the workflow run on its weekly schedule. The scanners run on GitHub's runners (or on a self-hosted runner you name), not on your phone. The results are written to a branch of your repository, and the app reads them from there.
+
+THE SCANNERS
+Gitleaks, Semgrep and OSV-Scanner, and optionally MobSF. Only these scanners create findings. AI never does.
+
+READING RESULTS
+• Findings are listed worst first, with the file, the rule and a link to the exact line on GitHub.
+• Filter by scanner or by what is new since the last run.
+• Hide a finding on your phone, or snooze a line until the next run.
+• Run state is shown as a shape and a word: Queued, Running, Complete, Partial, Failed, Unverified or No run yet. Colour is never the only signal.
+• Complete is shown only when the published results match the commit that was audited. Missing or mismatched results are shown as Unverified, never as zero findings.
+
+FIXES, WITH A HUMAN IN CHARGE
+• Propose a fix asks your repository's workflow to write a patch and a proving test, then check them. Nothing is applied.
+• A candidate fix can be approved or rejected only after its proof has passed. Approve needs a press and hold. Reject asks for a reason. The decision is recorded under your GitHub login.
+• Open a pull request for an approved fix. Assay does not merge it.
+• Accept a risk by opening a pull request that adds a dated, expiring entry to your repository's accepted-risk file. The finding stays a finding.
+• Create a GitHub issue for a finding after you read the draft. Secret findings never get an issue.
+
+CHOOSING A MODEL
+AI is optional and only writes explanations and proposed fixes. In Settings you choose where the model runs: a cloud provider (Anthropic, OpenAI, DeepSeek, Grok or Gemini), ASOM on a self-hosted runner, or a test provider that writes a placeholder patch. Cloud models are marked as outside services, and the app shows which host a key goes to. Cloud keys are never entered in the app. You add them as a GitHub Actions secret on your repository, so the model call is made by your workflow, not by the app.
+
+WORKS WITHOUT GITHUB
+• Scan an APK: pick an APK with the system file picker for a local quick check of package details, SDK range, signing certificate, debuggable and backup flags, permissions, exported components and native libraries. The file is not uploaded. It is labelled a Local quick check and is not the same as a full audit.
+• Open verified audit: open a JSON snapshot exported by the Assay command-line tool. The app checks it before showing it.
+• Explore the sample: clearly labelled sample data.
+
+PRIVACY
+No analytics, no ads, no tracking. The developer receives nothing from the app. The only network destination is GitHub (api.github.com), and only after you tap a button that starts a GitHub action. Links you open go to github.com in your browser. If the app crashes, the report stays on your phone unless you choose to share it.
+
+MAKE IT YOUR OWN
+Dark or light theme (or follow the phone), compact or comfortable lists, three levels of detail for proofs, optional haptics, and an immersive mode with swipe and keyboard navigation.
+
+Assay is made by A System of Cells. Support: assay@asystemofcells.com
