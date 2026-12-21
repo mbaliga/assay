@@ -288,7 +288,12 @@ jobs:
             --work-dir "$WORK" --ai "$INPUT_AI" --online)
           if [[ "$INPUT_PUSH" == "true" ]]; then ARGS+=(--push); fi
           if [[ "$INPUT_SCANNERS" == *mobsf* ]]; then
-            APK="$(find "$SCAN_DIR" -path '*/build/outputs/apk/debug/*.apk' | sort | head -n 1)"
+            # Debug APKs land in build/outputs/apk/debug/ or, with product flavors,
+            # build/outputs/apk/<flavor>/debug/. Prefer the app module's.
+            APK="$( { find "$SCAN_DIR/app" -path '*/build/outputs/apk/*' -path '*/debug/*' -name '*.apk' 2>/dev/null | sort; \
+                     find "$SCAN_DIR" -path '*/build/outputs/apk/*' -path '*/debug/*' -name '*.apk' | sort; } | awk 'NR==1')"
+            [[ -n "$APK" ]] || echo "::warning::No debug APK was found under build/outputs/apk after the build."
+            [[ -z "$APK" ]] || echo "APK for MobSF: ${APK#"$SCAN_DIR"/}"
             ARGS+=(--mobsf-image "$MOBSF_IMAGE" --mobsf-base-uri http://127.0.0.1:8000/api/v1
               --mobsf-api-key-file "$RUNNER_TEMP/assay-mobsf-secrets/api-key")
             [[ -n "$APK" ]] && ARGS+=(--apk "$APK")
