@@ -28,6 +28,9 @@ interface ExternalScannerAdapter {
     val expectedVersion: String
     val outputFormat: String
 
+    /** A plain reason for an exit code the adapter knows, or null for the generic message. */
+    fun failureReason(exitCode: Int): String? = null
+
     fun versionCommand(executable: Path, workingDirectory: Path): ScannerCommand = ScannerCommand(
         executable = executable,
         arguments = listOf("--version"),
@@ -150,6 +153,13 @@ object OsvAdapter : ExternalScannerAdapter {
     override val scanner = Scanner.OSV
     override val expectedVersion = ToolCatalog.OSV_VERSION
     override val outputFormat = "sarif"
+
+    // OSV-Scanner 2.x exits 128 when it found no package inventory. That is not a pass: the
+    // dependencies were never checked. Gradle builds are only readable from a lockfile.
+    override fun failureReason(exitCode: Int): String? = when (exitCode) {
+        128 -> "no dependency file it can read (Gradle needs gradle.lockfile or gradle/verification-metadata.xml), so dependencies were not checked"
+        else -> null
+    }
 
     override fun versionCommand(executable: Path, workingDirectory: Path): ScannerCommand = ScannerCommand(
         executable = executable,
@@ -292,7 +302,8 @@ class ScannerOrchestrator(
             )
             val result = runner.run(command)
             if (result.exitCode !in command.allowedExitCodes) {
-                return ScannerOutcome.Failed(adapter.scanner, "scanner process failed", result.exitCode)
+                val reason = adapter.failureReason(result.exitCode) ?: "scanner process failed (exit ${result.exitCode})"
+                return ScannerOutcome.Failed(adapter.scanner, reason, result.exitCode)
             }
             if (!Files.isRegularFile(outputPath)) {
                 return ScannerOutcome.Failed(adapter.scanner, "scanner produced no report", result.exitCode)

@@ -61,6 +61,10 @@ on:
         description: Path of the pinned Semgrep rules, relative to the Assay checkout.
         type: string
         default: rules/android-baseline.yml
+      allow_partial:
+        description: Report a PARTIAL audit (a scanner could not run) as a warning instead of a failed job. For reporting runs such as the fleet audit; the .assay/ output still says PARTIAL.
+        type: boolean
+        default: false
       artifact_name:
         description: Name of the uploaded .assay/ artifact.
         type: string
@@ -104,6 +108,7 @@ jobs:
       INPUT_PUSH: ${{ inputs.push }}
       INPUT_RUNS_ON: ${{ inputs.runs_on }}
       INPUT_SEMGREP_CONFIG: ${{ inputs.semgrep_config }}
+      INPUT_ALLOW_PARTIAL: ${{ inputs.allow_partial }}
     steps:
       - name: Validate inputs
         shell: bash
@@ -296,7 +301,13 @@ jobs:
           export GIT_CONFIG_KEY_0="http.${SERVER_URL}/.extraheader"
           export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $B64"
           unset GH_PUSH_TOKEN
-          assay-engine/build/install/assay/bin/assay "${ARGS[@]}"
+          status=0
+          assay-engine/build/install/assay/bin/assay "${ARGS[@]}" || status=$?
+          if [[ "$status" == "2" && "$INPUT_ALLOW_PARTIAL" == "true" ]]; then
+            echo "::warning::Audit PARTIAL: a scanner could not run (see the explanation above)."
+            status=0
+          fi
+          exit "$status"
 
       - name: Remove MobSF and secrets
         if: always()

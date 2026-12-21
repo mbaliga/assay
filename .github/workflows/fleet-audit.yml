@@ -37,6 +37,7 @@ jobs:
       output_branch: assay/fleet-unused
       scanners: gitleaks,semgrep,osv
       push: false
+      allow_partial: true
       artifact_name: fleet-source-${{ matrix.app.name }}
 
   apk:
@@ -59,6 +60,7 @@ jobs:
       scanners: mobsf
       build_apk: true
       push: false
+      allow_partial: true
       artifact_name: fleet-apk-${{ matrix.app.name }}
 
   summary:
