@@ -13,6 +13,14 @@ on:
         description: Ref of the scanned repository to audit (empty = the caller's own ref/sha).
         type: string
         default: ''
+      source_repository:
+        description: owner/name of a public repository to audit instead of the caller (empty = the caller). Use with push false.
+        type: string
+        default: ''
+      submodules:
+        description: Check out the scanned repository's submodules (needed to build an APK that uses them).
+        type: boolean
+        default: false
       target_dir:
         description: Subdirectory of the checkout to scan.
         type: string
@@ -87,6 +95,7 @@ jobs:
       contents: write
     env:
       INPUT_SOURCE_REF: ${{ inputs.source_ref }}
+      INPUT_SOURCE_REPOSITORY: ${{ inputs.source_repository }}
       INPUT_TARGET_DIR: ${{ inputs.target_dir }}
       INPUT_OUTPUT_BRANCH: ${{ inputs.output_branch }}
       INPUT_SCANNERS: ${{ inputs.scanners }}
@@ -107,13 +116,20 @@ jobs:
           [[ "$INPUT_RUNS_ON" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ ]] || { echo "invalid runs_on"; exit 1; }
           [[ "$INPUT_AI" =~ ^(off|fake|asom|cloud:(anthropic|openai|deepseek|grok|gemini))$ ]] || { echo "invalid ai"; exit 1; }
           [[ "$INPUT_AI_MODEL" =~ ^[A-Za-z0-9._:/-]{0,128}$ ]] || { echo "invalid ai_model"; exit 1; }
+          if [[ -n "$INPUT_SOURCE_REPOSITORY" ]]; then
+            [[ "$INPUT_SOURCE_REPOSITORY" =~ ^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$ && "$INPUT_SOURCE_REPOSITORY" != *..* ]] || { echo "invalid source_repository"; exit 1; }
+            # Another repository's output is never pushed into the caller.
+            [[ "$INPUT_PUSH" == "false" ]] || { echo "source_repository needs push: false"; exit 1; }
+          fi
 
       # The scanned repository is untrusted. Its checkout carries no credentials.
       - name: Check out the target
         uses: actions/checkout@v4
         with:
+          repository: ${{ inputs.source_repository || github.repository }}
           ref: ${{ inputs.source_ref }}
           path: target
+          submodules: ${{ inputs.submodules && 'recursive' || 'false' }}
           persist-credentials: false
 
       - name: Check out Assay
@@ -248,9 +264,9 @@ jobs:
         shell: bash
         env:
           GH_PUSH_TOKEN: ${{ github.token }}
-          REMOTE_URL: ${{ github.server_url }}/${{ github.repository }}.git
+          REMOTE_URL: ${{ github.server_url }}/${{ inputs.source_repository || github.repository }}.git
           SERVER_URL: ${{ github.server_url }}
-          SOURCE_REPO: ${{ github.repository }}
+          SOURCE_REPO: ${{ inputs.source_repository || github.repository }}
           # The model key reaches only this step, and from here only the JVM that calls the provider:
           # scanner subprocesses start with a cleared environment. Empty when the secret is not set.
           ASSAY_MODEL_KEY: ${{ secrets.ASSAY_MODEL_KEY }}

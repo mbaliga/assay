@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Release check per app from downloaded fleet-audit artifacts.
+
+Usage: fleet_summary.py DIR [--json]
+
+DIR holds one folder per artifact (fleet-source-<app>, fleet-apk-<app>), each the .assay/ tree
+the audit wrote. An app is NOT READY when any pass found a secret (Gitleaks) or a SEV1/SEV2
+finding; it is NOT CHECKED when a pass is missing or not COMPLETE, because a release check that
+could not run must never read as ready. Reads only; never invents a finding.
+"""
+import json
+import pathlib
+import sys
+from collections import Counter
+
+BLOCKING = {"SEV1", "SEV2"}
+
+
+def read_pass(folder: pathlib.Path):
+    index_path = folder / "assay-index.v1.json"
+    if not index_path.is_file():
+        return {"state": "MISSING", "explanation": "no audit output (the job failed before writing it)", "results": []}
+    index = json.loads(index_path.read_text())
+    results = []
+    for ref in index.get("findingFiles", []):
+        rel = ref.get("path", "") if isinstance(ref, dict) else str(ref)
+        if not rel.endswith(".sarif"):
+            continue
+        # Paths are relative to runs/<runId>/ (assay-index.v1 FindingFileRef); ".." is refused.
+        if ".." in pathlib.PurePosixPath(rel).parts:
+            continue
+        path = (folder / "runs" / str(index.get("runId", "")) / rel).resolve()
+        if folder.resolve() not in path.parents or not path.is_file():
+            continue
+        sarif = json.loads(path.read_text())
+        for run in sarif.get("runs", []):
+            for r in run.get("results", []):
+                props = r.get("properties", {})
+                loc = ""
+                try:
+                    phys = r["locations"][0]["physicalLocation"]
+                    loc = f'{phys["artifactLocation"]["uri"]}:{phys.get("region", {}).get("startLine", "")}'
+                except (KeyError, IndexError):
+                    pass
+                results.append({
+                    "scanner": props.get("scannerName", "?"),
+                    "rule": props.get("ruleId", r.get("ruleId", "?")),
+                    "severity": props.get("assaySeverity", "?"),
+                    "where": loc,
+                })
+    return {"state": index.get("completeness", "?"), "explanation": index.get("explanation") or "", "results": results}
+
+
+def verdict(passes):
+    findings = [f for p in passes.values() for f in p["results"]]
+    blocking = [f for f in findings if f["severity"] in BLOCKING or f["scanner"] == "Gitleaks"]
+    not_run = [k for k, p in passes.items() if p["state"] != "COMPLETE"]
+    if blocking:
+        state = "NOT READY"
+    elif not_run:
+        state = "NOT CHECKED"
+    else:
+        state = "READY"
+    return state, findings, blocking, not_run
+
+
+def main(argv):
+    root = pathlib.Path(argv[1])
+    as_json = "--json" in argv
+    apps = {}
+    for folder in sorted(p for p in root.iterdir() if p.is_dir()) if root.is_dir() else []:
+        name = folder.name
+        for kind in ("source", "apk"):
+            prefix = f"fleet-{kind}-"
+            if name.startswith(prefix):
+                apps.setdefault(name[len(prefix):], {})[kind] = read_pass(folder)
+    for app in apps.values():
+        for kind in ("source", "apk"):
+            app.setdefault(kind, {"state": "MISSING", "explanation": "no artifact", "results": []})
+
+    report = {}
+    for app, passes in sorted(apps.items()):
+        state, findings, blocking, not_run = verdict(passes)
+        report[app] = {
+            "state": state,
+            "passes": {k: {"state": p["state"], "explanation": p["explanation"][:300], "findings": len(p["results"])} for k, p in passes.items()},
+            "bySeverity": dict(Counter(f["severity"] for f in findings)),
+            "byScanner": dict(Counter(f["scanner"] for f in findings)),
+            "topRules": Counter(f"{f['scanner']} {f['rule']}" for f in findings).most_common(8),
+            "blocking": blocking[:20],
+        }
+    if as_json:
+        print(json.dumps(report, indent=2))
+        return 0
+    print("## Release check\n")
+    if not report:
+        print("No audit artifacts were found.")
+        return 0
+    print("| App | Release check | Findings | Blocking | Source pass | APK pass |")
+    print("|---|---|---|---|---|---|")
+    for app, r in report.items():
+        mark = {"READY": "✓ Ready", "NOT READY": "✗ Not ready", "NOT CHECKED": "? Not checked"}[r["state"]]
+        total = sum(r["bySeverity"].values())
+        print(f"| {app} | {mark} | {total} | {len(r['blocking'])} | {r['passes']['source']['state']} | {r['passes']['apk']['state']} |")
+    for app, r in report.items():
+        print(f"\n### {app}\n")
+        print("Severity: " + (", ".join(f"{k} {v}" for k, v in sorted(r["bySeverity"].items())) or "none"))
+        print("\nScanners: " + (", ".join(f"{k} {v}" for k, v in sorted(r["byScanner"].items())) or "none"))
+        for kind, p in r["passes"].items():
+            if p["state"] != "COMPLETE":
+                print(f"\n{kind} pass {p['state']}: {p['explanation']}")
+        if r["topRules"]:
+            print("\nMost frequent rules:")
+            for rule, n in r["topRules"]:
+                print(f"- {rule}: {n}")
+        if r["blocking"]:
+            print("\nBlocking findings:")
+            for f in r["blocking"]:
+                print(f"- {f['severity']} {f['scanner']} {f['rule']} at {f['where']}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

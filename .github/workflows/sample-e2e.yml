@@ -67,6 +67,13 @@ jobs:
           assert all(r['properties']['ruleId'] == r['ruleId'] for r in results)
           semgrep = {r['ruleId'] for r in results if r['properties']['scannerName'] == 'Semgrep'}
           assert 'assay.android.webview-javascript-enabled' in semgrep, semgrep
+          kotlin = {r for r in semgrep if r.startswith('assay.android.kotlin.')}
+          assert {'assay.android.kotlin.webview-javascript-enabled',
+                  'assay.android.kotlin.webview-file-url-access',
+                  'assay.android.kotlin.trust-all-certificates',
+                  'assay.android.kotlin.weak-cipher'} <= kotlin, kotlin
+          print('kotlin rules matched:', sorted(kotlin))
+          assert 'assay.android.manifest-debuggable' in semgrep, semgrep
           bus = json.loads(pathlib.Path('bus/index.json').read_text())
           assert bus['latestComplete'] == index['runId'], (bus['latestComplete'], index['runId'])
           print('findings:', len(results), 'scanners:', sorted(names))

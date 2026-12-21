@@ -15,3 +15,105 @@ rules:
     pattern: $W.addJavascriptInterface(...)
     metadata:
       cwe: "CWE-749"
+  # Kotlin: most current Android apps are Kotlin, and the Java rules above never match them.
+  - id: assay.android.kotlin.webview-javascript-enabled
+    languages: [kotlin]
+    severity: WARNING
+    message: WebView enables JavaScript; untrusted content can run script in the app context.
+    pattern-either:
+      - pattern: $S.javaScriptEnabled = true
+      - pattern: $S.setJavaScriptEnabled(true)
+    metadata:
+      cwe: "CWE-749"
+  - id: assay.android.kotlin.webview-javascript-interface
+    languages: [kotlin]
+    severity: ERROR
+    message: addJavascriptInterface exposes native methods to web content.
+    pattern: $W.addJavascriptInterface(...)
+    metadata:
+      cwe: "CWE-749"
+  - id: assay.android.kotlin.webview-file-url-access
+    languages: [kotlin]
+    severity: ERROR
+    message: WebView lets file:// pages read other files or any origin; a loaded page can read app data.
+    pattern-either:
+      - pattern: $S.allowUniversalAccessFromFileURLs = true
+      - pattern: $S.allowFileAccessFromFileURLs = true
+      - pattern: $S.setAllowUniversalAccessFromFileURLs(true)
+      - pattern: $S.setAllowFileAccessFromFileURLs(true)
+    metadata:
+      cwe: "CWE-200"
+  - id: assay.android.kotlin.trust-all-certificates
+    languages: [kotlin]
+    severity: ERROR
+    message: checkServerTrusted accepts every certificate, so TLS can be intercepted.
+    pattern: |
+      fun checkServerTrusted($A: $T1, $B: $T2) {}
+    metadata:
+      cwe: "CWE-295"
+  - id: assay.android.kotlin.hostname-verifier-always-true
+    languages: [kotlin]
+    severity: ERROR
+    message: The hostname verifier accepts every host, so TLS can be intercepted.
+    pattern-either:
+      - pattern: $B.hostnameVerifier { $H, $S -> true }
+      - pattern: HostnameVerifier { $H, $S -> true }
+    metadata:
+      cwe: "CWE-297"
+  - id: assay.android.kotlin.weak-cipher
+    languages: [kotlin]
+    severity: WARNING
+    message: ECB mode, DES or RC4 do not protect data; use AES/GCM.
+    patterns:
+      - pattern: Cipher.getInstance("$ALG", ...)
+      - metavariable-regex:
+          metavariable: $ALG
+          regex: (?i)(.*\/ECB\/.*|^AES$|^DES.*|^RC4$|^ARCFOUR$)
+    metadata:
+      cwe: "CWE-327"
+  - id: assay.android.kotlin.world-readable-file
+    languages: [kotlin]
+    severity: ERROR
+    message: World-readable or world-writable files can be read or changed by any app.
+    pattern-either:
+      - pattern: Context.MODE_WORLD_READABLE
+      - pattern: Context.MODE_WORLD_WRITEABLE
+    metadata:
+      cwe: "CWE-276"
+  - id: assay.android.kotlin.sql-string-concatenation
+    languages: [kotlin]
+    severity: WARNING
+    message: SQL built by joining strings can be injected; pass values as selection arguments.
+    pattern-either:
+      - pattern: $DB.rawQuery("..." + $X, ...)
+      - pattern: $DB.execSQL("..." + $X)
+    metadata:
+      cwe: "CWE-89"
+  # Manifest flags, matched as text in AndroidManifest.xml.
+  - id: assay.android.manifest-debuggable
+    languages: [generic]
+    severity: ERROR
+    message: android:debuggable="true" lets anyone with USB access attach a debugger to the released app.
+    paths:
+      include: ["*AndroidManifest.xml"]
+    pattern: android:debuggable="true"
+    metadata:
+      cwe: "CWE-489"
+  - id: assay.android.manifest-cleartext-traffic
+    languages: [generic]
+    severity: WARNING
+    message: android:usesCleartextTraffic="true" allows unencrypted HTTP for the whole app.
+    paths:
+      include: ["*AndroidManifest.xml"]
+    pattern: android:usesCleartextTraffic="true"
+    metadata:
+      cwe: "CWE-319"
+  - id: assay.android.manifest-allow-backup
+    languages: [generic]
+    severity: INFO
+    message: android:allowBackup="true" copies app data into device backups; check that nothing sensitive is stored unencrypted.
+    paths:
+      include: ["*AndroidManifest.xml"]
+    pattern: android:allowBackup="true"
+    metadata:
+      cwe: "CWE-530"
