@@ -4,9 +4,11 @@
 Usage: fleet_summary.py DIR [--json]
 
 DIR holds one folder per artifact (fleet-source-<app>, fleet-apk-<app>), each the .assay/ tree
-the audit wrote. An app is NOT READY when any pass found a secret (Gitleaks) or a SEV1/SEV2
-finding; it is NOT CHECKED when a pass is missing or not COMPLETE, because a release check that
-could not run must never read as ready. Reads only; never invents a finding.
+the audit wrote. An app is NOT READY when any pass has a SEV1/SEV2 finding (Gitleaks floors a
+committed live secret to SEV1); it is NOT CHECKED when a pass is missing or not COMPLETE, because a
+release check that could not run must never read as ready. MobSF's app_is_debuggable from the APK
+pass is listed as expected, not blocking, because that pass scans a debug build. Reads only; never
+invents or drops a finding: every finding is still counted.
 """
 import json
 import pathlib
@@ -51,9 +53,13 @@ def read_pass(folder: pathlib.Path):
     return {"state": index.get("completeness", "?"), "explanation": index.get("explanation") or "", "results": results}
 
 
+DEBUG_BUILD_EXPECTED = {("MobSF", "app_is_debuggable")}
+
+
 def verdict(passes):
     findings = [f for p in passes.values() for f in p["results"]]
-    blocking = [f for f in findings if f["severity"] in BLOCKING or f["scanner"] == "Gitleaks"]
+    expected = [f for f in passes["apk"]["results"] if (f["scanner"], f["rule"]) in DEBUG_BUILD_EXPECTED]
+    blocking = [f for f in findings if f["severity"] in BLOCKING and f not in expected]
     not_run = [k for k, p in passes.items() if p["state"] != "COMPLETE"]
     if blocking:
         state = "NOT READY"
@@ -61,7 +67,7 @@ def verdict(passes):
         state = "NOT CHECKED"
     else:
         state = "READY"
-    return state, findings, blocking, not_run
+    return state, findings, blocking, not_run, expected
 
 
 def main(argv):
@@ -80,7 +86,7 @@ def main(argv):
 
     report = {}
     for app, passes in sorted(apps.items()):
-        state, findings, blocking, not_run = verdict(passes)
+        state, findings, blocking, not_run, expected = verdict(passes)
         report[app] = {
             "state": state,
             "passes": {k: {"state": p["state"], "explanation": p["explanation"][:300], "findings": len(p["results"])} for k, p in passes.items()},
@@ -88,6 +94,7 @@ def main(argv):
             "byScanner": dict(Counter(f["scanner"] for f in findings)),
             "topRules": Counter(f"{f['scanner']} {f['rule']}" for f in findings).most_common(8),
             "blocking": blocking[:20],
+            "expectedInDebugBuild": len(expected),
         }
     if as_json:
         print(json.dumps(report, indent=2))
@@ -113,6 +120,8 @@ def main(argv):
             print("\nMost frequent rules:")
             for rule, n in r["topRules"]:
                 print(f"- {rule}: {n}")
+        if r["expectedInDebugBuild"]:
+            print(f"\n{r['expectedInDebugBuild']} finding(s) expected in a debug build (debuggable) are not blocking.")
         if r["blocking"]:
             print("\nBlocking findings:")
             for f in r["blocking"]:

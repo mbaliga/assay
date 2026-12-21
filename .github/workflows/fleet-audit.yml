@@ -18,10 +18,17 @@ on:
 permissions:
   contents: read
 
+# A newer push supersedes an older fleet run.
+concurrency:
+  group: fleet-audit-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   source:
     strategy:
       fail-fast: false
+      # Each job downloads the Assay CLI's dependencies; many at once draw HTTP 429 from Maven Central.
+      max-parallel: 1
       matrix:
         app:
           - { repo: mbaliga/Fyl-Manager, name: fyl-manager }
@@ -43,6 +50,8 @@ jobs:
   apk:
     strategy:
       fail-fast: false
+      # Each job downloads the Assay CLI's dependencies; many at once draw HTTP 429 from Maven Central.
+      max-parallel: 1
       matrix:
         app:
           - { repo: mbaliga/Fyl-Manager, name: fyl-manager }
