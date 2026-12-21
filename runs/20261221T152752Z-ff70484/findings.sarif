@@ -2325,6 +2325,312 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureKotlin.kt"
+                },
+                "region": {
+                  "endLine": 24,
+                  "snippet": {
+                    "text": "        override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {}"
+                  },
+                  "startLine": 24
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "checkServerTrusted accepts every certificate, so TLS can be intercepted."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "5cec23f879abb12a84c79c991da2201baa6051a16e1ab0df91fc098b87883f68"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.trust-all-certificates",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.trust-all-certificates"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureKotlin.kt"
+                },
+                "region": {
+                  "endLine": 18,
+                  "snippet": {
+                    "text": "    fun cipher(): Cipher = Cipher.getInstance(\"AES/ECB/PKCS5Padding\")"
+                  },
+                  "startLine": 18
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "ECB mode, DES or RC4 do not protect data; use AES/GCM."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "4b228d38ffb789f06e305a8287cd7cbf1b774889da5506ea57db8747fcc943ea"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.weak-cipher",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.weak-cipher"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureKotlin.kt"
+                },
+                "region": {
+                  "endLine": 14,
+                  "snippet": {
+                    "text": "        view.settings.allowUniversalAccessFromFileURLs = true"
+                  },
+                  "startLine": 14
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "WebView lets file:// pages read other files or any origin; a loaded page can read app data."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "caa09fa8a1e571ab57e3ffeb7724e3b22e134bc9508365d9e3ed36f8d8884aa7"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.webview-file-url-access",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.webview-file-url-access"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureKotlin.kt"
+                },
+                "region": {
+                  "endLine": 13,
+                  "snippet": {
+                    "text": "        view.settings.javaScriptEnabled = true"
+                  },
+                  "startLine": 13
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "WebView enables JavaScript; untrusted content can run script in the app context."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "e0f1cac0c7f8350ebbbbed37efe2c491860413582a2e9cd6754a275decde0e6f"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.webview-javascript-enabled",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.webview-javascript-enabled"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureKotlin.kt"
+                },
+                "region": {
+                  "endLine": 15,
+                  "snippet": {
+                    "text": "        view.addJavascriptInterface(Any(), \"bridge\")"
+                  },
+                  "startLine": 15
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "addJavascriptInterface exposes native methods to web content."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "49929de1e2eeadc04b8f42fabd88385713d3b5bff2c8e7bbfc3f411a98adaa30"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.webview-javascript-interface",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.webview-javascript-interface"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureKotlin.kt"
+                },
+                "region": {
+                  "endLine": 20,
+                  "snippet": {
+                    "text": "    fun file() = context.openFileOutput(\"x\", Context.MODE_WORLD_READABLE)"
+                  },
+                  "startLine": 20
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "World-readable or world-writable files can be read or changed by any app."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "b01dd9701b802eee1635e451dcfd323f96037e9b05c5f7f5aebc8f925f25f3e8"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.world-readable-file",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.world-readable-file"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/AndroidManifest.xml"
+                },
+                "region": {
+                  "endLine": 6,
+                  "snippet": {
+                    "text": "        android:allowBackup=\"true\""
+                  },
+                  "startLine": 6
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "android:allowBackup=\"true\" copies app data into device backups; check that nothing sensitive is stored unencrypted."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "9ca555fb4111c88a6450ef3d4bcc32b310706db6e873cb49d441d5e68124175b"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.manifest-allow-backup",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.manifest-allow-backup"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/AndroidManifest.xml"
+                },
+                "region": {
+                  "endLine": 9,
+                  "snippet": {
+                    "text": "        android:usesCleartextTraffic=\"true\">"
+                  },
+                  "startLine": 9
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "android:usesCleartextTraffic=\"true\" allows unencrypted HTTP for the whole app."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "0b4ad32098f59706d9f80014bc21829bf32d9c9f5dbdf2eb086ca0a6237236b6"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.manifest-cleartext-traffic",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.manifest-cleartext-traffic"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/AndroidManifest.xml"
+                },
+                "region": {
+                  "endLine": 7,
+                  "snippet": {
+                    "text": "        android:debuggable=\"true\""
+                  },
+                  "startLine": 7
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "android:debuggable=\"true\" lets anyone with USB access attach a debugger to the released app."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "d194651887488bd066862d8364d384e64a53909405ae89ccae39cd33631f2a26"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.manifest-debuggable",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.manifest-debuggable"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
                   "uri": "app/src/main/java/dev/assaysample/MainActivity.java"
                 },
                 "region": {
@@ -3117,6 +3423,105 @@
               },
               "shortDescription": {
                 "text": "Debugging was enabled on the app which makes it easier for reverse engineers to hook a debugger to it. This allows dumping a stack trace and accessing debugging helper classes."
+              }
+            },
+            {
+              "id": "assay.android.kotlin.trust-all-certificates",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "checkServerTrusted accepts every certificate, so TLS can be intercepted."
+              }
+            },
+            {
+              "id": "assay.android.kotlin.weak-cipher",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "ECB mode, DES or RC4 do not protect data; use AES/GCM."
+              }
+            },
+            {
+              "id": "assay.android.kotlin.webview-file-url-access",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "WebView lets file:// pages read other files or any origin; a loaded page can read app data."
+              }
+            },
+            {
+              "id": "assay.android.kotlin.webview-javascript-enabled",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "WebView enables JavaScript; untrusted content can run script in the app context."
+              }
+            },
+            {
+              "id": "assay.android.kotlin.webview-javascript-interface",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "addJavascriptInterface exposes native methods to web content."
+              }
+            },
+            {
+              "id": "assay.android.kotlin.world-readable-file",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "World-readable or world-writable files can be read or changed by any app."
+              }
+            },
+            {
+              "id": "assay.android.manifest-allow-backup",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "android:allowBackup=\"true\" copies app data into device backups; check that nothing sensitive is stored unencrypted."
+              }
+            },
+            {
+              "id": "assay.android.manifest-cleartext-traffic",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "android:usesCleartextTraffic=\"true\" allows unencrypted HTTP for the whole app."
+              }
+            },
+            {
+              "id": "assay.android.manifest-debuggable",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "android:debuggable=\"true\" lets anyone with USB access attach a debugger to the released app."
               }
             },
             {
