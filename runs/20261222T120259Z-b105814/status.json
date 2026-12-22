@@ -489,6 +489,14 @@
       "severity": "SEV1"
     },
     {
+      "findingFingerprint": "c7711995935fecab821aba44c6034fadfd57bc18c0f47c7bd9d27ee9ec9a1c81",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "sidekiq-secret",
+      "scanner": "gitleaks",
+      "severity": "SEV3"
+    },
+    {
       "findingFingerprint": "c8e2e04c1e46ee7de4443576c84b9056ce4e27c3e3c977f7bbf6340465d69a5f",
       "lifecycle": "detected",
       "provingId": null,

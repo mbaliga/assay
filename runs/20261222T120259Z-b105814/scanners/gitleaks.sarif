@@ -1347,6 +1347,40 @@
    "results": [
     {
      "message": {
+      "text": "sidekiq-secret has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/src/test/FakeCredentialsTest.kt."
+     },
+     "ruleId": "sidekiq-secret",
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "/home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/src/test/FakeCredentialsTest.kt"
+        },
+        "region": {
+         "startLine": 11,
+         "startColumn": 28,
+         "endLine": 11,
+         "endColumn": 80,
+         "snippet": {
+          "text": "REDACTED"
+         }
+        }
+       }
+      }
+     ],
+     "partialFingerprints": {
+      "commitSha": "",
+      "email": "",
+      "author": "",
+      "date": "",
+      "commitMessage": ""
+     },
+     "properties": {
+      "tags": []
+     }
+    },
+    {
+     "message": {
       "text": "generic-api-key has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java."
      },
      "ruleId": "generic-api-key",
