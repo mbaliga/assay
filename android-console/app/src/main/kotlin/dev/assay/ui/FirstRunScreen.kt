@@ -1,5 +1,6 @@
 package dev.assay.ui
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -33,8 +35,10 @@ import dev.assay.Verdict
  * on every step for people who are not ready to connect, and "Skip for now" always leaves.
  */
 @Composable
-fun FirstRunScreen(ui: ConsoleUiState, actions: ConsoleActions, initialStep: Int = 0) {
+fun FirstRunScreen(ui: ConsoleUiState, actions: ConsoleActions, initialStep: Int = 0, scroll: ScrollState? = null) {
     var step by rememberSaveable { mutableIntStateOf(initialStep.coerceIn(0, 2)) }
+    // Each step starts at its top ("Step n of 3" first), not where the Next button left the page.
+    LaunchedEffect(step) { scroll?.scrollTo(0) }
     val connected = ui.tokenSaved
     val hasRepos = ui.targets.isNotEmpty()
 

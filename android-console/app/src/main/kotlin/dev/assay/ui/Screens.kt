@@ -262,6 +262,9 @@ private fun AssayRootContent(
     val scroll = rememberScrollState()
     // A new room opens at its top, so what you read first is the start of it and a pull down always means "north".
     androidx.compose.runtime.LaunchedEffect(tab, zoomedOut) { scroll.scrollTo(0) }
+    // The release check's own screens open at their top too: a detail opened from far down the list, Assay Pro, and
+    // each app in the sample. (A first-run step does the same, inside FirstRunScreen.)
+    androidx.compose.runtime.LaunchedEffect(release?.target?.key, proOpen, (overlay as? Overlay.Sample)?.selected) { scroll.scrollTo(0) }
     val keyFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { keyFocus.requestFocus() } }
     Scaffold(
@@ -306,7 +309,7 @@ private fun AssayRootContent(
                 null -> if (proOpen) ProScreen(ui, actions) else if (models) ModelsScreen(ui, actions) else if (picker != null) AddFromGitHubScreen(picker, actions, ui.pro.isPro) else if (candidate != null) {
                     CandidateRoute(ui, candidate, actions, feedback)
                 } else if (ui.firstRun) {
-                    FirstRunScreen(ui, actions, initialFirstRunStep)
+                    FirstRunScreen(ui, actions, initialFirstRunStep, scroll)
                 } else if (view != null) {
                     FindingsRoute(ui, view, actions)
                 } else if (release != null) {
