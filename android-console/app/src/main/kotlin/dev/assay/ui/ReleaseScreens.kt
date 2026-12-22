@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.asystemofcells.hyle.cells.HyleCard
 import dev.assay.AuditFinding
@@ -73,13 +74,16 @@ fun ReleaseCheckSection(ui: ConsoleUiState, actions: ConsoleActions, goTo: (Tab)
         }
         return
     }
-    VerticalGap(10)
     val checkable = ui.targets.filter { ui.lockFor(it) == null }
-    AssayButton(
-        if (checkable.size == 1) "Check my app" else "Check all apps",
-        onClick = actions::loadFleet,
-        enabled = ui.tokenSaved && checkable.isNotEmpty() && checkable.none { it.busy },
-    )
+    // A connection notice already carries the one way forward; a second primary button beside it would compete.
+    if (ConnectionText.of(noticeConnection(ui)) == null) {
+        VerticalGap(10)
+        AssayButton(
+            if (checkable.size == 1) "Check my app" else "Check all apps",
+            onClick = actions::loadFleet,
+            enabled = ui.tokenSaved && checkable.isNotEmpty() && checkable.none { it.busy },
+        )
+    }
     if (ui.targets.any { it.busy }) Muted("Reading results from GitHub…", Modifier.padding(top = 6.dp))
     VerticalGap(6)
     ui.targets.forEach { t ->
@@ -106,7 +110,8 @@ private fun ReleaseLine(ui: ConsoleUiState, t: TargetState, actions: ConsoleActi
         Text(result.reason, style = MaterialTheme.typography.bodyMedium)
         result.runNote?.let { Muted(it, Modifier.padding(top = 4.dp)) }
         Muted(LoadedAt.line(t, ui.connection), Modifier.padding(top = 4.dp))
-        t.message?.let { MessageLine(it.text, it.isError) }
+        // A locked app is not read or run, so an old message about it would only mislead.
+        if (ui.lockFor(t) == null) t.message?.let { MessageLine(it.text, it.isError) }
         result.nextStep?.let { step ->
             VerticalGap(8)
             NextStepButton(step, t, actions, goTo, busy = t.busy)
@@ -140,7 +145,7 @@ private fun NextStepButton(step: NextStep, t: TargetState, actions: ConsoleActio
  */
 @Composable
 private fun ConnectionNotice(ui: ConsoleUiState, actions: ConsoleActions, goTo: (Tab) -> Unit) {
-    val connection = if (!ui.tokenSaved && ui.targets.isNotEmpty()) Connection.NoToken else ui.connection
+    val connection = noticeConnection(ui)
     val problem = ConnectionText.of(connection) ?: return
     val shape = RoundedCornerShape(10.dp)
     Column(
@@ -166,6 +171,9 @@ private fun ConnectionNotice(ui: ConsoleUiState, actions: ConsoleActions, goTo: 
         }
     }
 }
+
+private fun noticeConnection(ui: ConsoleUiState): Connection =
+    if (!ui.tokenSaved && ui.targets.isNotEmpty()) Connection.NoToken else ui.connection
 
 /** Make a new token (pre-filled form on GitHub), paste it, save it. The token is never kept in saved UI state. */
 @Composable
@@ -322,7 +330,7 @@ private fun FindingItem(f: AuditFinding, onOpen: ((String) -> Unit)?) {
             SeverityChip(f.severity)
             Text(f.ruleId, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
         }
-        Text(f.message, style = MaterialTheme.typography.bodyMedium, maxLines = 3, modifier = Modifier.padding(top = 4.dp))
+        Text(f.message, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
         Mono("${f.scanner} · ${f.file}:${f.startLine}", Modifier.padding(top = 2.dp))
         if (f.isSecret) Muted("A committed secret: rotate it. It can never be accepted.")
         f.releaseNotes().forEach { Muted(it) }
