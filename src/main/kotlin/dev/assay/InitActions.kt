@@ -87,7 +87,7 @@ on:
         description: Comma-separated subset of gitleaks,semgrep,osv,mobsf
         default: gitleaks,semgrep,osv
       build_apk:
-        description: Build the debug APK first (needed for mobsf)
+        description: Build the release APK first, signed with a throwaway key (needed for mobsf)
         type: boolean
         default: false
       runs_on:
@@ -121,6 +121,7 @@ jobs:
       output_branch: §{{ inputs.output_branch || 'assay/output' }}
       scanners: §{{ inputs.scanners || 'gitleaks,semgrep,osv' }}
       build_apk: §{{ inputs.build_apk || false }}
+      resolve_dependencies: true
       runs_on: §{{ inputs.runs_on || '@@RUNS_ON@@' }}
   decide:
     if: §{{ inputs.decision == 'approve' || inputs.decision == 'reject' }}

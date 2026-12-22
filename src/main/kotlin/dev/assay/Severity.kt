@@ -28,7 +28,18 @@ object SeverityPolicy {
                 finding.properties["assay.ruleClass"] == "exported-component-no-permission" -> Severity.SEV2
             else -> null
         }
-        return if (floor == null) generic else moreSevere(generic, floor)
+        // Release-check context (ReleaseCheck): a debug-build-only MobSF finding, or an npm package installed from a
+        // non-registry tarball whose version is past the advisory's own stated affected range. Both keep the finding,
+        // lowered to SEV4 with the reason in assay.severityReason. A floor above (committed secret, CISA KEV) still wins.
+        val context = when {
+            finding.scanner == Scanner.MOBSF &&
+                finding.properties[ReleaseCheck.EXPECTED_IN_DEBUG_BUILD] == "true" -> Severity.SEV4
+            finding.scanner == Scanner.OSV &&
+                finding.properties[ReleaseCheck.VERSION_PAST_ADVISORY_RANGE] == "true" -> Severity.SEV4
+            else -> null
+        }
+        val adjusted = context ?: generic
+        return if (floor == null) adjusted else moreSevere(adjusted, floor)
     }
 
     private fun moreSevere(a: Severity, b: Severity): Severity = if (a.ordinal <= b.ordinal) a else b

@@ -333,6 +333,42 @@ class ScannerOrchestrator(
         }
     }
 
+    /**
+     * A second, read-only run of an already pinned scanner (same digest and version checks) that returns its sanitized
+     * output, or null when it cannot run. Used for detail the first run's format leaves out; it never yields findings.
+     */
+    fun runAuxiliary(
+        adapter: ExternalScannerAdapter,
+        installation: ToolInstallation,
+        arguments: List<String>,
+        workingDirectory: Path,
+        output: Path,
+        allowedExitCodes: Set<Int> = setOf(0, 1),
+    ): String? = runCatching {
+        val pin = installation.pin
+        require(pin.scanner == adapter.scanner && pin.version == adapter.expectedVersion) { "scanner pin mismatch" }
+        val executablePath = installation.executable.toAbsolutePath().normalize().toRealPath()
+        require(Fingerprints.sha256(Files.readAllBytes(executablePath)) == pin.sha256) { "scanner executable digest mismatch" }
+        val outputPath = output.toAbsolutePath().normalize()
+        Files.createDirectories(outputPath.parent)
+        Files.deleteIfExists(outputPath)
+        val result = runner.run(
+            ScannerCommand(
+                executable = executablePath,
+                arguments = arguments,
+                workingDirectory = workingDirectory,
+                allowedExitCodes = allowedExitCodes,
+                timeout = Duration.ofMinutes(5),
+            ),
+        )
+        require(result.exitCode in allowedExitCodes) { "auxiliary run failed (exit ${result.exitCode})" }
+        require(Files.isRegularFile(outputPath) && Files.size(outputPath) <= maxArtifactBytes) { "auxiliary run produced no usable output" }
+        val safe = Redaction.sanitize(Files.readString(outputPath))
+        require(!Redaction.containsSecret(safe)) { "auxiliary output contains an unredacted secret" }
+        replaceWithSanitizedReport(outputPath, safe)
+        safe
+    }.getOrNull()
+
     private fun replaceWithSanitizedReport(output: Path, safeRaw: String) {
         val temp = Files.createTempFile(output.parent, output.fileName.toString(), ".redacted")
         try {

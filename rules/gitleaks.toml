@@ -1,0 +1,43 @@
+# Assay's pinned Gitleaks configuration. It extends Gitleaks' own default rules (every
+# default rule still runs) and narrows only what produced false alarms on ordinary Android
+# code. Passed with --config, so a scanned repository's own .gitleaks.toml is never used.
+# See docs/FALSE-ALARMS.md for the reasoning behind each entry.
+title = "assay gitleaks config"
+
+[extend]
+useDefault = true
+
+# generic-api-key is Gitleaks' low-confidence catch-all: a keyword such as "key" or "token"
+# followed by a value with enough entropy. Two narrowings only.
+[[rules]]
+id = "generic-api-key"
+
+# 1. Test source sets hold fake credentials by design. Only this low-confidence rule is
+#    skipped there; every provider-specific rule (AWS, GCP, GitHub, Stripe, JWT, private
+#    keys, ...) still runs on test code.
+[[rules.allowlists]]
+description = "Assay: test source sets (low-confidence rule only)"
+paths = [
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+]
+
+# 2. A qualified Kotlin/Java reference such as ShortcutKey.F2 or AesKeyStrength.KEY_STRENGTH_256
+#    is code, not a credential. The value must be exactly Type.MEMBER with an upper-case type
+#    name. Tokens that contain dots (JWTs) are still caught by Gitleaks' own jwt rule.
+[[rules.allowlists]]
+description = "Assay: qualified Kotlin/Java constant or enum reference"
+regexTarget = "secret"
+regexes = [
+    '''^[A-Z][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*$''',
+]
+
+# private-key is high-confidence and runs everywhere, test code included. Its default pattern
+# also matches a file that only lists PEM header strings (a file-format catalogue) because it
+# spans from one header to the next. This override keeps the default shape but requires a key
+# body: a run of at least 40 base64 characters within 200 characters of the BEGIN header, as
+# every real PEM key has.
+[[rules]]
+id = "private-key"
+description = "Identified a Private Key, which may compromise cryptographic security and sensitive data encryption."
+regex = '''(?i)-----BEGIN[ A-Z0-9_-]{0,100}PRIVATE KEY(?: BLOCK)?-----[\s\S]{0,200}?[A-Za-z0-9+/]{40,}[\s\S-]*?KEY(?: BLOCK)?-----'''
+keywords = ["-----begin"]

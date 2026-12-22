@@ -29,6 +29,8 @@ jobs:
       output_branch: assay/sample-output
       scanners: gitleaks,semgrep,osv,mobsf
       build_apk: true
+      apk_variant: release
+      resolve_dependencies: true
       artifact_name: sample-assay-output
 
   verify:
@@ -74,6 +76,23 @@ jobs:
                   'assay.android.kotlin.weak-cipher'} <= kotlin, kotlin
           print('kotlin rules matched:', sorted(kotlin))
           assert 'assay.android.manifest-debuggable' in semgrep, semgrep
+
+          def uri(r):
+              return r['locations'][0]['physicalLocation']['artifactLocation']['uri']
+          # rules/gitleaks.toml: low-confidence generic-api-key is quiet in test sources; provider rules are not.
+          leaks = {(r['ruleId'], uri(r)) for r in results if r['properties']['scannerName'] == 'Gitleaks'}
+          assert ('sidekiq-secret', 'kotlin-fixture/src/test/FakeCredentialsTest.kt') in leaks, leaks
+          assert not any(rule == 'generic-api-key' and u.startswith('kotlin-fixture/src/test/') for rule, u in leaks), leaks
+          assert ('generic-api-key', 'app/src/main/java/dev/assaysample/MainActivity.java') in leaks, leaks
+          # MobSF scanned the release build, and the sample's hard-coded android:debuggable is reported
+          # as a real (not expected) finding there.
+          mobsf = [r for r in results if r['properties']['scannerName'] == 'MobSF']
+          variants = {r['properties'].get('assay.apkVariant') for r in mobsf}
+          assert variants == {'release'}, variants
+          debuggable = [r for r in mobsf if r['ruleId'] == 'app_is_debuggable']
+          assert debuggable, sorted({r['ruleId'] for r in mobsf})
+          assert all('assay.expectedInDebugBuild' not in r['properties'] for r in debuggable), debuggable
+          print('mobsf variant:', variants, 'debuggable severity:', {r['properties']['assaySeverity'] for r in debuggable})
           bus = json.loads(pathlib.Path('bus/index.json').read_text())
           assert bus['latestComplete'] == index['runId'], (bus['latestComplete'], index['runId'])
           print('findings:', len(results), 'scanners:', sorted(names))

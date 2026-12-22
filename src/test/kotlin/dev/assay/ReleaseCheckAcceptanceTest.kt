@@ -1,0 +1,339 @@
+package dev.assay
+
+import java.nio.file.Files
+import java.nio.file.Path
+import java.util.concurrent.TimeUnit
+
+/**
+ * Release-check annotations (ReleaseCheck): the scanned APK variant, debug-build-only MobSF findings, Gradle
+ * dependency coverage gaps, and npm packages installed from a non-registry tarball. Each must keep every scanner
+ * finding (same count, same fingerprints) and must never let an unchecked part of the build read as COMPLETE.
+ */
+fun main() {
+    var passed = 0
+    fun test(name: String, body: () -> Unit) {
+        body()
+        passed++
+        println("PASS $name")
+    }
+    val base = Files.createTempDirectory("assay-release-check-")
+
+    // ---- APK variant ---------------------------------------------------------------------------------------------
+    val debuggable = MobSfAdapter.normalize(
+        """{"manifest_analysis":{"findings":[
+            {"rule":"app_is_debuggable","severity":"high","description":"Application is debuggable","file":"AndroidManifest.xml","line":1},
+            {"rule":"explicitly_exported","severity":"high","description":"Activity is exported","file":"AndroidManifest.xml","line":9}]}}""",
+        base,
+    )
+
+    test("a debug APK keeps app_is_debuggable, marked expected and SEV4, with the variant on every MobSF finding") {
+        check(debuggable.size == 2 && debuggable.all { it.severity == Severity.SEV2 }) { "fixture ${debuggable.map { it.severity }}" }
+        val out = ReleaseCheck.annotateApkVariant(debuggable, "debug")
+        check(out.size == debuggable.size)
+        check(out.map { it.fingerprint } == debuggable.map { it.fingerprint }) { "fingerprints changed" }
+        val debug = out.single { it.ruleId == "app_is_debuggable" }
+        check(debug.properties[ReleaseCheck.EXPECTED_IN_DEBUG_BUILD] == "true")
+        check(debug.severity == Severity.SEV4) { "severity ${debug.severity}" }
+        check(debug.properties[ReleaseCheck.SEVERITY_REASON].orEmpty().contains("debug APK"))
+        val other = out.single { it.ruleId == "explicitly_exported" }
+        check(other.severity == Severity.SEV2 && ReleaseCheck.EXPECTED_IN_DEBUG_BUILD !in other.properties)
+        check(out.all { it.properties[ReleaseCheck.APK_VARIANT] == "debug" })
+    }
+
+    test("a release APK never marks app_is_debuggable as expected: there it blocks") {
+        val out = ReleaseCheck.annotateApkVariant(debuggable, "release")
+        val debug = out.single { it.ruleId == "app_is_debuggable" }
+        check(debug.severity == Severity.SEV2 && ReleaseCheck.EXPECTED_IN_DEBUG_BUILD !in debug.properties)
+        check(out.all { it.properties[ReleaseCheck.APK_VARIANT] == "release" })
+        check(runCatching { ReleaseCheck.annotateApkVariant(debuggable, "beta") }.isFailure) { "unknown variant accepted" }
+        check(ReleaseCheck.annotateApkVariant(debuggable, null) == debuggable)
+    }
+
+    test("the debug-build marker only lowers MobSF findings, and a SEV1 floor still wins") {
+        val gitleaks = Finding(
+            Scanner.GITLEAKS, "generic-api-key", "key", Location("a.kt", 1), "x", SarifLevel.ERROR,
+            properties = mapOf(ReleaseCheck.EXPECTED_IN_DEBUG_BUILD to "true", "assay.ruleClass" to "committed-live-secret"),
+        )
+        check(gitleaks.severity == Severity.SEV1)
+        val osv = Finding(
+            Scanner.OSV, "CVE-1", "vuln", Location("package-lock.json", 1), "x", SarifLevel.ERROR,
+            properties = mapOf(ReleaseCheck.VERSION_PAST_ADVISORY_RANGE to "true", "cisaKev" to "true"),
+        )
+        check(osv.severity == Severity.SEV1) { "KEV floor must win over the advisory-range downgrade" }
+    }
+
+    // ---- Gradle coverage -----------------------------------------------------------------------------------------
+    test("a Gradle build without a lockfile is a coverage gap; a lockfile or verification metadata closes it") {
+        val plain = Files.createDirectories(base.resolve("plain"))
+        Files.writeString(plain.resolve("package.json"), "{}")
+        check(ReleaseCheck.gradleGaps(plain, null).isEmpty()) { "not a Gradle build" }
+
+        val gradle = Files.createDirectories(base.resolve("gradle-app"))
+        Files.writeString(gradle.resolve("settings.gradle.kts"), "include(\":app\")\n")
+        Files.createDirectories(gradle.resolve("app/build"))
+        Files.writeString(gradle.resolve("app/build/gradle.lockfile"), "a:b:1=releaseRuntimeClasspath\n")
+        val gaps = ReleaseCheck.gradleGaps(gradle, null)
+        check(gaps.size == 1 && gaps.single().contains("not checked")) { "a lockfile under build/ does not count: $gaps" }
+
+        Files.writeString(gradle.resolve("app/gradle.lockfile"), "a:b:1=releaseRuntimeClasspath\nempty=\n")
+        check(ReleaseCheck.gradleGaps(gradle, null).isEmpty())
+
+        val verified = Files.createDirectories(base.resolve("verified/gradle"))
+        Files.writeString(verified.parent.resolve("build.gradle"), "")
+        Files.writeString(verified.resolve("verification-metadata.xml"), "<verification-metadata/>")
+        check(ReleaseCheck.gradleGaps(verified.parent, null).isEmpty())
+    }
+
+    test("configurations the lockfile step could not resolve are named as not checked; a bad report is a gap too") {
+        val repo = Files.createDirectories(base.resolve("report-app"))
+        Files.writeString(repo.resolve("settings.gradle"), "")
+        Files.writeString(repo.resolve("gradle.lockfile"), "empty=\n")
+        val report = base.resolve("report.tsv")
+        Files.writeString(report, "resolved\t:app\treleaseRuntimeClasspath\t120\nunresolved\t:feature:ai\treleaseRuntimeClasspath\t2\nfailed\t:core\truntimeClasspath\t0\n")
+        val gaps = ReleaseCheck.gradleGaps(repo, report)
+        check(gaps.size == 1) { "$gaps" }
+        check(gaps.single().contains(":feature:ai releaseRuntimeClasspath") && gaps.single().contains(":core runtimeClasspath"))
+        check(!gaps.single().contains(":app ")) { "a resolved configuration is not a gap" }
+
+        Files.writeString(report, "resolved\t:app\treleaseRuntimeClasspath\t120\n")
+        check(ReleaseCheck.gradleGaps(repo, report).isEmpty())
+        Files.writeString(report, "resolved\t:app\trelease; rm -rf /\t1\n")
+        check(ReleaseCheck.gradleGaps(repo, report).single().contains("malformed"))
+        check(ReleaseCheck.gradleGaps(repo, base.resolve("missing.tsv")).single().contains("could not be read"))
+    }
+
+    // ---- npm from a non-registry tarball -------------------------------------------------------------------------
+    val npm = Files.createDirectories(base.resolve("npm/viewer"))
+    Files.writeString(
+        npm.resolve("package-lock.json"),
+        """{"name":"viewer","lockfileVersion":3,"packages":{
+            "":{"name":"viewer"},
+            "node_modules/xlsx":{"version":"0.20.3","resolved":"https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz?x=1"},
+            "node_modules/lodash":{"version":"4.17.20","resolved":"https://registry.npmjs.org/lodash/-/lodash-4.17.20.tgz"}}}""",
+    )
+    val npmRoot = npm.parent
+    fun osvFinding(rule: String) = Finding(
+        Scanner.OSV, rule, "Package is vulnerable to $rule", Location("viewer/package-lock.json", 1), rule, SarifLevel.ERROR,
+        securitySeverity = 7.8,
+    )
+    val osvJson = """{"results":[{"source":{"path":"/x/viewer/package-lock.json","type":"lockfile"},"packages":[
+        {"package":{"name":"xlsx","version":"0.20.3","ecosystem":"npm"},"vulnerabilities":[
+          {"id":"GHSA-4r6h-8v6p-xvw6","aliases":["CVE-2023-30533"],"affected":[{"package":{"ecosystem":"npm","name":"xlsx"},
+            "ranges":[{"type":"ECOSYSTEM","events":[{"introduced":"0"}]}],"database_specific":{"last_known_affected_version_range":"< 0.19.3"}}]},
+          {"id":"GHSA-5pgg-2g8v-p4x9","aliases":["CVE-2024-22363"],"affected":[{"package":{"ecosystem":"npm","name":"xlsx"},
+            "ranges":[{"type":"ECOSYSTEM","events":[{"introduced":"0"}]}],"database_specific":{"last_known_affected_version_range":"<= 0.20.1"}}]},
+          {"id":"CVE-2026-0001","affected":[{"package":{"ecosystem":"npm","name":"xlsx"},
+            "ranges":[{"type":"ECOSYSTEM","events":[{"introduced":"0"}]}]}]},
+          {"id":"GHSA-fixd-fixd-fixd","aliases":["CVE-2026-0002"],"affected":[{"package":{"ecosystem":"npm","name":"xlsx"},
+            "ranges":[{"type":"ECOSYSTEM","events":[{"introduced":"0"},{"fixed":"0.30.0"}]}],"database_specific":{"last_known_affected_version_range":"< 0.19.0"}}]}]},
+        {"package":{"name":"lodash","version":"4.17.20","ecosystem":"npm"},"vulnerabilities":[
+          {"id":"GHSA-35jh-r3h4-6jhm","aliases":["CVE-2021-23337"],"affected":[{"package":{"ecosystem":"npm","name":"lodash"},
+            "ranges":[{"type":"ECOSYSTEM","events":[{"introduced":"0"},{"fixed":"4.17.21"}]}],"database_specific":{"last_known_affected_version_range":"< 4.17.0"}}]}]}]}]}"""
+
+    test("only lockfiles with OSV findings and a non-registry package get the second, detail run") {
+        check(ReleaseCheck.nonRegistryNpmEntries(npm.resolve("package-lock.json")).map { it.name } == listOf("xlsx"))
+        val v1 = Files.writeString(
+            base.resolve("v1-lock.json"),
+            """{"lockfileVersion":1,"dependencies":{"a":{"version":"1.0.0","resolved":"https://registry.npmjs.org/a/-/a-1.0.0.tgz",
+              "dependencies":{"b":{"version":"2.0.0","resolved":"git+https://example.invalid/b.git#abc"}}}}}""",
+        )
+        check(ReleaseCheck.nonRegistryNpmEntries(v1).map { it.name + "@" + it.version } == listOf("b@2.0.0"))
+        val needs = ReleaseCheck.lockfilesNeedingAdvisories(listOf(osvFinding("CVE-2023-30533")), npmRoot)
+        check(needs == listOf("viewer/package-lock.json")) { "$needs" }
+        val gradleOnly = osvFinding("CVE-x").copy(location = Location("app/gradle.lockfile", 1))
+        check(ReleaseCheck.lockfilesNeedingAdvisories(listOf(gradleOnly), npmRoot).isEmpty())
+    }
+
+    test("a tarball package past the advisory's own affected range is SEV4 with the reason; nothing else is lowered") {
+        val input = listOf("CVE-2023-30533", "CVE-2024-22363", "CVE-2026-0001", "CVE-2026-0002", "CVE-2021-23337").map(::osvFinding)
+        val out = ReleaseCheck.annotateNonRegistryPackages(input, npmRoot, mapOf("viewer/package-lock.json" to osvJson))
+        check(out.size == input.size && out.map { it.fingerprint } == input.map { it.fingerprint }) { "findings changed" }
+        val byRule = out.associateBy { it.ruleId }
+        listOf("CVE-2023-30533", "CVE-2024-22363").forEach { rule ->
+            val f = byRule.getValue(rule)
+            check(f.severity == Severity.SEV4) { "$rule ${f.severity}" }
+            check(f.properties[ReleaseCheck.PACKAGE_SOURCE] == "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz") { "query kept: ${f.properties}" }
+            check(f.properties[ReleaseCheck.SEVERITY_REASON].orEmpty().contains("0.20.3 is past")) { "${f.properties}" }
+        }
+        val noBound = byRule.getValue("CVE-2026-0001")
+        check(noBound.severity == Severity.SEV2 && noBound.properties[ReleaseCheck.PACKAGE_SOURCE_NOTE].orEmpty().contains("could not prove"))
+        val registryFix = byRule.getValue("CVE-2026-0002")
+        check(registryFix.severity == Severity.SEV2) { "a registry fix range means the installed version is in range" }
+        val registryPackage = byRule.getValue("CVE-2021-23337")
+        check(registryPackage == input.last()) { "a registry package is not annotated" }
+    }
+
+    test("without OSV's advisory details nothing is lowered, and the finding says why") {
+        val out = ReleaseCheck.annotateNonRegistryPackages(listOf(osvFinding("CVE-2023-30533")), npmRoot, mapOf("viewer/package-lock.json" to null))
+        check(out.single().severity == Severity.SEV2 && out.single().properties[ReleaseCheck.PACKAGE_SOURCE_NOTE].orEmpty().contains("could not be read"))
+        val garbage = ReleaseCheck.annotateNonRegistryPackages(listOf(osvFinding("CVE-2023-30533")), npmRoot, mapOf("viewer/package-lock.json" to "not json"))
+        check(garbage.single().severity == Severity.SEV2)
+    }
+
+    test("advisory bounds: only < X and <= X, compared numerically") {
+        check(ReleaseCheck.parseBound("< 0.19.3") == ("<" to "0.19.3"))
+        check(ReleaseCheck.parseBound("<= 0.19.2") == ("<=" to "0.19.2"))
+        check(ReleaseCheck.parseBound(">= 1.0, < 2.0") == null && ReleaseCheck.parseBound("< 1.0.0-beta") == null)
+        check(ReleaseCheck.versionPast("0.19.3", "<" to "0.19.3"))
+        check(!ReleaseCheck.versionPast("0.19.2", "<=" to "0.19.2"))
+        check(ReleaseCheck.versionPast("0.20.10", "<" to "0.20.9"))
+        check(!ReleaseCheck.versionPast("0.20.3-rc1", "<" to "0.19.3")) { "pre-release versions are not reasoned about" }
+    }
+
+    // ---- end to end through `assay audit` ------------------------------------------------------------------------
+    val tools = Files.createDirectory(base.resolve("tools"))
+    fun install(name: String, version: String, sarif: String, json: String? = null) {
+        val path = tools.resolve(name)
+        Files.writeString(path, fakeScanner(version, sarif, json))
+        path.toFile().setExecutable(true, true)
+    }
+    fun lock(): Path = Files.writeString(
+        base.resolve("lock-${System.nanoTime()}.json"),
+        Json.stringify(
+            Json.obj(
+                "schemaVersion" to Json.str("1.0.0"),
+                "tools" to Json.obj(
+                    "gitleaks" to pinOf("8.30.1", tools.resolve("gitleaks")),
+                    "osv" to pinOf("2.3.8", tools.resolve("osv-scanner")),
+                ),
+            ),
+        ),
+    )
+    install("gitleaks", "gitleaks 8.30.1", sarifOf("generic-api-key", "app/src/main/Keys.kt", "error"))
+
+    fun repoWith(name: String, files: Map<String, String>): Pair<Path, String> {
+        val repo = Files.createDirectories(base.resolve(name))
+        files.forEach { (rel, text) -> Files.createDirectories(repo.resolve(rel).parent); Files.writeString(repo.resolve(rel), text) }
+        runGit(repo, "init", "-q", "-b", "main")
+        runGit(repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "add", "-A")
+        runGit(repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "init")
+        return repo to runGit(repo, "rev-parse", "HEAD")
+    }
+    fun audit(repo: Path, commit: String, work: String, report: Path? = null, mobSf: MobSfAuditInput? = null, scanners: Set<Scanner> = setOf(Scanner.GITLEAKS, Scanner.OSV)) =
+        AuditRunner().run(
+            AuditConfig(
+                repo = repo, commit = commit, sourceRepo = "owner/app", gitRemoteUrl = "https://github.com/owner/app.git",
+                outputBranch = "assay/output", toolLock = lock(),
+                toolPaths = mapOf(Scanner.GITLEAKS to tools.resolve("gitleaks"), Scanner.OSV to tools.resolve("osv-scanner")),
+                scanners = scanners, workDir = base.resolve(work), gradleLockReport = report, mobSf = mobSf,
+            ),
+        )
+
+    test("assay audit: a Gradle app with no lockfile is PARTIAL, keeps every finding, and says the dependencies were not checked") {
+        install("osv-scanner", "osv-scanner version 2.3.8", sarifOf("CVE-2024-0001", "viewer/package-lock.json", "error"))
+        val (repo, commit) = repoWith("gradle-no-lock", mapOf("settings.gradle.kts" to "include(\":app\")\n", "viewer/package-lock.json" to "{}"))
+        val result = audit(repo, commit, "work-gradle-no-lock")
+        check(result.completeness == AssayCompletenessV1.PARTIAL && result.exitCode == AuditExit.PARTIAL) { "${result.completeness}" }
+        check(result.findingCount == 2) { "findings ${result.findingCount}" }
+        check(result.explanation.orEmpty().contains("osv: the Gradle dependencies were not checked")) { "${result.explanation}" }
+        check(result.internalBusRoot == null) { "the internal bus records complete runs only" }
+        val index = Json.parse(Files.readString(result.outputRoot.resolve(".assay/assay-index.v1.json"))).requireObject()
+        check(index.string("completeness") == "PARTIAL")
+        IntegrationSchemas.validate(IntegrationSchemas.ASSAY_INDEX, Files.readString(result.outputRoot.resolve(".assay/assay-index.v1.json")))
+    }
+
+    test("assay audit: with lockfiles and a clean resolution report the same app is COMPLETE") {
+        val (repo, commit) = repoWith(
+            "gradle-locked",
+            mapOf("settings.gradle.kts" to "include(\":app\")\n", "app/gradle.lockfile" to "a:b:1=releaseRuntimeClasspath\n"),
+        )
+        val report = Files.writeString(base.resolve("clean.tsv"), "resolved\t:app\treleaseRuntimeClasspath\t1\n")
+        val result = audit(repo, commit, "work-gradle-locked", report)
+        check(result.completeness == AssayCompletenessV1.COMPLETE && result.coverageGaps.isEmpty()) { "${result.explanation}" }
+        val partial = Files.writeString(base.resolve("partial.tsv"), "unresolved\t:app\treleaseRuntimeClasspath\t3\n")
+        val again = audit(repo, commit, "work-gradle-partial", partial)
+        check(again.completeness == AssayCompletenessV1.PARTIAL && again.explanation.orEmpty().contains(":app releaseRuntimeClasspath"))
+    }
+
+    test("assay audit: OSV's second, JSON run lowers a provably fixed tarball package; the SARIF says why") {
+        install("osv-scanner", "osv-scanner version 2.3.8", sarifOf("CVE-2023-30533", "viewer/package-lock.json", "error"), json = osvJson)
+        val (repo, commit) = repoWith(
+            "npm-tarball",
+            mapOf("viewer/package-lock.json" to Files.readString(npm.resolve("package-lock.json"))),
+        )
+        val result = audit(repo, commit, "work-npm")
+        check(result.completeness == AssayCompletenessV1.COMPLETE) { "${result.explanation}" }
+        val results = sarifResults(result)
+        val osv = results.single { it.string("ruleId") == "CVE-2023-30533" }.required("properties").requireObject()
+        check(osv.string("assaySeverity") == "SEV4") { "severity ${osv.string("assaySeverity")}" }
+        check(osv.string(ReleaseCheck.SEVERITY_REASON).contains("cdn.sheetjs.com"))
+        check(Files.isRegularFile(base.resolve("work-npm/raw/osv-advisories-0.json"))) { "the detail run's output is kept as raw evidence" }
+    }
+
+    test("assay audit: --apk-variant debug on a MobSF report marks the debuggable finding expected; release does not") {
+        val report = Files.writeString(
+            base.resolve("mobsf.json"),
+            """{"manifest_analysis":{"findings":[{"rule":"app_is_debuggable","severity":"high","description":"Application is debuggable","file":"AndroidManifest.xml","line":1}]}}""",
+        )
+        val (repo, commit) = repoWith("apk", mapOf("README.md" to "x\n"))
+        fun run(variant: String, work: String) = audit(
+            repo, commit, work,
+            mobSf = MobSfAuditInput(image = "opensecurity/mobsf@sha256:" + "a".repeat(64), application = null, baseUri = null, apiKeyFile = null, reportFile = report, apkVariant = variant),
+            scanners = setOf(Scanner.MOBSF),
+        )
+        val debug = sarifResults(run("debug", "work-apk-debug")).single().required("properties").requireObject()
+        check(debug.string("assaySeverity") == "SEV4" && debug.string(ReleaseCheck.EXPECTED_IN_DEBUG_BUILD) == "true")
+        check(debug.string(ReleaseCheck.APK_VARIANT) == "debug")
+        val release = sarifResults(run("release", "work-apk-release")).single().required("properties").requireObject()
+        check(release.string("assaySeverity") == "SEV2" && release.stringOrNull(ReleaseCheck.EXPECTED_IN_DEBUG_BUILD) == null)
+        check(release.string(ReleaseCheck.APK_VARIANT) == "release")
+    }
+
+    test("assay audit CLI rejects an unknown --apk-variant") {
+        val (repo, commit) = repoWith("cli", mapOf("README.md" to "x\n"))
+        val code = AuditCli.run(
+            arrayOf(
+                "audit", "--repo", repo.toString(), "--commit", commit, "--remote", "https://github.com/o/r.git",
+                "--output-branch", "assay/output", "--tool-lock", lock().toString(), "--scanners", "mobsf",
+                "--mobsf-image", "img", "--mobsf-report", base.resolve("mobsf.json").toString(), "--apk-variant", "beta",
+                "--work-dir", base.resolve("work-cli").toString(),
+            ),
+        )
+        check(code == AuditExit.FAILED) { "exit $code" }
+    }
+
+    println("$passed release-check assertions passed")
+}
+
+private fun sarifResults(result: AuditResult): List<JsonValue.Obj> =
+    Json.parse(Files.readString(result.outputRoot.resolve(".assay/runs/${result.runId}/findings.sarif"))).requireObject()
+        .required("runs").requireArray().values.single().requireObject().required("results").requireArray().values
+        .map { it.requireObject() }
+
+private fun sarifOf(rule: String, file: String, level: String): String =
+    """{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"fake","rules":[]}},"results":[{"ruleId":"$rule","level":"$level","message":{"text":"fixture finding $rule"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"$file"},"region":{"startLine":1}}}],"properties":{}}]}]}"""
+
+/** Honours the real adapters' argument shapes; with `--format json` it writes [json] instead of the SARIF. */
+private fun fakeScanner(version: String, sarif: String, json: String?): String = """#!/bin/sh
+if [ "${'$'}1" = "--version" ]; then printf '%s\n' '$version'; exit 0; fi
+out=""; fmt=""
+while [ ${'$'}# -gt 0 ]; do
+  case "${'$'}1" in
+    --report-path|--output|--output-file) out="${'$'}2"; shift;;
+    --format) fmt="${'$'}2"; shift;;
+  esac
+  shift
+done
+if [ "${'$'}fmt" = "json" ]; then
+cat > "${'$'}out" <<'JSON_EOF'
+${json ?: "{}"}
+JSON_EOF
+exit 1
+fi
+cat > "${'$'}out" <<'SARIF_EOF'
+$sarif
+SARIF_EOF
+exit 1
+"""
+
+private fun pinOf(version: String, path: Path): JsonValue.Obj = Json.obj(
+    "version" to Json.str(version),
+    "sha256" to Json.str(Fingerprints.sha256(Files.readAllBytes(path))),
+)
+
+private fun runGit(dir: Path, vararg args: String): String {
+    val process = ProcessBuilder(listOf("git", "-C", dir.toString()) + args).redirectErrorStream(true).start()
+    val output = process.inputStream.use { it.readAllBytes() }.toString(Charsets.UTF_8).trim()
+    check(process.waitFor(60, TimeUnit.SECONDS) && process.exitValue() == 0) { "git ${args.toList()} failed: $output" }
+    return output
+}

@@ -92,7 +92,7 @@ jobs:
         with:
           gradle-version: '8.10.2'
       - name: Build the Assay CLI
-        run: gradle -p assay-engine installDist --no-daemon
+        run: gradle -p assay-engine installDist --no-daemon -Dorg.gradle.internal.repository.max.retries=6 -Dorg.gradle.internal.repository.initial.backoff=2000
 
       - name: Record the decision
         run: |

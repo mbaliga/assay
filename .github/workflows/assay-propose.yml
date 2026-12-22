@@ -126,7 +126,7 @@ jobs:
         with:
           gradle-version: '8.10.2'
       - name: Build the Assay CLI
-        run: gradle -p assay-engine installDist --no-daemon
+        run: gradle -p assay-engine installDist --no-daemon -Dorg.gradle.internal.repository.max.retries=6 -Dorg.gradle.internal.repository.initial.backoff=2000
 
       - name: Prepare the candidates branch
         run: |
@@ -259,7 +259,7 @@ jobs:
         with:
           gradle-version: '8.10.2'
       - name: Build the Assay CLI
-        run: gradle -p assay-engine installDist --no-daemon
+        run: gradle -p assay-engine installDist --no-daemon -Dorg.gradle.internal.repository.max.retries=6 -Dorg.gradle.internal.repository.initial.backoff=2000
       - uses: actions/download-artifact@v4
         with:
           name: proof-evidence

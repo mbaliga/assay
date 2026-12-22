@@ -1,0 +1,17 @@
+// Assay: build a release APK for MobSF to scan, in the reusable audit's isolated, credential-free
+// "Build the target APK" step.
+//
+// It changes one thing: release lint-vital checks (lintVital*) are skipped. They are a gate the app's
+// own release process runs, they do not change the APK's contents, and a fatal lint issue (such as a
+// hard-coded android:debuggable) would otherwise stop the build and leave MobSF nothing to scan. Those
+// same issues are what the scan is meant to report.
+//
+// Signing is not touched here: the workflow passes AGP's injected-signing properties with a throwaway
+// key made in the job, because the app's real release key is never available to the audit.
+
+gradle.taskGraph.whenReady { graph ->
+    graph.allTasks.findAll { it.name.startsWith('lintVital') }.each { t ->
+        t.enabled = false
+        println "assay-release-scan: skipped ${t.path} (release lint gate; does not change the APK)"
+    }
+}

@@ -34,9 +34,21 @@ on:
         type: string
         default: gitleaks,semgrep,osv
       build_apk:
-        description: Build the target's debug APK first (executes the target's Gradle build, token-less).
+        description: Build the target's APK first (executes the target's Gradle build, token-less). See apk_variant.
         type: boolean
         default: false
+      apk_variant:
+        description: 'Which APK MobSF scans: release (assembleRelease, signed with a throwaway key made in the job; falls back to debug if the release build fails) or debug.'
+        type: string
+        default: release
+      resolve_dependencies:
+        description: For a Gradle target that commits no gradle.lockfile, resolve the shipping runtime classpaths in an isolated, token-less step and write lockfiles in the job workspace (never committed or pushed) so OSV can check the dependencies. Executes the target's Gradle build scripts.
+        type: boolean
+        default: false
+      gitleaks_config:
+        description: Path of the pinned Gitleaks configuration, relative to the Assay checkout (extends Gitleaks' default rules).
+        type: string
+        default: rules/gitleaks.toml
       ai:
         description: 'AI explanations: off, fake (deterministic test provider, labelled FAKE) or cloud:<anthropic|openai|deepseek|grok|gemini>. Cloud needs the ASSAY_MODEL_KEY secret. asom needs ASOM running on a self-hosted runner (127.0.0.1:11435); on a hosted runner the pass is skipped.'
         type: string
@@ -78,6 +90,8 @@ permissions:
   contents: read
 
 env:
+  # Gradle's own retry of failed repository requests (HTTP 429/5xx), with exponential backoff.
+  ASSAY_GRADLE_RETRY: '-Dorg.gradle.internal.repository.max.retries=6 -Dorg.gradle.internal.repository.initial.backoff=2000 -Dorg.gradle.internal.http.connectionTimeout=60000 -Dorg.gradle.internal.http.socketTimeout=120000'
   GITLEAKS_VERSION: '8.30.1'
   GITLEAKS_SHA256: '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb'
   OSV_VERSION: '2.3.8'
@@ -108,6 +122,8 @@ jobs:
       INPUT_PUSH: ${{ inputs.push }}
       INPUT_RUNS_ON: ${{ inputs.runs_on }}
       INPUT_SEMGREP_CONFIG: ${{ inputs.semgrep_config }}
+      INPUT_GITLEAKS_CONFIG: ${{ inputs.gitleaks_config }}
+      INPUT_APK_VARIANT: ${{ inputs.apk_variant }}
       INPUT_ALLOW_PARTIAL: ${{ inputs.allow_partial }}
     steps:
       - name: Validate inputs
@@ -118,6 +134,8 @@ jobs:
           [[ "$INPUT_OUTPUT_BRANCH" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$ && "$INPUT_OUTPUT_BRANCH" != *..* ]] || { echo "invalid output_branch"; exit 1; }
           [[ "$INPUT_TARGET_DIR" =~ ^[A-Za-z0-9._/-]+$ && "$INPUT_TARGET_DIR" != *..* ]] || { echo "invalid target_dir"; exit 1; }
           [[ "$INPUT_SEMGREP_CONFIG" =~ ^[A-Za-z0-9._/-]+$ && "$INPUT_SEMGREP_CONFIG" != *..* ]] || { echo "invalid semgrep_config"; exit 1; }
+          [[ "$INPUT_GITLEAKS_CONFIG" =~ ^[A-Za-z0-9._/-]*$ && "$INPUT_GITLEAKS_CONFIG" != *..* ]] || { echo "invalid gitleaks_config"; exit 1; }
+          [[ "$INPUT_APK_VARIANT" =~ ^(release|debug)$ ]] || { echo "invalid apk_variant"; exit 1; }
           [[ "$INPUT_RUNS_ON" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ ]] || { echo "invalid runs_on"; exit 1; }
           [[ "$INPUT_AI" =~ ^(off|fake|asom|cloud:(anthropic|openai|deepseek|grok|gemini))$ ]] || { echo "invalid ai"; exit 1; }
           [[ "$INPUT_AI_MODEL" =~ ^[A-Za-z0-9._:/-]{0,128}$ ]] || { echo "invalid ai_model"; exit 1; }
@@ -157,8 +175,17 @@ jobs:
         with:
           python-version: '3.12'
 
+      # Maven Central answers HTTP 429 when many jobs download at once: Gradle retries each
+      # request with backoff, and the whole build is tried a second time after a pause.
       - name: Build the Assay CLI
-        run: gradle -p assay-engine installDist --no-daemon
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2; do
+            if gradle -p assay-engine installDist --no-daemon $ASSAY_GRADLE_RETRY; then exit 0; fi
+            [[ "$attempt" == 2 ]] || { echo "::warning::CLI build failed (attempt $attempt), retrying in 30s"; sleep 30; }
+          done
+          exit 1
 
       - name: Install pinned scanners
         shell: bash
@@ -196,18 +223,84 @@ jobs:
           PY
 
       - name: Accept Android SDK licences
-        if: inputs.build_apk
+        if: inputs.build_apk || inputs.resolve_dependencies
         shell: bash
         run: yes | "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
 
-      # Executes the target's own Gradle build. Mitigations: no credentials in the checkout or
-      # environment, runs before MobSF and before any push credential exists, ephemeral VM.
-      - name: Build the target debug APK
-        if: inputs.build_apk
+      # Executes the target's own Gradle build scripts, so it has the same trust model as the APK
+      # build below: no credentials in the checkout or environment, runs before any push credential
+      # exists, ephemeral VM. Lockfiles are written only into this job's workspace and are never
+      # committed or pushed. If resolution fails, the audit says which dependencies were not checked
+      # (the report file below), and a target with no lockfile at all is reported as unchecked.
+      - name: Resolve Gradle dependencies for OSV
+        if: inputs.resolve_dependencies && contains(inputs.scanners, 'osv')
+        shell: bash
         working-directory: target/${{ inputs.target_dir }}
         run: |
+          set -uo pipefail
+          REPORT="$RUNNER_TEMP/assay-gradle-lock-report.tsv"
+          : > "$REPORT"
+          if [[ ! -f settings.gradle && ! -f settings.gradle.kts && ! -f build.gradle && ! -f build.gradle.kts ]]; then
+            echo "Not a Gradle build; nothing to resolve."; rm -f "$REPORT"; exit 0
+          fi
+          existing="$(find . -name gradle.lockfile -not -path '*/build/*' -not -path './.git/*' | head -n 1)"
+          if [[ -n "$existing" ]]; then
+            echo "The target commits Gradle lockfiles ($existing); using them as they are."; rm -f "$REPORT"; exit 0
+          fi
+          if [[ ! -f gradlew ]]; then
+            echo "::warning::No Gradle wrapper; dependencies cannot be resolved and will be reported as not checked."
+            exit 0
+          fi
           chmod +x ./gradlew
-          ./gradlew assembleDebug --no-daemon
+          # The target's build scripts get no handle on later steps' environment.
+          untrusted() { env -u GITHUB_ENV -u GITHUB_PATH -u GITHUB_OUTPUT -u GITHUB_STEP_SUMMARY -u GITHUB_STATE "$@"; }
+          untrusted ./gradlew --no-daemon --no-configuration-cache --continue $ASSAY_GRADLE_RETRY \
+            -I "$GITHUB_WORKSPACE/assay-engine/rules/gradle/assay-lockfiles.init.gradle" \
+            -Dassay.lockReport="$REPORT" \
+            assayResolveForLockfiles --write-locks || echo "::warning::Gradle exited non-zero while resolving dependencies; the audit reports what was not checked."
+          count="$(find . -name gradle.lockfile -not -path '*/build/*' -not -path './.git/*' | wc -l)"
+          echo "Wrote $count gradle.lockfile(s) in the job workspace."
+          awk -F '\t' '$1 != "resolved" { print "::warning::Not resolved: " $2 " " $3 }' "$REPORT"
+          echo "ASSAY_GRADLE_LOCK_REPORT=$REPORT" >> "$GITHUB_ENV"
+
+      # Executes the target's own Gradle build. Mitigations: no credentials in the checkout or
+      # environment, runs before MobSF and before any push credential exists, ephemeral VM.
+      # The release variant is what ships, so it is what MobSF should see. Its real signing key is
+      # not here (and must never be), so AGP's injected-signing properties sign it with a throwaway
+      # key made in this job; nothing about the app's own signing setup is read or changed.
+      - name: Build the target APK
+        if: inputs.build_apk
+        shell: bash
+        working-directory: target/${{ inputs.target_dir }}
+        run: |
+          set -uo pipefail
+          chmod +x ./gradlew
+          # The target's build scripts get no handle on later steps' environment.
+          untrusted() { env -u GITHUB_ENV -u GITHUB_PATH -u GITHUB_OUTPUT -u GITHUB_STEP_SUMMARY -u GITHUB_STATE "$@"; }
+          variant=""
+          if [[ "$INPUT_APK_VARIANT" == "release" ]]; then
+            KS="$RUNNER_TEMP/assay-throwaway.keystore"
+            PASS="$(openssl rand -hex 16)"
+            echo "::add-mask::$PASS"
+            keytool -genkeypair -keystore "$KS" -storetype PKCS12 -storepass "$PASS" -keypass "$PASS" \
+              -alias assay -keyalg RSA -keysize 2048 -sigalg SHA256withRSA -validity 2 \
+              -dname "CN=Assay throwaway release-scan key" >/dev/null 2>&1
+            if untrusted ./gradlew assembleRelease --no-daemon $ASSAY_GRADLE_RETRY \
+                -I "$GITHUB_WORKSPACE/assay-engine/rules/gradle/assay-release-scan.init.gradle" \
+                -Pandroid.injected.signing.store.file="$KS" -Pandroid.injected.signing.store.password="$PASS" \
+                -Pandroid.injected.signing.key.alias=assay -Pandroid.injected.signing.key.password="$PASS"; then
+              variant=release
+            else
+              echo "::warning::The release build failed; scanning the debug APK instead. MobSF's debuggable finding is then expected and marked so."
+            fi
+            rm -f "$KS"
+          fi
+          if [[ -z "$variant" ]]; then
+            untrusted ./gradlew assembleDebug --no-daemon $ASSAY_GRADLE_RETRY || exit 1
+            variant=debug
+          fi
+          echo "ASSAY_APK_VARIANT=$variant" >> "$GITHUB_ENV"
+          echo "Built the $variant APK."
 
       - name: Start isolated MobSF
         if: contains(inputs.scanners, 'mobsf')
@@ -286,17 +379,27 @@ jobs:
             --tool-lock "$RUNNER_TEMP/assay-tool-lock.json" --tools "$RUNNER_TEMP/assay-tools"
             --scanners "$INPUT_SCANNERS" --semgrep-config "$GITHUB_WORKSPACE/assay-engine/$INPUT_SEMGREP_CONFIG"
             --work-dir "$WORK" --ai "$INPUT_AI" --online)
+          if [[ -n "$INPUT_GITLEAKS_CONFIG" && "$INPUT_SCANNERS" == *gitleaks* ]]; then
+            ARGS+=(--gitleaks-config "$GITHUB_WORKSPACE/assay-engine/$INPUT_GITLEAKS_CONFIG")
+          fi
+          if [[ -n "${ASSAY_GRADLE_LOCK_REPORT:-}" && -f "${ASSAY_GRADLE_LOCK_REPORT:-}" ]]; then
+            ARGS+=(--gradle-lock-report "$ASSAY_GRADLE_LOCK_REPORT")
+          fi
           if [[ "$INPUT_PUSH" == "true" ]]; then ARGS+=(--push); fi
           if [[ "$INPUT_SCANNERS" == *mobsf* ]]; then
-            # Debug APKs land in build/outputs/apk/debug/ or, with product flavors,
-            # build/outputs/apk/<flavor>/debug/. Prefer the app module's.
-            APK="$( { find "$SCAN_DIR/app" -path '*/build/outputs/apk/*' -path '*/debug/*' -name '*.apk' 2>/dev/null | sort; \
-                     find "$SCAN_DIR" -path '*/build/outputs/apk/*' -path '*/debug/*' -name '*.apk' | sort; } | awk 'NR==1')"
-            [[ -n "$APK" ]] || echo "::warning::No debug APK was found under build/outputs/apk after the build."
-            [[ -z "$APK" ]] || echo "APK for MobSF: ${APK#"$SCAN_DIR"/}"
+            # APKs land in build/outputs/apk/<variant>/ or, with product flavors,
+            # build/outputs/apk/<flavor>/<variant>/. Prefer the app module's, and with ABI splits
+            # the universal APK.
+            VARIANT="${ASSAY_APK_VARIANT:-debug}"
+            pick() { { find "$SCAN_DIR/app" -path '*/build/outputs/apk/*' -path "*/$VARIANT/*" -name '*.apk' 2>/dev/null | sort; \
+                       find "$SCAN_DIR" -path '*/build/outputs/apk/*' -path "*/$VARIANT/*" -name '*.apk' 2>/dev/null | sort; } \
+                     | awk '{ print (index($0, "universal") ? 0 : 1) "\t" NR "\t" $0 }' | sort -n -k1,1 -k2,2 | cut -f3 | awk 'NR==1'; }
+            APK="$(pick)"
+            [[ -n "$APK" ]] || echo "::warning::No $VARIANT APK was found under build/outputs/apk after the build."
+            [[ -z "$APK" ]] || echo "APK for MobSF ($VARIANT): ${APK#"$SCAN_DIR"/}"
             ARGS+=(--mobsf-image "$MOBSF_IMAGE" --mobsf-base-uri http://127.0.0.1:8000/api/v1
               --mobsf-api-key-file "$RUNNER_TEMP/assay-mobsf-secrets/api-key")
-            [[ -n "$APK" ]] && ARGS+=(--apk "$APK")
+            if [[ -n "$APK" ]]; then ARGS+=(--apk "$APK" --apk-variant "$VARIANT"); fi
           fi
           # The push credential is introduced only here, only for git. Scanner subprocesses are
           # started with a cleared environment (JvmCommandRunner) and never see it.

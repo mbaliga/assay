@@ -1,0 +1,64 @@
+// Assay: write Gradle lockfiles for what ships, so OSV-Scanner can check the dependencies.
+//
+// Used only by the reusable audit workflow's isolated, credential-free "Resolve Gradle
+// dependencies" step, and only for targets that commit no lockfile. Run as
+//   ./gradlew -I assay-lockfiles.init.gradle assayResolveForLockfiles --write-locks
+// The lockfiles it writes stay in the job's workspace: they are never committed or pushed.
+//
+// It locks and resolves the runtime classpaths that end up in the app (release variants of
+// Android modules, runtimeClasspath of JVM and Kotlin Multiplatform modules) and skips test,
+// debug, benchmark, lint and annotation-processor classpaths. Only the dependency graph is
+// resolved, no artifact is downloaded or compiled. A configuration that cannot be resolved is
+// reported by name and never written, so OSV-Scanner never reads a lockfile that is missing
+// part of the graph without the log saying so.
+
+// Optional machine-readable report, one line per configuration:
+//   <resolved|unresolved|failed> TAB <project path> TAB <configuration> TAB <count>
+// The audit reads it (assay audit --gradle-lock-report) and reports unresolved ones as unchecked.
+def assayReport = System.getProperty('assay.lockReport')
+def assayReportLock = new Object()
+def assayRecord = { String state, String project, String config, int count ->
+    if (assayReport) {
+        synchronized (assayReportLock) {
+            new File(assayReport) << "${state}\t${project}\t${config}\t${count}\n"
+        }
+    }
+}
+
+def assayShips = { String name ->
+    def n = name.toLowerCase(Locale.ROOT)
+    n.endsWith('runtimeclasspath') &&
+        !(n =~ /test|debug|benchmark|lint|kapt|ksp|processor|instrumented|baselineprofile/)
+}
+
+gradle.allprojects { p ->
+    def shipping = p.configurations.matching { c -> c.canBeResolved && assayShips(c.name) }
+    shipping.configureEach { c -> c.resolutionStrategy.activateDependencyLocking() }
+    p.tasks.register('assayResolveForLockfiles') { t ->
+        t.group = 'assay'
+        t.description = 'Resolves the shipping runtime classpaths so --write-locks writes gradle.lockfile.'
+        t.notCompatibleWithConfigurationCache('resolves configurations of the project at execution time')
+        t.doLast {
+            shipping.each { c ->
+                try {
+                    def result = c.incoming.resolutionResult
+                    def components = result.allComponents.size()
+                    def unresolved = result.allDependencies.findAll {
+                        it instanceof org.gradle.api.artifacts.result.UnresolvedDependencyResult
+                    }
+                    if (unresolved.isEmpty()) {
+                        println "assay-lockfiles: resolved ${p.path} ${c.name} (${components} components)"
+                        assayRecord('resolved', p.path, c.name, components)
+                    } else {
+                        println "assay-lockfiles: UNRESOLVED ${p.path} ${c.name}: ${unresolved.size()} dependencies could not be resolved"
+                        unresolved.take(5).each { println "assay-lockfiles:   ${it.attempted.displayName}" }
+                        assayRecord('unresolved', p.path, c.name, unresolved.size())
+                    }
+                } catch (Exception e) {
+                    println "assay-lockfiles: FAILED ${p.path} ${c.name}: ${e.class.simpleName}"
+                    assayRecord('failed', p.path, c.name, 0)
+                }
+            }
+        }
+    }
+}

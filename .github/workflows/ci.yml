@@ -18,7 +18,7 @@ jobs:
         with:
           gradle-version: '8.10.2'
       - run: gradle check --no-daemon
-      - run: gradle installDist --no-daemon
+      - run: gradle installDist --no-daemon -Dorg.gradle.internal.repository.max.retries=6 -Dorg.gradle.internal.repository.initial.backoff=2000
       - uses: actions/upload-artifact@v4
         with:
           name: assay-v1-cli

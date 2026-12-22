@@ -2,8 +2,9 @@ name: Fleet audit
 
 # Audits the owner's own public app repositories from this repository, without touching them:
 # the reusable audit runs with push false and source_repository set, so each result is only an
-# uploaded .assay/ artifact here. One source pass (Gitleaks, Semgrep, OSV) and one release-APK
-# pass (the app's debug APK built token-less, then all four scanners incl. MobSF) per app.
+# uploaded .assay/ artifact here. One source pass (Gitleaks, Semgrep, OSV; submodules checked out and
+# the Gradle dependencies resolved into job-local lockfiles so OSV sees them) and one APK pass (the
+# app's release APK built token-less and signed with a throwaway key, then MobSF) per app.
 # The summary job reads every artifact and writes one Ready / Not ready line per app.
 
 on:
@@ -13,6 +14,7 @@ on:
       - '.github/workflows/assay-audit.yml'
       - 'rules/**'
       - 'scripts/fleet_summary.py'
+      - 'src/**'
   workflow_dispatch:
 
 permissions:
@@ -40,6 +42,8 @@ jobs:
     uses: ./.github/workflows/assay-audit.yml
     with:
       source_repository: ${{ matrix.app.repo }}
+      submodules: true
+      resolve_dependencies: true
       assay_ref: ${{ github.event.pull_request.head.sha || github.sha }}
       output_branch: assay/fleet-unused
       scanners: gitleaks,semgrep,osv
@@ -68,6 +72,7 @@ jobs:
       output_branch: assay/fleet-unused
       scanners: mobsf
       build_apk: true
+      apk_variant: release
       push: false
       allow_partial: true
       artifact_name: fleet-apk-${{ matrix.app.name }}

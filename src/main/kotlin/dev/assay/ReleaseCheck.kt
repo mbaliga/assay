@@ -1,0 +1,288 @@
+package dev.assay
+
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.io.path.isRegularFile
+import kotlin.io.path.name
+
+/**
+ * What a pre-release check needs on top of raw scanner output, kept honest:
+ *
+ * - which APK variant MobSF scanned, and which of its findings a debug build causes by construction;
+ * - which Gradle dependencies OSV-Scanner could not see (no lockfile, or a configuration that did not resolve);
+ * - npm packages installed from a non-registry tarball, where a registry advisory may not describe what is installed.
+ *
+ * Every function here only adds properties to findings the four scanners produced. None creates, drops or moves a
+ * finding, and none changes a fingerprint (the fingerprint covers scanner, rule, location and context only).
+ * [SeverityPolicy] reads two of these properties to lower a severity; the reason is always written beside it.
+ */
+object ReleaseCheck {
+    const val APK_VARIANT = "assay.apkVariant"
+    const val EXPECTED_IN_DEBUG_BUILD = "assay.expectedInDebugBuild"
+    const val PACKAGE_SOURCE = "assay.packageSource"
+    const val VERSION_PAST_ADVISORY_RANGE = "assay.versionPastAdvisoryRange"
+    const val SEVERITY_REASON = "assay.severityReason"
+    const val PACKAGE_SOURCE_NOTE = "assay.packageSourceNote"
+
+    /** MobSF rules a debug APK raises by construction: a debug build is debuggable. */
+    val DEBUG_BUILD_RULES = setOf("app_is_debuggable")
+
+    val APK_VARIANTS = setOf("release", "debug")
+
+    // ---- APK variant ---------------------------------------------------------------------------------------------
+
+    fun annotateApkVariant(findings: List<Finding>, variant: String?): List<Finding> {
+        if (variant == null) return findings
+        require(variant in APK_VARIANTS) { "apk variant must be release or debug" }
+        return findings.map { f ->
+            if (f.scanner != Scanner.MOBSF) return@map f
+            val extra = mutableMapOf(APK_VARIANT to variant)
+            if (variant == "debug" && f.ruleId in DEBUG_BUILD_RULES) {
+                extra[EXPECTED_IN_DEBUG_BUILD] = "true"
+                extra[SEVERITY_REASON] = "MobSF scanned a debug APK (the release build was not available), and every " +
+                    "debug build is debuggable. Kept as SEV4 so it stays visible; it says nothing about the release build."
+            }
+            f.copy(properties = (f.properties + extra).toSortedMap())
+        }
+    }
+
+    // ---- Gradle dependency coverage ------------------------------------------------------------------------------
+
+    private val GRADLE_BUILD_FILES = listOf("settings.gradle", "settings.gradle.kts", "build.gradle", "build.gradle.kts")
+    private val SKIPPED_DIRS = setOf("build", "node_modules", ".git", ".gradle", ".idea")
+    private val REPORT_LINE = Regex("""^(resolved|unresolved|failed)\t(:[A-Za-z0-9:_.\-]*)\t([A-Za-z0-9_]{1,200})\t(\d{1,9})$""")
+
+    fun isGradleBuild(repo: Path): Boolean = GRADLE_BUILD_FILES.any { repo.resolve(it).isRegularFile() }
+
+    /** True when OSV-Scanner has a Gradle inventory it can read somewhere in the repository. */
+    fun hasGradleLockfile(repo: Path): Boolean {
+        if (repo.resolve("gradle/verification-metadata.xml").isRegularFile()) return true
+        var found = false
+        Files.walkFileTree(
+            repo,
+            emptySet(),
+            12,
+            object : java.nio.file.SimpleFileVisitor<Path>() {
+                override fun preVisitDirectory(dir: Path, attrs: java.nio.file.attribute.BasicFileAttributes): java.nio.file.FileVisitResult =
+                    if (dir != repo && dir.name in SKIPPED_DIRS) java.nio.file.FileVisitResult.SKIP_SUBTREE
+                    else java.nio.file.FileVisitResult.CONTINUE
+
+                override fun visitFile(file: Path, attrs: java.nio.file.attribute.BasicFileAttributes): java.nio.file.FileVisitResult {
+                    if (attrs.isRegularFile && (file.name == "gradle.lockfile" || file.name == "buildscript-gradle.lockfile")) {
+                        found = true
+                        return java.nio.file.FileVisitResult.TERMINATE
+                    }
+                    return java.nio.file.FileVisitResult.CONTINUE
+                }
+
+                override fun visitFileFailed(file: Path, exc: java.io.IOException): java.nio.file.FileVisitResult =
+                    java.nio.file.FileVisitResult.CONTINUE
+            },
+        )
+        return found
+    }
+
+    /**
+     * Gaps in OSV-Scanner's view of a Gradle build. Each gap turns the audit PARTIAL: dependencies that were never
+     * checked must not read as clean. [lockReport] is the TSV the lockfile step writes (rules/gradle/).
+     */
+    fun gradleGaps(repo: Path, lockReport: Path?): List<String> {
+        if (!isGradleBuild(repo)) return emptyList()
+        val gaps = mutableListOf<String>()
+        if (!hasGradleLockfile(repo)) {
+            gaps += "the Gradle dependencies were not checked: no gradle.lockfile was committed or could be written " +
+                "(commit lockfiles, or run the audit with resolve_dependencies)"
+        }
+        if (lockReport != null) {
+            val lines = runCatching { Files.readAllLines(lockReport) }.getOrElse {
+                return gaps + "the Gradle dependency resolution report could not be read, so it is unknown which dependencies were checked"
+            }.filter { it.isNotBlank() }
+            val parsed = lines.map { REPORT_LINE.matchEntire(it) }
+            if (parsed.any { it == null }) {
+                return gaps + "the Gradle dependency resolution report is malformed, so it is unknown which dependencies were checked"
+            }
+            val missing = parsed.filterNotNull().filter { it.groupValues[1] != "resolved" }
+                .map { "${it.groupValues[2]} ${it.groupValues[3]}" }
+                .distinct()
+            if (missing.isNotEmpty()) {
+                val shown = missing.take(5).joinToString(", ")
+                val more = if (missing.size > 5) " and ${missing.size - 5} more" else ""
+                gaps += "Gradle dependencies of $shown$more could not be resolved, so they were not checked"
+            }
+        }
+        return gaps
+    }
+
+    // ---- npm packages from a non-registry tarball ----------------------------------------------------------------
+
+    private val REGISTRY_PREFIXES = listOf("https://registry.npmjs.org/", "https://registry.yarnpkg.com/")
+    private val NPM_LOCKFILES = setOf("package-lock.json", "npm-shrinkwrap.json")
+
+    data class NpmLockEntry(val name: String, val version: String, val resolved: String)
+
+    /** Packages in an npm lockfile whose `resolved` URL is not the public npm registry (a vendor CDN, a Git URL). */
+    fun nonRegistryNpmEntries(lockfile: Path): List<NpmLockEntry> {
+        val root = runCatching { Json.parse(Files.readString(lockfile)).requireObject() }.getOrNull() ?: return emptyList()
+        fun entryOf(name: String, entry: JsonValue.Obj): NpmLockEntry? {
+            val version = entry.stringOrNull("version") ?: return null
+            val resolved = entry.stringOrNull("resolved") ?: return null
+            return if (REGISTRY_PREFIXES.any { resolved.startsWith(it) }) null else NpmLockEntry(name, version, resolved)
+        }
+        // lockfileVersion 2 and 3: a flat "packages" map keyed by install path.
+        root.objectOrNull("packages")?.let { packages ->
+            return packages.values.mapNotNull { (key, value) ->
+                val entry = value as? JsonValue.Obj ?: return@mapNotNull null
+                if (!key.contains("node_modules/")) return@mapNotNull null
+                entryOf(entry.stringOrNull("name") ?: key.substringAfterLast("node_modules/"), entry)
+            }
+        }
+        // lockfileVersion 1: nested "dependencies" keyed by package name.
+        val out = mutableListOf<NpmLockEntry>()
+        fun walk(deps: JsonValue.Obj?, depth: Int) {
+            if (deps == null || depth > 64) return
+            deps.values.forEach { (name, value) ->
+                val entry = value as? JsonValue.Obj ?: return@forEach
+                entryOf(name, entry)?.let { out += it }
+                walk(entry.objectOrNull("dependencies"), depth + 1)
+            }
+        }
+        walk(root.objectOrNull("dependencies"), 0)
+        return out
+    }
+
+    /** Lockfiles (relative to [repo]) that hold OSV findings and at least one non-registry package. */
+    fun lockfilesNeedingAdvisories(findings: List<Finding>, repo: Path): List<String> =
+        findings.asSequence()
+            .filter { it.scanner == Scanner.OSV && Path.of(it.location.file).name in NPM_LOCKFILES }
+            .map { it.location.file }
+            .distinct()
+            .filter { rel ->
+                val path = repo.resolve(rel).normalize()
+                path.startsWith(repo.normalize()) && path.isRegularFile() && nonRegistryNpmEntries(path).isNotEmpty()
+            }
+            .sorted()
+            .toList()
+
+    /**
+     * Annotates OSV findings on non-registry npm packages. [advisoriesByLockfile] holds OSV-Scanner's own JSON output
+     * for each lockfile (the full advisory records), or null where that second run failed.
+     *
+     * A finding is lowered only when all of this holds: OSV-Scanner's JSON ties the advisory to exactly one package of
+     * that lockfile; the lockfile installs that package from a non-registry URL; the advisory's affected range for the
+     * package names no fixed version in the registry (so the registry cannot say what is fixed); the advisory itself
+     * states the last affected versions (`database_specific.last_known_affected_version_range` of `< X` or `<= X`); and
+     * the installed version is past that bound. Anything less keeps the severity and says why.
+     */
+    fun annotateNonRegistryPackages(
+        findings: List<Finding>,
+        repo: Path,
+        advisoriesByLockfile: Map<String, String?>,
+    ): List<Finding> = findings.map { f ->
+        if (f.scanner != Scanner.OSV || f.location.file !in advisoriesByLockfile) return@map f
+        val lockfile = repo.resolve(f.location.file).normalize()
+        val entries = nonRegistryNpmEntries(lockfile).associateBy { "${it.name}@${it.version}" }
+        val raw = advisoriesByLockfile[f.location.file]
+        val matches = raw?.let { osvPackagesFor(it, f.ruleId) }
+        val match = matches?.singleOrNull()
+        val entry = match?.let { entries["${it.name}@${it.version}"] }
+        if (entry == null) {
+            // Either OSV's details were unavailable, or this finding is about a registry package.
+            if (raw == null && entries.isNotEmpty()) {
+                return@map f.with(
+                    PACKAGE_SOURCE_NOTE to "This lockfile installs packages from outside the npm registry, and " +
+                        "OSV-Scanner's advisory details could not be read, so severity is unchanged.",
+                )
+            }
+            return@map f
+        }
+        val source = entry.resolved.substringBefore('?').substringBefore('#')
+        val bound = match.lastAffectedBound
+        val past = bound != null && !match.registryHasFix && versionPast(entry.version, bound)
+        if (past) {
+            f.with(
+                PACKAGE_SOURCE to source,
+                VERSION_PAST_ADVISORY_RANGE to "true",
+                SEVERITY_REASON to "${entry.name} ${entry.version} is installed from $source, not the npm registry. " +
+                    "The advisory ${match.advisoryId} lists no patched npm release but states the affected versions are " +
+                    "${bound!!.first} ${bound.second}; ${entry.version} is past that, so this is kept as SEV4.",
+            )
+        } else {
+            f.with(
+                PACKAGE_SOURCE to source,
+                PACKAGE_SOURCE_NOTE to "Installed from outside the npm registry. Assay could not prove from the advisory " +
+                    "that ${entry.version} is past the affected range, so severity is unchanged; check the vendor's own " +
+                    "advisory and, if it is fixed, record that in .assay-accepted-risk.json.",
+            )
+        }
+    }
+
+    private fun Finding.with(vararg pairs: Pair<String, String>): Finding =
+        copy(properties = (properties + pairs.map { (k, v) -> k to Redaction.sanitize(v) }).toSortedMap())
+
+    data class OsvPackageMatch(
+        val name: String,
+        val version: String,
+        val advisoryId: String,
+        val registryHasFix: Boolean,
+        val lastAffectedBound: Pair<String, String>?,
+    )
+
+    /** Packages in OSV-Scanner JSON output that carry an advisory whose id or alias is [ruleId]. */
+    fun osvPackagesFor(raw: String, ruleId: String): List<OsvPackageMatch> {
+        val root = runCatching { Json.parse(raw).requireObject() }.getOrNull() ?: return emptyList()
+        val out = mutableListOf<OsvPackageMatch>()
+        root.arrayOrNull("results")?.values.orEmpty().forEach { result ->
+            (result as? JsonValue.Obj)?.arrayOrNull("packages")?.values.orEmpty().forEach { pkgValue ->
+                val pkgObj = pkgValue as? JsonValue.Obj ?: return@forEach
+                val pkg = pkgObj.objectOrNull("package") ?: return@forEach
+                val name = pkg.stringOrNull("name") ?: return@forEach
+                val version = pkg.stringOrNull("version") ?: return@forEach
+                pkgObj.arrayOrNull("vulnerabilities")?.values.orEmpty().forEach { vulnValue ->
+                    val vuln = vulnValue as? JsonValue.Obj ?: return@forEach
+                    val id = vuln.stringOrNull("id") ?: return@forEach
+                    val aliases = vuln.arrayOrNull("aliases")?.values.orEmpty().mapNotNull { it.stringOrNull() }
+                    if (ruleId != id && ruleId !in aliases) return@forEach
+                    val affected = vuln.arrayOrNull("affected")?.values.orEmpty()
+                        .mapNotNull { it as? JsonValue.Obj }
+                        .filter { it.objectOrNull("package")?.stringOrNull("name") == name }
+                    val events = affected.flatMap { a ->
+                        a.arrayOrNull("ranges")?.values.orEmpty().mapNotNull { it as? JsonValue.Obj }
+                            .flatMap { r -> r.arrayOrNull("events")?.values.orEmpty().mapNotNull { it as? JsonValue.Obj } }
+                    }
+                    val hasFix = events.any { it.value("fixed") != null || it.value("last_affected") != null } ||
+                        affected.any { a -> a.arrayOrNull("versions") != null }
+                    val bounds = affected.mapNotNull { a ->
+                        a.objectOrNull("database_specific")?.stringOrNull("last_known_affected_version_range")?.let(::parseBound)
+                    }.distinct()
+                    out += OsvPackageMatch(name, version, id, hasFix, bounds.singleOrNull())
+                }
+            }
+        }
+        return out.distinctBy { "${it.name}@${it.version}|${it.advisoryId}" }
+    }
+
+    /** `< 0.19.3` or `<= 0.19.2` (GitHub advisory wording); anything else is not a bound Assay will reason about. */
+    fun parseBound(text: String): Pair<String, String>? {
+        val m = Regex("""^\s*(<=|<)\s*v?(\d+(?:\.\d+){0,3})\s*$""").matchEntire(text) ?: return null
+        return m.groupValues[1] to m.groupValues[2]
+    }
+
+    /** True when [installed] is outside `bound` (i.e. not covered by `< X` / `<= X`). Pre-release or odd versions: false. */
+    fun versionPast(installed: String, bound: Pair<String, String>): Boolean {
+        val a = numeric(installed) ?: return false
+        val b = numeric(bound.second) ?: return false
+        val cmp = compare(a, b)
+        return if (bound.first == "<") cmp >= 0 else cmp > 0
+    }
+
+    private fun numeric(v: String): List<Int>? =
+        Regex("""^v?(\d+(?:\.\d+){0,3})$""").matchEntire(v.trim())?.groupValues?.get(1)?.split('.')?.map { it.toInt() }
+
+    private fun compare(a: List<Int>, b: List<Int>): Int {
+        for (i in 0 until maxOf(a.size, b.size)) {
+            val c = (a.getOrElse(i) { 0 }).compareTo(b.getOrElse(i) { 0 })
+            if (c != 0) return c
+        }
+        return 0
+    }
+}

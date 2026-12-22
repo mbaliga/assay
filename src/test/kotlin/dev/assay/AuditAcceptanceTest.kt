@@ -285,6 +285,7 @@ fun main() {
         check(text.contains("scanners: ${'$'}{{ inputs.scanners || 'gitleaks,semgrep,osv' }}")) { "scheduled runs need a scanners default" }
         check(text.contains("runs_on: ${'$'}{{ inputs.runs_on || 'ubuntu-latest' }}")) { "runs_on input" }
         check(!text.contains("mobsf,") && !text.contains("default: gitleaks,semgrep,osv,mobsf")) { "mobsf is off by default" }
+        check(text.contains("resolve_dependencies: true")) { "Gradle dependencies are resolved so OSV can check them" }
         check(runCatching { InitActionsCli.write(target, "main") }.isFailure)
         InitActionsCli.write(target, "main", force = true)
         check(runCatching { InitActionsCli.write(target, "bad ref; rm -rf") }.isFailure)

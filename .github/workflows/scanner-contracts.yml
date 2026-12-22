@@ -30,7 +30,7 @@ jobs:
           python-version: '3.12'
 
       - name: Build Assay CLI
-        run: gradle installDist --no-daemon
+        run: gradle installDist --no-daemon -Dorg.gradle.internal.repository.max.retries=6 -Dorg.gradle.internal.repository.initial.backoff=2000
 
       - name: Install pinned scanners
         shell: bash
@@ -204,6 +204,60 @@ jobs:
           assert all(r['properties']['ruleId'] for r in results)
           PY
           test -f /tmp/assay-audit-work/bus/index.json
+
+      # ReleaseCheck's npm-tarball rule against the real OSV-Scanner and the live OSV database:
+      # its JSON must carry the advisory's own affected range, and `assay audit` must lower only a
+      # finding whose installed tarball version is past it, keeping the finding and saying why.
+      - name: Non-registry npm tarball (real OSV data)
+        shell: bash
+        run: |
+          set -euo pipefail
+          ASSAY="$PWD/build/install/assay/bin/assay"
+          TARGET=/tmp/assay-tarball-target
+          rm -rf "$TARGET" /tmp/assay-tarball-work
+          mkdir -p "$TARGET/viewer"
+          cat > "$TARGET/viewer/package-lock.json" <<'FIXTURE'
+          {
+            "name": "assay-tarball-fixture",
+            "version": "1.0.0",
+            "lockfileVersion": 3,
+            "requires": true,
+            "packages": {
+              "": { "name": "assay-tarball-fixture", "version": "1.0.0", "dependencies": { "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz" } },
+              "node_modules/xlsx": { "version": "0.20.3", "resolved": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz", "license": "Apache-2.0" }
+            }
+          }
+          FIXTURE
+          git -C "$TARGET" init -q -b main
+          git -C "$TARGET" -c user.name=ci -c user.email=ci@example.invalid add -A
+          git -C "$TARGET" -c user.name=ci -c user.email=ci@example.invalid commit -q -m fixture
+          COMMIT="$(git -C "$TARGET" rev-parse HEAD)"
+          set +e
+          "$ASSAY" audit --repo "$TARGET" --commit "$COMMIT" \
+            --remote https://github.com/mbaliga/assay-fixture.git --output-branch assay/output \
+            --tool-lock /tmp/assay-locks/all.json --tools /tmp/assay-tools \
+            --scanners osv --online --work-dir /tmp/assay-tarball-work
+          CODE=$?
+          set -e
+          test "$CODE" -eq 0
+          python - <<'PY'
+          import json, pathlib
+          raw = json.loads(pathlib.Path('/tmp/assay-tarball-work/raw/osv-advisories-0.json').read_text())
+          vulns = [v for r in raw['results'] for p in r['packages'] for v in p.get('vulnerabilities', [])]
+          ranges = {v['id']: [a.get('database_specific', {}).get('last_known_affected_version_range') for a in v.get('affected', [])] for v in vulns}
+          print('advisory ranges from OSV:', json.dumps(ranges, indent=1))
+          out = pathlib.Path('/tmp/assay-tarball-work/output/.assay')
+          index = json.loads((out / 'assay-index.v1.json').read_text())
+          results = json.loads((out / 'runs' / index['runId'] / 'findings.sarif').read_text())['runs'][0]['results']
+          for r in results:
+              p = r['properties']
+              print(r['ruleId'], p['assaySeverity'], p.get('assay.severityReason') or p.get('assay.packageSourceNote', ''))
+          assert results, 'OSV found no advisory for xlsx 0.20.3'
+          assert all(r['properties'].get('assay.packageSource', '').startswith('https://cdn.sheetjs.com/') for r in results)
+          lowered = [r for r in results if r['properties']['assaySeverity'] == 'SEV4']
+          assert any(r['ruleId'] == 'CVE-2023-30533' for r in lowered), [r['ruleId'] for r in lowered]
+          assert all('past' in r['properties']['assay.severityReason'] for r in lowered)
+          PY
 
       - uses: actions/upload-artifact@v4
         with:
