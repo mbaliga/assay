@@ -2389,7 +2389,7 @@
           "ruleId": "CVE-2026-91777"
         },
         {
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "physicalLocation": {
@@ -2414,7 +2414,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "semgrep",
             "precision": "very-high",
             "ruleId": "assay.android.gradle-properties-signing-password",
@@ -2423,7 +2423,7 @@
           "ruleId": "assay.android.gradle-properties-signing-password"
         },
         {
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "physicalLocation": {
@@ -2448,7 +2448,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "semgrep",
             "precision": "very-high",
             "ruleId": "assay.android.gradle.groovy-release-debuggable",
@@ -2491,7 +2491,7 @@
           "ruleId": "assay.android.gradle.groovy-release-minify-disabled"
         },
         {
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "physicalLocation": {
@@ -2516,7 +2516,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "semgrep",
             "precision": "very-high",
             "ruleId": "assay.android.gradle.groovy-signing-password-committed",
@@ -2525,7 +2525,7 @@
           "ruleId": "assay.android.gradle.groovy-signing-password-committed"
         },
         {
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "physicalLocation": {
@@ -2550,7 +2550,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "semgrep",
             "precision": "very-high",
             "ruleId": "assay.android.gradle.groovy-signing-password-committed",
@@ -2559,7 +2559,7 @@
           "ruleId": "assay.android.gradle.groovy-signing-password-committed"
         },
         {
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "physicalLocation": {
@@ -2584,7 +2584,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "semgrep",
             "precision": "very-high",
             "ruleId": "assay.android.gradle.release-debuggable",
@@ -2661,7 +2661,7 @@
           "ruleId": "assay.android.gradle.release-signed-with-debug-key"
         },
         {
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "physicalLocation": {
@@ -2686,7 +2686,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "semgrep",
             "precision": "very-high",
             "ruleId": "assay.android.gradle.signing-password-committed",
@@ -2695,7 +2695,7 @@
           "ruleId": "assay.android.gradle.signing-password-committed"
         },
         {
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "physicalLocation": {
@@ -2720,7 +2720,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "semgrep",
             "precision": "very-high",
             "ruleId": "assay.android.gradle.signing-password-committed",
@@ -2729,7 +2729,7 @@
           "ruleId": "assay.android.gradle.signing-password-committed"
         },
         {
-          "level": "warning",
+          "level": "note",
           "locations": [
             {
               "physicalLocation": {
@@ -2754,7 +2754,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV4",
             "originatingScanner": "semgrep",
             "precision": "very-high",
             "ruleId": "assay.android.kotlin.cleartext-http-endpoint",
@@ -2797,7 +2797,7 @@
           "ruleId": "assay.android.kotlin.dynamic-code-loading"
         },
         {
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "physicalLocation": {
@@ -2822,7 +2822,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "semgrep",
             "precision": "very-high",
             "ruleId": "assay.android.kotlin.hostname-verifier-always-true",
@@ -2933,7 +2933,7 @@
           "ruleId": "assay.android.kotlin.log-sensitive-value"
         },
         {
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "physicalLocation": {
@@ -2958,7 +2958,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "semgrep",
             "precision": "very-high",
             "ruleId": "assay.android.kotlin.pending-intent-mutable-implicit",
@@ -3001,7 +3001,7 @@
           "ruleId": "assay.android.kotlin.sql-string-concatenation"
         },
         {
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "physicalLocation": {
@@ -3026,7 +3026,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "semgrep",
             "precision": "very-high",
             "ruleId": "assay.android.kotlin.trust-all-certificates",
@@ -3069,7 +3069,7 @@
           "ruleId": "assay.android.kotlin.weak-cipher"
         },
         {
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "physicalLocation": {
@@ -3094,7 +3094,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "semgrep",
             "precision": "very-high",
             "ruleId": "assay.android.kotlin.webview-file-url-access",
@@ -3137,7 +3137,7 @@
           "ruleId": "assay.android.kotlin.webview-javascript-enabled"
         },
         {
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "physicalLocation": {
@@ -3162,7 +3162,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "semgrep",
             "precision": "very-high",
             "ruleId": "assay.android.kotlin.webview-javascript-interface",
@@ -3171,7 +3171,7 @@
           "ruleId": "assay.android.kotlin.webview-javascript-interface"
         },
         {
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "physicalLocation": {
@@ -3196,7 +3196,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "semgrep",
             "precision": "very-high",
             "ruleId": "assay.android.kotlin.webview-loads-intent-data",
@@ -3239,7 +3239,7 @@
           "ruleId": "assay.android.kotlin.webview-mixed-content"
         },
         {
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "physicalLocation": {
@@ -3264,7 +3264,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "semgrep",
             "precision": "very-high",
             "ruleId": "assay.android.kotlin.webview-ssl-error-proceed",
@@ -3273,7 +3273,7 @@
           "ruleId": "assay.android.kotlin.webview-ssl-error-proceed"
         },
         {
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "physicalLocation": {
@@ -3298,7 +3298,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "semgrep",
             "precision": "very-high",
             "ruleId": "assay.android.kotlin.world-readable-file",
@@ -3307,7 +3307,7 @@
           "ruleId": "assay.android.kotlin.world-readable-file"
         },
         {
-          "level": "warning",
+          "level": "note",
           "locations": [
             {
               "physicalLocation": {
@@ -3332,7 +3332,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV4",
             "originatingScanner": "semgrep",
             "precision": "very-high",
             "ruleId": "assay.android.manifest-allow-backup",
@@ -3375,7 +3375,7 @@
           "ruleId": "assay.android.manifest-cleartext-traffic"
         },
         {
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "physicalLocation": {
@@ -3400,7 +3400,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "semgrep",
             "precision": "very-high",
             "ruleId": "assay.android.manifest-debuggable",
@@ -3409,7 +3409,7 @@
           "ruleId": "assay.android.manifest-debuggable"
         },
         {
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "physicalLocation": {
@@ -3434,7 +3434,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "semgrep",
             "precision": "very-high",
             "ruleId": "assay.android.manifest-exported-provider-no-permission",
@@ -3545,7 +3545,7 @@
           "ruleId": "assay.android.network-config-cleartext-base"
         },
         {
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "physicalLocation": {
@@ -3570,7 +3570,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "semgrep",
             "precision": "very-high",
             "ruleId": "assay.android.network-config-user-certificates",
@@ -3613,7 +3613,7 @@
           "ruleId": "assay.android.webview-javascript-enabled"
         },
         {
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "physicalLocation": {
@@ -3638,7 +3638,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "semgrep",
             "precision": "very-high",
             "ruleId": "assay.android.webview-javascript-interface",
@@ -3647,7 +3647,7 @@
           "ruleId": "assay.android.webview-javascript-interface"
         },
         {
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "physicalLocation": {
@@ -3672,7 +3672,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "semgrep",
             "precision": "very-high",
             "ruleId": "assay.backend.admin-key-in-client",
@@ -3681,7 +3681,7 @@
           "ruleId": "assay.backend.admin-key-in-client"
         },
         {
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "physicalLocation": {
@@ -3706,7 +3706,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "semgrep",
             "precision": "very-high",
             "ruleId": "assay.backend.service-account-key-file",
@@ -3715,7 +3715,7 @@
           "ruleId": "assay.backend.service-account-key-file"
         },
         {
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "physicalLocation": {
@@ -3740,7 +3740,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "semgrep",
             "precision": "very-high",
             "ruleId": "assay.backend.service-role-jwt",
