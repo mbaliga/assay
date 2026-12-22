@@ -186,7 +186,7 @@ private fun StepApps(ui: ConsoleUiState, actions: ConsoleActions) {
         Modifier.padding(top = 4.dp),
     )
     if (hasRepos) {
-        SectionTitle("Run the first check")
+        SectionTitle("After the merge: the first check")
         Muted("Once the pull request is merged, start a release check. It takes about ten minutes in GitHub Actions; the release check then shows the answer.")
         ui.targets.forEach { t ->
             Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
