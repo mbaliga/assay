@@ -62,6 +62,23 @@ fun main() {
         check(osv.severity == Severity.SEV1) { "KEV floor must win over the advisory-range downgrade" }
     }
 
+    test("a SARIF result without a level takes its rule's defaultConfiguration level (Semgrep ERROR blocks)") {
+        val raw = """{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"Semgrep OSS","rules":[
+            {"id":"r.error","defaultConfiguration":{"level":"error"}},
+            {"id":"r.info","defaultConfiguration":{"level":"note"}},
+            {"id":"r.none"}]}},
+          "results":[
+            {"ruleId":"r.error","message":{"text":"e"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"a.kt"},"region":{"startLine":1}}}]},
+            {"ruleId":"r.info","message":{"text":"i"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"a.kt"},"region":{"startLine":2}}}]},
+            {"ruleId":"r.none","message":{"text":"n"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"a.kt"},"region":{"startLine":3}}}]},
+            {"ruleId":"r.info","level":"error","message":{"text":"o"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"a.kt"},"region":{"startLine":4}}}]}]}]}"""
+        val byLine = Sarif.decode(Scanner.SEMGREP, raw, base).associateBy { it.location.startLine }
+        check(byLine.getValue(1).level == SarifLevel.ERROR && byLine.getValue(1).severity == Severity.SEV2)
+        check(byLine.getValue(2).level == SarifLevel.NOTE && byLine.getValue(2).severity == Severity.SEV4)
+        check(byLine.getValue(3).level == SarifLevel.WARNING && byLine.getValue(3).severity == Severity.SEV3) { "no level anywhere: warning" }
+        check(byLine.getValue(4).level == SarifLevel.ERROR) { "a result's own level wins" }
+    }
+
     // ---- Gradle coverage -----------------------------------------------------------------------------------------
     test("a Gradle build without a lockfile is a coverage gap; a lockfile or verification metadata closes it") {
         val plain = Files.createDirectories(base.resolve("plain"))

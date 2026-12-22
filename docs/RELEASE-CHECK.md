@@ -104,7 +104,10 @@ severity and adds `assay.packageSourceNote` saying why. A CISA KEV floor still w
 ## The Android rule pack (`rules/android-baseline.yml`)
 
 38 rules, all Assay's own (Semgrep's registry rules are licensed for internal use only and are not
-bundled). ERROR maps to SEV2 (blocks), WARNING to SEV3, INFO to SEV4. Every rule has a deliberately
+bundled). ERROR maps to SEV2 (blocks), WARNING to SEV3, INFO to SEV4. (Semgrep writes a rule's
+severity only on the rule, as SARIF `defaultConfiguration.level`; until 2026-12-22 Assay read only a
+result's own `level`, so every Semgrep finding was SEV3 and none could block. The SARIF reader now
+falls back to the rule's level, as SARIF 2.1.0 §3.27.10 specifies.) Every rule has a deliberately
 insecure example under `fixtures/sample-repo/` (most under `kotlin-fixture/`, outside the Gradle
 build) and `sample-e2e.yml` asserts that every rule matches and that the nearby safe examples do not.
 Each was run against three real Kotlin apps and tuned until ordinary code stayed quiet.

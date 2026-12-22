@@ -46,6 +46,7 @@ def read_pass(folder: pathlib.Path):
                 except (KeyError, IndexError):
                     pass
                 item = {
+                    "message": (r.get("message", {}).get("text") or "")[:160],
                     "scanner": props.get("scannerName", "?"),
                     "rule": props.get("ruleId", r.get("ruleId", "?")),
                     "severity": props.get("assaySeverity", "?"),
