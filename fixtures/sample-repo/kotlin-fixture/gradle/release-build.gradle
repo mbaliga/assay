@@ -1,0 +1,17 @@
+// Deliberately insecure Groovy release configuration for the Gradle Semgrep rules. Never evaluated.
+android {
+    signingConfigs {
+        upload {
+            storeFile file('upload.jks')
+            storePassword 'hunter2-upload-store'
+            keyAlias 'upload'
+            keyPassword 'hunter2-upload-key'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            debuggable true
+        }
+    }
+}

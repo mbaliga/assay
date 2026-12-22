@@ -1,0 +1,134 @@
+# Release check: what Assay checks before you ship an Android app
+
+Assay's release check answers one question per app: **is anything here that should stop this build
+from shipping?** It reads only what the four scanners (Gitleaks, Semgrep, OSV-Scanner, MobSF) report;
+nothing in this document creates a finding.
+
+| Verdict | Meaning |
+|---|---|
+| Ready | Every pass ran completely and nothing is SEV1 or SEV2. |
+| Not ready | At least one SEV1 or SEV2 finding (a committed live secret is always SEV1). |
+| Not checked | A pass did not run completely (PARTIAL or FAILED). A check that could not run never reads as ready. |
+
+Accepted risks (`.assay-accepted-risk.json`, docs/ACCEPTED-RISK.md) are shown separately; the
+scanner still reports them.
+
+## The two passes
+
+**Source pass** (Gitleaks, Semgrep, OSV-Scanner) on the repository, with submodules when the build
+needs them (the fleet audit sets `submodules: true`, so shared libraries that ship in the app are
+scanned too).
+
+**APK pass** (MobSF) on the **release** APK.
+
+### Dependencies without a lockfile
+
+OSV-Scanner reads Gradle dependencies only from `gradle.lockfile` (or
+`gradle/verification-metadata.xml`). Most apps commit neither, so before this change their Android
+dependencies were never checked.
+
+With `resolve_dependencies: true` the reusable audit runs an isolated, credential-free step (the same
+trust model as the APK build: the target's build scripts run, but no token is in the checkout or the
+environment, it runs before any push credential exists, and the target's Gradle process cannot write
+to later steps' environment). It applies `rules/gradle/assay-lockfiles.init.gradle`, which turns on
+dependency locking for the runtime classpaths that ship (release variants of Android modules,
+`runtimeClasspath` of JVM and Kotlin Multiplatform modules; never test, debug, benchmark, lint or
+annotation-processor classpaths) and resolves their dependency graphs with `--write-locks`. Only the
+graph is resolved; nothing is compiled.
+
+- The lockfiles exist only in that job's workspace. They are never committed or pushed.
+- A repository that commits lockfiles is used as it is.
+- Every configuration is reported as resolved, unresolved or failed. **Unresolved or failed
+  configurations make the run PARTIAL**, and the explanation names them.
+- A Gradle build with no lockfile at all (the step was off, or it wrote nothing) is also PARTIAL:
+  "the Gradle dependencies were not checked".
+
+### The release APK
+
+`assembleRelease` runs with two changes, both stated in the run:
+
+1. It is signed with a **throwaway key** made in the job (AGP's injected-signing properties). The app's
+   real release key is never available to an audit and must never be. Nothing in the app's own signing
+   configuration is read or changed.
+2. Release lint-vital checks are skipped (`rules/gradle/assay-release-scan.init.gradle`). They gate the
+   app's own release process and do not change the APK. A fatal lint issue, such as a hard-coded
+   `android:debuggable`, would otherwise stop the build and leave MobSF nothing to scan; MobSF and
+   Semgrep report those issues instead.
+
+If the release build fails, the debug APK is scanned instead. Every MobSF finding then carries
+`assay.apkVariant = debug`, and MobSF's `app_is_debuggable` (which every debug build raises) carries
+`assay.expectedInDebugBuild = true` and is kept as **SEV4**, with the reason in
+`assay.severityReason`. It is never dropped. On a release APK the same finding is a real, blocking
+problem.
+
+## Fewer false alarms, without hiding real secrets
+
+### Gitleaks (`rules/gitleaks.toml`)
+
+Extends Gitleaks' default rules (all of them still run) and is passed with `--config`, so a scanned
+repository's own `.gitleaks.toml` is never used.
+
+| Rule | Change | Why |
+|---|---|---|
+| `generic-api-key` (low confidence) | Not reported in test source sets (`src/test`, `src/androidTest`, `src/jvmTest`, `src/commonTest`, …) | Test doubles hold fake credentials by design. Provider-specific rules (AWS, GCP, GitHub, Stripe, JWT, private keys, …) still run on test code. |
+| `generic-api-key` | Not reported when the value is exactly `Type.MEMBER` with an upper-case type (`ShortcutKey.F2`, `AesKeyStrength.KEY_STRENGTH_256`) | That is a Kotlin/Java reference, not a credential. JWTs, which also contain dots, are caught by Gitleaks' own `jwt` rule. |
+| `private-key` (high confidence) | Requires a key body: 40+ base64 characters within 200 characters of the BEGIN header | The default pattern also matched a file that only lists PEM header strings (a file-format catalogue). Every real PEM key has a body; still runs everywhere, test code included. |
+
+### npm packages installed from a non-registry tarball
+
+Some vendors publish fixed versions only outside npm (SheetJS publishes `xlsx` on its own CDN). The
+npm advisory then lists no patched npm version, so OSV-Scanner flags every version, including ones the
+vendor fixed.
+
+When an OSV finding sits in a `package-lock.json` (or `npm-shrinkwrap.json`) that installs a package
+from a URL other than the npm registry, Assay runs the same pinned OSV-Scanner a second time on that
+lockfile with JSON output (which carries the full advisory record; the SARIF does not) and keeps the
+raw output as evidence. A finding is lowered to **SEV4** only when **all** of this holds:
+
+- OSV ties the advisory to exactly one package in that lockfile, and the lockfile installs that package
+  from a non-registry URL;
+- the advisory's affected range for the package names no fixed version in the registry;
+- the advisory itself states the last affected versions (`last_known_affected_version_range` of
+  `< X` or `<= X`); and
+- the installed version is numerically past that bound (pre-release versions are never reasoned about).
+
+The finding keeps its location and fingerprint and gains `assay.packageSource`,
+`assay.versionPastAdvisoryRange` and a plain-language `assay.severityReason`. Anything less keeps the
+severity and adds `assay.packageSourceNote` saying why. A CISA KEV floor still wins.
+
+## The Android rule pack (`rules/android-baseline.yml`)
+
+38 rules, all Assay's own (Semgrep's registry rules are licensed for internal use only and are not
+bundled). ERROR maps to SEV2 (blocks), WARNING to SEV3, INFO to SEV4. Every rule has a deliberately
+insecure example under `fixtures/sample-repo/` (most under `kotlin-fixture/`, outside the Gradle
+build) and `sample-e2e.yml` asserts that every rule matches and that the nearby safe examples do not.
+Each was run against three real Kotlin apps and tuned until ordinary code stayed quiet.
+
+| Area | Rules |
+|---|---|
+| Release build (Gradle, `.kts` and Groovy) | release `isDebuggable = true` (ERROR); release `isMinifyEnabled = false` (WARNING); signing passwords written into a build file (ERROR; `android`, the public debug-keystore password, is exempt) or into a committed `gradle.properties` (ERROR); release signed with the debug key (WARNING) |
+| Network security config | cleartext allowed for every host in `base-config` (WARNING; record a deliberate choice as an accepted risk); user-installed CAs trusted outside `debug-overrides` (ERROR) |
+| Manifest | debuggable (ERROR), cleartext traffic (WARNING), allowBackup (INFO), exported provider without a permission (ERROR), exported service without a permission (WARNING), `testOnly` (WARNING) |
+| WebView | JavaScript enabled, JavaScript interface, file-URL access, a URL taken from an incoming Intent (taint), mixed content always allowed, `onReceivedSslError` calling `proceed()` |
+| TLS and crypto | trust-all `checkServerTrusted`, hostname verifier returning true, ECB/DES/RC4, explicit SSL or TLS 1.0/1.1 |
+| Intents and code loading | mutable `PendingIntent` wrapping an implicit Intent; `DexClassLoader` |
+| Data | world-readable files; SQL with a value spliced in by `+` or a template (identifiers such as table names are not flagged); passwords or tokens written to `Log`/Timber; `Random`/`Math.random` used for a token, nonce, salt or password; a hard-coded `http://` address used as an endpoint (local and emulator hosts exempt) |
+| Backend keys shipped in the app | a Supabase `service_role` JWT (ERROR); a Google service-account key file (ERROR); a value named as a service-role/admin/server secret key (ERROR) |
+
+## Reading the result
+
+`scripts/fleet_summary.py` (used by `fleet-audit.yml`) prints one line per app and, in `--json`,
+each finding with the properties above. Properties an app or console may show:
+
+| Property | On | Meaning |
+|---|---|---|
+| `assay.apkVariant` | MobSF findings | `release` or `debug`: which APK was scanned |
+| `assay.expectedInDebugBuild` | MobSF `app_is_debuggable` from a debug APK | `true`; kept as SEV4 |
+| `assay.packageSource` | OSV findings on non-registry npm packages | where the package was installed from |
+| `assay.versionPastAdvisoryRange` | same | `true` when lowered to SEV4 |
+| `assay.severityReason` | any lowered finding | why, in a sentence |
+| `assay.packageSourceNote` | same, when not lowered | why the severity was kept |
+
+A run's explanation names every scanner that failed and every part of the build that was not checked
+(for example, `osv: Gradle dependencies of :feature:ai releaseRuntimeClasspath could not be resolved,
+so they were not checked`).

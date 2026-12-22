@@ -176,14 +176,15 @@ jobs:
           python-version: '3.12'
 
       # Maven Central answers HTTP 429 when many jobs download at once: Gradle retries each
-      # request with backoff, and the whole build is tried a second time after a pause.
+      # request with backoff, and the whole build is tried again after a growing pause (a 429
+      # window on GitHub's shared runner addresses often lasts a minute or more).
       - name: Build the Assay CLI
         shell: bash
         run: |
           set -euo pipefail
-          for attempt in 1 2; do
+          for attempt in 1 2 3 4; do
             if gradle -p assay-engine installDist --no-daemon $ASSAY_GRADLE_RETRY; then exit 0; fi
-            [[ "$attempt" == 2 ]] || { echo "::warning::CLI build failed (attempt $attempt), retrying in 30s"; sleep 30; }
+            [[ "$attempt" == 4 ]] || { echo "::warning::CLI build failed (attempt $attempt), retrying in $((attempt * 45))s"; sleep $((attempt * 45)); }
           done
           exit 1
 

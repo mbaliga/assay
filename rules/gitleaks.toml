@@ -1,7 +1,7 @@
 # Assay's pinned Gitleaks configuration. It extends Gitleaks' own default rules (every
 # default rule still runs) and narrows only what produced false alarms on ordinary Android
 # code. Passed with --config, so a scanned repository's own .gitleaks.toml is never used.
-# See docs/FALSE-ALARMS.md for the reasoning behind each entry.
+# See docs/RELEASE-CHECK.md for the reasoning behind each entry.
 title = "assay gitleaks config"
 
 [extend]

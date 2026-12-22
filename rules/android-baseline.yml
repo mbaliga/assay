@@ -1,5 +1,11 @@
 # Assay baseline Semgrep rules for Android. Pinned local file: Semgrep runs with metrics and
 # version checks off and never fetches rules (docs/TOOLCHAIN.md). Extend deliberately, not by URL.
+#
+# All rules here are Assay's own (Semgrep's registry rules are licensed for internal use only and
+# are never bundled). Severity maps to Assay's ladder: ERROR -> SEV2 (blocks a release check),
+# WARNING -> SEV3, INFO -> SEV4. Each rule has a deliberately insecure example under
+# fixtures/sample-repo/ that sample-e2e.yml asserts it matches, and each was tuned so ordinary code
+# in real Kotlin apps does not trip it. docs/RELEASE-CHECK.md lists them with the reasoning.
 rules:
   - id: assay.android.webview-javascript-enabled
     languages: [java]
@@ -83,10 +89,17 @@ rules:
   - id: assay.android.kotlin.sql-string-concatenation
     languages: [kotlin]
     severity: WARNING
-    message: SQL built by joining strings can be injected; pass values as selection arguments.
-    pattern-either:
-      - pattern: $DB.rawQuery("..." + $X, ...)
-      - pattern: $DB.execSQL("..." + $X)
+    message: SQL built by joining strings or string templates can be injected; pass values as selection arguments.
+    patterns:
+      - pattern-either:
+          - pattern: $DB.rawQuery($Q, ...)
+          - pattern: $DB.execSQL($Q, ...)
+      # A value spliced in after a comparison (= 'x', LIKE, IN (...), VALUES (...)) by + or a
+      # template is injectable. Identifiers spliced in (a table, column or function name from a
+      # constant) cannot be bound as arguments and are not flagged.
+      - metavariable-regex:
+          metavariable: $Q
+          regex: (?is).*?(=|<>|!=|<|>|\blike|\bglob|\bin\s*\(|\bvalues\s*\()\s*\(?\s*'?\s*("\s*\+|\$\{?\s*[a-z_])
     metadata:
       cwe: "CWE-89"
   # Manifest flags, matched as text in AndroidManifest.xml.
@@ -117,3 +130,339 @@ rules:
     pattern: android:allowBackup="true"
     metadata:
       cwe: "CWE-530"
+
+  # ---- Release build configuration (Gradle) ---------------------------------------------------
+  - id: assay.android.gradle.release-debuggable
+    languages: [kotlin]
+    severity: ERROR
+    message: The release build type sets isDebuggable = true; anyone with the APK can attach a debugger.
+    paths:
+      include: ["*.gradle.kts"]
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              release { ... }
+          - pattern-inside: |
+              getByName("release") { ... }
+      - pattern: isDebuggable = true
+    metadata:
+      cwe: "CWE-489"
+  - id: assay.android.gradle.release-minify-disabled
+    languages: [kotlin]
+    severity: WARNING
+    message: The release build type sets isMinifyEnabled = false, so R8 neither shrinks nor obfuscates the shipped code.
+    paths:
+      include: ["*.gradle.kts"]
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              release { ... }
+          - pattern-inside: |
+              getByName("release") { ... }
+      - pattern: isMinifyEnabled = false
+    metadata:
+      cwe: "CWE-656"
+  - id: assay.android.gradle.groovy-release-debuggable
+    languages: [generic]
+    severity: ERROR
+    message: The release build type sets debuggable true; anyone with the APK can attach a debugger.
+    paths:
+      include: ["*.gradle"]
+    pattern-regex: (?s)\brelease\s*\{[^{}]*\bdebuggable\s*(=\s*)?true
+    metadata:
+      cwe: "CWE-489"
+  - id: assay.android.gradle.groovy-release-minify-disabled
+    languages: [generic]
+    severity: WARNING
+    message: The release build type sets minifyEnabled false, so R8 neither shrinks nor obfuscates the shipped code.
+    paths:
+      include: ["*.gradle"]
+    pattern-regex: (?s)\brelease\s*\{[^{}]*\bminifyEnabled\s*(=\s*)?false
+    metadata:
+      cwe: "CWE-656"
+  - id: assay.android.gradle.signing-password-committed
+    languages: [kotlin]
+    severity: ERROR
+    message: A signing password is written into the build file; anyone with the repository can sign as you. Read it from an environment variable or a file outside the repository.
+    paths:
+      include: ["*.gradle.kts"]
+    patterns:
+      - pattern-either:
+          - pattern: storePassword = "$PW"
+          - pattern: keyPassword = "$PW"
+      # "android" is the public password of every machine's generated debug keystore.
+      - metavariable-regex:
+          metavariable: $PW
+          regex: ^(?!android$).+
+    metadata:
+      cwe: "CWE-798"
+  - id: assay.android.gradle.groovy-signing-password-committed
+    languages: [generic]
+    severity: ERROR
+    message: A signing password is written into the build file; anyone with the repository can sign as you. Read it from an environment variable or a file outside the repository.
+    paths:
+      include: ["*.gradle"]
+    pattern-regex: \b(storePassword|keyPassword)\s*(=\s*)?["'](?!android["'])[^"'$]+["']
+    metadata:
+      cwe: "CWE-798"
+  - id: assay.android.gradle-properties-signing-password
+    languages: [generic]
+    severity: ERROR
+    message: gradle.properties in the repository holds a signing password; move it to ~/.gradle/gradle.properties or the CI secret store.
+    paths:
+      include: ["gradle.properties"]
+    pattern-regex: (?im)^[ \t]*[\w.-]*(store|key|keystore|signing)[._-]?(pass|password|pwd)[ \t]*[=:][ \t]*(?!android[ \t]*$)\S+
+    metadata:
+      cwe: "CWE-798"
+  - id: assay.android.gradle.release-signed-with-debug-key
+    languages: [kotlin]
+    severity: WARNING
+    message: The release build is signed with the debug key. Google Play rejects it, and users who install it cannot update to a build signed with your real key.
+    paths:
+      include: ["*.gradle.kts"]
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              release { ... }
+          - pattern-inside: |
+              getByName("release") { ... }
+      - pattern: signingConfig = signingConfigs.getByName("debug")
+    metadata:
+      cwe: "CWE-321"
+
+  # ---- Network security configuration ----------------------------------------------------------
+  - id: assay.android.network-config-cleartext-base
+    languages: [generic]
+    severity: WARNING
+    message: The network security config allows cleartext HTTP for every host (base-config cleartextTrafficPermitted="true"). If this is deliberate (for example a user-configured server), record it in .assay-accepted-risk.json.
+    paths:
+      include: ["*/res/xml/*.xml"]
+    pattern-regex: <base-config\b[^>]*\bcleartextTrafficPermitted\s*=\s*"true"
+    metadata:
+      cwe: "CWE-319"
+  - id: assay.android.network-config-user-certificates
+    languages: [generic]
+    severity: ERROR
+    message: The network security config trusts user-installed CA certificates outside debug-overrides, so anyone who can add a certificate to the device can read the app's TLS traffic.
+    paths:
+      include: ["*/res/xml/*.xml"]
+    patterns:
+      - pattern-regex: <certificates\b[^>]*\bsrc\s*=\s*"user"
+      - pattern-not-inside: |
+          <debug-overrides>
+          ...
+          </debug-overrides>
+    metadata:
+      cwe: "CWE-295"
+
+  # ---- Manifest ---------------------------------------------------------------------------------
+  - id: assay.android.manifest-exported-provider-no-permission
+    languages: [generic]
+    severity: ERROR
+    message: A content provider is exported with no permission, so any installed app can query or change its data.
+    paths:
+      include: ["*AndroidManifest.xml"]
+    pattern-regex: <provider\b(?:(?!android:(?:read|write)?[Pp]ermission)[^>])*\bandroid:exported\s*=\s*"true"(?:(?!android:(?:read|write)?[Pp]ermission)[^>])*>
+    metadata:
+      cwe: "CWE-926"
+  - id: assay.android.manifest-exported-service-no-permission
+    languages: [generic]
+    severity: WARNING
+    message: A service is exported with no permission, so any installed app can start or bind to it.
+    paths:
+      include: ["*AndroidManifest.xml"]
+    pattern-regex: <service\b(?:(?!android:permission)[^>])*\bandroid:exported\s*=\s*"true"(?:(?!android:permission)[^>])*>
+    metadata:
+      cwe: "CWE-926"
+  - id: assay.android.manifest-test-only
+    languages: [generic]
+    severity: WARNING
+    message: android:testOnly="true" marks a test build; Google Play rejects it and it should never ship.
+    paths:
+      include: ["*AndroidManifest.xml"]
+    pattern: android:testOnly="true"
+    metadata:
+      cwe: "CWE-489"
+
+  # ---- Kotlin code ------------------------------------------------------------------------------
+  - id: assay.android.kotlin.pending-intent-mutable-implicit
+    languages: [kotlin]
+    severity: ERROR
+    message: A mutable PendingIntent wraps an implicit Intent; the app that receives it can redirect it to your private components. Use an explicit Intent or FLAG_IMMUTABLE.
+    patterns:
+      - pattern-either:
+          - pattern: PendingIntent.$GET($C, $R, Intent($ACTION), <... PendingIntent.FLAG_MUTABLE ...>, ...)
+          - pattern: PendingIntent.$GET($C, $R, Intent(), <... PendingIntent.FLAG_MUTABLE ...>, ...)
+      - metavariable-regex:
+          metavariable: $GET
+          regex: ^get(Activity|Activities|Service|ForegroundService|Broadcast)$
+      - metavariable-pattern:
+          metavariable: $ACTION
+          patterns:
+            - pattern-not: $X::class.java
+    metadata:
+      cwe: "CWE-927"
+  - id: assay.android.kotlin.webview-loads-intent-data
+    languages: [kotlin]
+    mode: taint
+    severity: ERROR
+    message: A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app.
+    pattern-sources:
+      - pattern: $I.data
+      - pattern: $I.dataString
+      - pattern: $I.getData()
+      - pattern: $I.getStringExtra(...)
+      - pattern: $I.extras?.getString(...)
+    pattern-sinks:
+      - pattern: $W.loadUrl(...)
+    metadata:
+      cwe: "CWE-939"
+  - id: assay.android.kotlin.webview-mixed-content
+    languages: [kotlin]
+    severity: WARNING
+    message: The WebView loads HTTP content into HTTPS pages (MIXED_CONTENT_ALWAYS_ALLOW), so a network attacker can inject script.
+    pattern-either:
+      - pattern: $S.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+      - pattern: $S.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW)
+    metadata:
+      cwe: "CWE-319"
+  - id: assay.android.kotlin.webview-ssl-error-proceed
+    languages: [kotlin]
+    severity: ERROR
+    message: onReceivedSslError calls proceed(), so the WebView accepts any certificate and TLS can be intercepted.
+    pattern: |
+      override fun onReceivedSslError(...) {
+        ...
+        $H.proceed()
+        ...
+      }
+    metadata:
+      cwe: "CWE-295"
+  - id: assay.android.kotlin.insecure-tls-protocol
+    languages: [kotlin]
+    severity: WARNING
+    message: SSL or TLS 1.0/1.1 is requested explicitly; these protocols are broken. Use TLS (the platform default) or TLSv1.2+.
+    patterns:
+      - pattern: SSLContext.getInstance("$P", ...)
+      - metavariable-regex:
+          metavariable: $P
+          regex: ^(SSL|SSLv2|SSLv3|TLSv1|TLSv1\.1)$
+    metadata:
+      cwe: "CWE-327"
+  - id: assay.android.kotlin.log-sensitive-value
+    languages: [kotlin]
+    severity: WARNING
+    message: A password, token or secret is written to the system log, which other tools and bug reports can read.
+    paths:
+      exclude: ["*/src/test/*", "*/src/androidTest/*"]
+    patterns:
+      - pattern-either:
+          - pattern: Log.$L($TAG, <... $V ...>, ...)
+          - pattern: Timber.$L(<... $V ...>, ...)
+      - metavariable-regex:
+          metavariable: $L
+          regex: ^(v|d|i|w|e|wtf)$
+      - metavariable-regex:
+          metavariable: $V
+          regex: ^(?i)(password|passwd|pwd|passphrase|token|accesstoken|refreshtoken|authtoken|idtoken|bearertoken|secret|clientsecret|apikey|privatekey|authorization|cookie|sessionid|otp)$
+    metadata:
+      cwe: "CWE-532"
+  - id: assay.android.kotlin.cleartext-http-endpoint
+    languages: [kotlin]
+    severity: INFO
+    message: A hard-coded http:// endpoint sends traffic unencrypted. Use https:// unless this host is deliberately local.
+    paths:
+      exclude: ["*.gradle.kts", "*/src/test/*", "*/src/androidTest/*", "*/src/jvmTest/*", "*/src/commonTest/*"]
+    patterns:
+      # Only where the string is used as an address (an XML namespace or a parser feature URI that
+      # starts with http:// is an identifier, never fetched), or a constant named like one.
+      - pattern-either:
+          - pattern: URL("$URL")
+          - pattern: java.net.URL("$URL")
+          - pattern: URI("$URL")
+          - pattern: URI.create("$URL")
+          - pattern: Uri.parse("$URL")
+          - pattern: $X.loadUrl("$URL", ...)
+          - pattern: $X.url("$URL")
+          - pattern: $X.baseUrl("$URL")
+          - patterns:
+              - pattern-either:
+                  - pattern: const val $NAME = "$URL"
+                  - pattern: val $NAME = "$URL"
+              - metavariable-regex:
+                  metavariable: $NAME
+                  regex: (?i)^\w*(url|endpoint|server|host|baseuri|api)$
+      - metavariable-regex:
+          metavariable: $URL
+          regex: ^http://(?!localhost\b|127\.|10\.0\.2\.2\b|0\.0\.0\.0\b|\[::1\]|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.|[^/]*\.local\b|[^/]*\.invalid\b|[^/]*\.test\b|example\.(com|org|net)\b|$)[A-Za-z0-9]
+    metadata:
+      cwe: "CWE-319"
+  - id: assay.android.kotlin.insecure-random-secret
+    languages: [kotlin]
+    severity: WARNING
+    message: A token, nonce, key or password comes from a predictable random generator; use java.security.SecureRandom.
+    paths:
+      exclude: ["*/src/test/*", "*/src/androidTest/*"]
+    patterns:
+      - pattern-either:
+          - pattern: val $V = <... Random.$F(...) ...>
+          - pattern: val $V = <... Random($SEED).$F(...) ...>
+          - pattern: val $V = <... java.util.Random().$F(...) ...>
+          - pattern: val $V = <... Math.random() ...>
+          - pattern: val $V = <... $COLL.random() ...>
+          - pattern: var $V = <... Random.$F(...) ...>
+      - metavariable-regex:
+          metavariable: $V
+          regex: ^(?i)\w*(token|nonce|secret|password|passwd|otp|salt|apikey|sessionid|iv)$
+    metadata:
+      cwe: "CWE-338"
+  - id: assay.android.kotlin.dynamic-code-loading
+    languages: [kotlin]
+    severity: WARNING
+    message: Code is loaded at run time from a file (DexClassLoader); if that file can be replaced, so can your code. Google Play also restricts this.
+    pattern-either:
+      - pattern: DexClassLoader(...)
+      - pattern: dalvik.system.DexClassLoader(...)
+      - pattern: InMemoryDexClassLoader(...)
+    metadata:
+      cwe: "CWE-94"
+
+  # ---- Backend credentials shipped in the app ---------------------------------------------------
+  - id: assay.backend.service-role-jwt
+    languages: [generic]
+    severity: ERROR
+    message: A Supabase service_role key (a JWT whose role is service_role) is in the app. It bypasses every row-level security policy; anyone who unpacks the APK gets full database access. Ship only the anon key.
+    paths:
+      exclude: ["*/src/test/*", "*/src/androidTest/*"]
+    pattern-regex: \beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*(c2VydmljZV9yb2xl|NlcnZpY2Vfcm9sZ|zZXJ2aWNlX3JvbG)[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+
+    metadata:
+      cwe: "CWE-798"
+  - id: assay.backend.service-account-key-file
+    languages: [json]
+    severity: ERROR
+    message: A Google service-account key file is bundled with the app. It grants server-side (admin) access to your Firebase or Google Cloud project to anyone who unpacks the APK.
+    paths:
+      exclude: ["*/src/test/*", "*/src/androidTest/*"]
+    patterns:
+      - pattern: |
+          {"type": "service_account", ...}
+    metadata:
+      cwe: "CWE-798"
+  - id: assay.backend.admin-key-in-client
+    languages: [kotlin]
+    severity: ERROR
+    message: A value named as a service-role, admin or server secret key is written into app code. Keys with admin rights belong on a server, never in the APK.
+    paths:
+      exclude: ["*.gradle.kts", "*/src/test/*", "*/src/androidTest/*"]
+    patterns:
+      - pattern-either:
+          - pattern: val $K = "$V"
+          - pattern: var $K = "$V"
+      - metavariable-regex:
+          metavariable: $K
+          regex: ^(?i)\w*(service_?role_?key|servicerolekey|admin_?(api_?)?key|admin_?secret|master_?key|server_?(api_?)?key|secret_?key)$
+      - metavariable-regex:
+          metavariable: $V
+          regex: ^.{16,}$
+    metadata:
+      cwe: "CWE-798"

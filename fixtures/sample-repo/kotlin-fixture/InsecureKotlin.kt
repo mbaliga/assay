@@ -6,6 +6,8 @@ import android.content.Context
 import android.webkit.WebView
 import java.security.cert.X509Certificate
 import javax.crypto.Cipher
+import javax.net.ssl.HostnameVerifier
+import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.X509TrustManager
 
 class InsecureKotlin(private val context: Context) {
@@ -18,6 +20,8 @@ class InsecureKotlin(private val context: Context) {
     fun cipher(): Cipher = Cipher.getInstance("AES/ECB/PKCS5Padding")
 
     fun file() = context.openFileOutput("x", Context.MODE_WORLD_READABLE)
+
+    fun anyHost() = HttpsURLConnection.setDefaultHostnameVerifier(HostnameVerifier { hostname, session -> true })
 
     val trustAll = object : X509TrustManager {
         override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) {}
