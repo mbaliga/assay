@@ -7,7 +7,9 @@
 //
 // It locks and resolves the runtime classpaths that end up in the app (release variants of
 // Android modules, runtimeClasspath of JVM and Kotlin Multiplatform modules) and skips test,
-// debug, benchmark, lint and annotation-processor classpaths. Only the dependency graph is
+// debug, benchmark, lint and annotation-processor classpaths. In a build with an application
+// module only the application and dynamic-feature modules are resolved (their graphs include
+// every library module they ship). Only the dependency graph is
 // resolved, no artifact is downloaded or compiled. A configuration that cannot be resolved is
 // reported by name and never written, so OSV-Scanner never reads a lockfile that is missing
 // part of the graph without the log saying so.
@@ -39,6 +41,18 @@ gradle.allprojects { p ->
         t.description = 'Resolves the shipping runtime classpaths so --write-locks writes gradle.lockfile.'
         t.notCompatibleWithConfigurationCache('resolves configurations of the project at execution time')
         t.doLast {
+            // When the build has an application module, its release runtime classpath already holds
+            // every library module's runtime dependencies; locking those modules as well would only
+            // report each advisory once per module. Dynamic-feature modules ship separately, so they
+            // are kept. A build without an application module (a library) locks every module.
+            def appPlugins = ['com.android.application', 'com.android.dynamic-feature']
+            def buildHasApp = p.rootProject.allprojects.any { q -> appPlugins.any { q.plugins.hasPlugin(it) } }
+            if (buildHasApp && !appPlugins.any { p.plugins.hasPlugin(it) }) {
+                if (!shipping.isEmpty()) {
+                    println "assay-lockfiles: skipped ${p.path} (a library; its dependencies are checked through the app)"
+                }
+                return
+            }
             shipping.each { c ->
                 try {
                     def result = c.incoming.resolutionResult

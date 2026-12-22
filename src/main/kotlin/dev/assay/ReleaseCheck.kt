@@ -182,19 +182,24 @@ object ReleaseCheck {
         val lockfile = repo.resolve(f.location.file).normalize()
         val entries = nonRegistryNpmEntries(lockfile).associateBy { "${it.name}@${it.version}" }
         val raw = advisoriesByLockfile[f.location.file]
-        val matches = raw?.let { osvPackagesFor(it, f.ruleId) }
-        val match = matches?.singleOrNull()
-        val entry = match?.let { entries["${it.name}@${it.version}"] }
-        if (entry == null) {
-            // Either OSV's details were unavailable, or this finding is about a registry package.
-            if (raw == null && entries.isNotEmpty()) {
-                return@map f.with(
-                    PACKAGE_SOURCE_NOTE to "This lockfile installs packages from outside the npm registry, and " +
-                        "OSV-Scanner's advisory details could not be read, so severity is unchanged.",
-                )
-            }
-            return@map f
+        if (entries.isEmpty()) return@map f
+        if (raw == null) {
+            return@map f.with(
+                PACKAGE_SOURCE_NOTE to "This lockfile installs packages from outside the npm registry, and " +
+                    "OSV-Scanner's advisory details could not be read, so severity is unchanged.",
+            )
         }
+        val matches = osvPackagesFor(raw, f.ruleId)
+        val match = matches.singleOrNull()
+            ?: return@map if (matches.any { "${it.name}@${it.version}" in entries }) {
+                f.with(
+                    PACKAGE_SOURCE_NOTE to "OSV-Scanner ties this advisory to more than one package in this lockfile, " +
+                        "at least one installed from outside the npm registry, so severity is unchanged.",
+                )
+            } else {
+                f // An advisory on a package installed from the npm registry: nothing to add.
+            }
+        val entry = entries["${match.name}@${match.version}"] ?: return@map f
         val source = entry.resolved.substringBefore('?').substringBefore('#')
         val bound = match.lastAffectedBound
         val past = bound != null && !match.registryHasFix && versionPast(entry.version, bound)

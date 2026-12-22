@@ -15,9 +15,12 @@ scanner still reports them.
 
 ## The two passes
 
-**Source pass** (Gitleaks, Semgrep, OSV-Scanner) on the repository, with submodules when the build
-needs them (the fleet audit sets `submodules: true`, so shared libraries that ship in the app are
-scanned too).
+**Source pass** (Gitleaks, Semgrep, OSV-Scanner) on the repository's own files. When the build needs
+submodules (`submodules: true`), they are checked out to resolve dependencies and build, then left out
+of the scan (`scan_submodules: false`, the default): a submodule is a separate repository with its own
+audit. What it contributes to the app is still checked, because its runtime dependencies are in the
+app's lockfile and its compiled code is in the APK that MobSF scans. Set `scan_submodules: true` to
+scan their files as part of this app.
 
 **APK pass** (MobSF) on the **release** APK.
 
@@ -34,7 +37,9 @@ to later steps' environment). It applies `rules/gradle/assay-lockfiles.init.grad
 dependency locking for the runtime classpaths that ship (release variants of Android modules,
 `runtimeClasspath` of JVM and Kotlin Multiplatform modules; never test, debug, benchmark, lint or
 annotation-processor classpaths) and resolves their dependency graphs with `--write-locks`. Only the
-graph is resolved; nothing is compiled.
+graph is resolved; nothing is compiled. In a build with an application module only the application
+and dynamic-feature modules are resolved: their graphs already hold every library module they ship,
+so each advisory is reported once, not once per module.
 
 - The lockfiles exist only in that job's workspace. They are never committed or pushed.
 - A repository that commits lockfiles is used as it is.

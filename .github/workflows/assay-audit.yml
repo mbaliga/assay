@@ -18,7 +18,11 @@ on:
         type: string
         default: ''
       submodules:
-        description: Check out the scanned repository's submodules (needed to build an APK that uses them).
+        description: Check out the scanned repository's submodules (needed to build an APK or resolve dependencies that use them).
+        type: boolean
+        default: false
+      scan_submodules:
+        description: Also scan the submodules' own files. Off by default; submodules are separate repositories with their own audit. Their runtime dependencies are still checked through the app's lockfile and their compiled code is in the APK MobSF scans.
         type: boolean
         default: false
       target_dir:
@@ -302,6 +306,20 @@ jobs:
           fi
           echo "ASSAY_APK_VARIANT=$variant" >> "$GITHUB_ENV"
           echo "Built the $variant APK."
+
+      # Submodules were needed to resolve dependencies and to build; the source scanners then see
+      # only this repository's own files (see scan_submodules). Lockfiles written above live in this
+      # repository's module directories and are kept.
+      - name: Leave submodules out of the scan
+        if: inputs.submodules && !inputs.scan_submodules
+        shell: bash
+        working-directory: target
+        run: |
+          set -euo pipefail
+          paths="$(git config --file .gitmodules --get-regexp '\.path$' 2>/dev/null | awk '{print $2}' || true)"
+          if [[ -z "$paths" ]]; then echo "No submodules."; exit 0; fi
+          git submodule deinit --all --force >/dev/null
+          echo "Not scanned (separate repositories):"; printf '  %s\n' $paths
 
       - name: Start isolated MobSF
         if: contains(inputs.scanners, 'mobsf')
