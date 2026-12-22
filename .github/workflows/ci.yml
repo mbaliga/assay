@@ -18,7 +18,21 @@ jobs:
         with:
           gradle-version: '8.10.2'
       - run: gradle check --no-daemon
-      - run: gradle installDist --no-daemon
+      - run: gradle installDist --no-daemon -Dorg.gradle.internal.repository.max.retries=6 -Dorg.gradle.internal.repository.initial.backoff=2000
+      # The reusable audit's CLI build falls back to Google's Maven Central mirror when Maven Central
+      # keeps answering HTTP 429; prove that path resolves everything, from an empty Gradle home.
+      - name: CLI builds through the Maven Central mirror
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOG="$RUNNER_TEMP/mirror-build.log"
+          GRADLE_USER_HOME="$RUNNER_TEMP/mirror-gradle-home" gradle installDist --no-daemon --rerun-tasks \
+            -I rules/gradle/assay-maven-mirror.init.gradle --project-cache-dir "$RUNNER_TEMP/mirror-project-cache" \
+            --info > "$LOG" 2>&1 || { tail -n 60 "$LOG"; exit 1; }
+          hits="$(grep -c 'maven-central.storage-download.googleapis.com' "$LOG" || true)"
+          echo "requests to the mirror: $hits"
+          test "$hits" -gt 0
+          test -x build/install/assay/bin/assay
       - uses: actions/upload-artifact@v4
         with:
           name: assay-v1-cli

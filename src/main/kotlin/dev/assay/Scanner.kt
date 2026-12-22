@@ -28,6 +28,9 @@ interface ExternalScannerAdapter {
     val expectedVersion: String
     val outputFormat: String
 
+    /** A plain reason for an exit code the adapter knows, or null for the generic message. */
+    fun failureReason(exitCode: Int): String? = null
+
     fun versionCommand(executable: Path, workingDirectory: Path): ScannerCommand = ScannerCommand(
         executable = executable,
         arguments = listOf("--version"),
@@ -150,6 +153,13 @@ object OsvAdapter : ExternalScannerAdapter {
     override val scanner = Scanner.OSV
     override val expectedVersion = ToolCatalog.OSV_VERSION
     override val outputFormat = "sarif"
+
+    // OSV-Scanner 2.x exits 128 when it found no package inventory. That is not a pass: the
+    // dependencies were never checked. Gradle builds are only readable from a lockfile.
+    override fun failureReason(exitCode: Int): String? = when (exitCode) {
+        128 -> "no dependency file it can read (Gradle needs gradle.lockfile or gradle/verification-metadata.xml), so dependencies were not checked"
+        else -> null
+    }
 
     override fun versionCommand(executable: Path, workingDirectory: Path): ScannerCommand = ScannerCommand(
         executable = executable,
@@ -292,7 +302,8 @@ class ScannerOrchestrator(
             )
             val result = runner.run(command)
             if (result.exitCode !in command.allowedExitCodes) {
-                return ScannerOutcome.Failed(adapter.scanner, "scanner process failed", result.exitCode)
+                val reason = adapter.failureReason(result.exitCode) ?: "scanner process failed (exit ${result.exitCode})"
+                return ScannerOutcome.Failed(adapter.scanner, reason, result.exitCode)
             }
             if (!Files.isRegularFile(outputPath)) {
                 return ScannerOutcome.Failed(adapter.scanner, "scanner produced no report", result.exitCode)
@@ -321,6 +332,42 @@ class ScannerOrchestrator(
             ScannerOutcome.Failed(adapter.scanner, e.message ?: e::class.simpleName.orEmpty())
         }
     }
+
+    /**
+     * A second, read-only run of an already pinned scanner (same digest and version checks) that returns its sanitized
+     * output, or null when it cannot run. Used for detail the first run's format leaves out; it never yields findings.
+     */
+    fun runAuxiliary(
+        adapter: ExternalScannerAdapter,
+        installation: ToolInstallation,
+        arguments: List<String>,
+        workingDirectory: Path,
+        output: Path,
+        allowedExitCodes: Set<Int> = setOf(0, 1),
+    ): String? = runCatching {
+        val pin = installation.pin
+        require(pin.scanner == adapter.scanner && pin.version == adapter.expectedVersion) { "scanner pin mismatch" }
+        val executablePath = installation.executable.toAbsolutePath().normalize().toRealPath()
+        require(Fingerprints.sha256(Files.readAllBytes(executablePath)) == pin.sha256) { "scanner executable digest mismatch" }
+        val outputPath = output.toAbsolutePath().normalize()
+        Files.createDirectories(outputPath.parent)
+        Files.deleteIfExists(outputPath)
+        val result = runner.run(
+            ScannerCommand(
+                executable = executablePath,
+                arguments = arguments,
+                workingDirectory = workingDirectory,
+                allowedExitCodes = allowedExitCodes,
+                timeout = Duration.ofMinutes(5),
+            ),
+        )
+        require(result.exitCode in allowedExitCodes) { "auxiliary run failed (exit ${result.exitCode})" }
+        require(Files.isRegularFile(outputPath) && Files.size(outputPath) <= maxArtifactBytes) { "auxiliary run produced no usable output" }
+        val safe = Redaction.sanitize(Files.readString(outputPath))
+        require(!Redaction.containsSecret(safe)) { "auxiliary output contains an unredacted secret" }
+        replaceWithSanitizedReport(outputPath, safe)
+        safe
+    }.getOrNull()
 
     private fun replaceWithSanitizedReport(output: Path, safeRaw: String) {
         val temp = Files.createTempFile(output.parent, output.fileName.toString(), ".redacted")

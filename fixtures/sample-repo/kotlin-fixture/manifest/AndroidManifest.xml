@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Deliberately insecure manifest fragment for the manifest Semgrep rules. Not the app's manifest. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:testOnly="true">
+    <application>
+        <provider
+            android:name=".OpenProvider"
+            android:authorities="dev.assaysample.open"
+            android:exported="true" />
+        <provider
+            android:name=".GuardedProvider"
+            android:authorities="dev.assaysample.guarded"
+            android:exported="true"
+            android:readPermission="dev.assaysample.READ" />
+        <service
+            android:name=".OpenService"
+            android:exported="true" />
+        <service
+            android:name=".TileService"
+            android:exported="true"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" />
+    </application>
+</manifest>

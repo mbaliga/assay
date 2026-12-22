@@ -23,6 +23,8 @@ data class MobSfAuditInput(
     val baseUri: URI?,
     val apiKeyFile: Path?,
     val reportFile: Path?,
+    /** Which APK MobSF scans: release or debug (null: not stated). Recorded on every MobSF finding. */
+    val apkVariant: String? = null,
 )
 
 data class AuditConfig(
@@ -44,6 +46,8 @@ data class AuditConfig(
     val remoteName: String = "origin",
     val internalBranch: String = "assay/audit",
     val fonebrewProjectHint: String? = null,
+    /** TSV written by the workflow's Gradle lockfile step (rules/gradle/assay-lockfiles.init.gradle). */
+    val gradleLockReport: Path? = null,
 )
 
 data class AuditResult(
@@ -59,6 +63,8 @@ data class AuditResult(
     val pushedInternalCommit: String?,
     val aiPass: dev.assay.ai.AiPassResult? = null,
     val acceptedRisk: dev.assay.risk.RiskSummary? = null,
+    /** Dependency or build coverage that was missing although the scanner ran (each makes the audit PARTIAL). */
+    val coverageGaps: List<String> = emptyList(),
 )
 
 /**
@@ -88,7 +94,7 @@ class AuditRunner(
         require(!Files.exists(outputRoot) && !Files.exists(busRoot)) { "work directory already holds an audit" }
 
         val orchestrator = ScannerOrchestrator(commandRunner)
-        val outcomes = config.scanners.sortedBy { it.wireName }.map { scanner ->
+        val rawOutcomes = config.scanners.sortedBy { it.wireName }.map { scanner ->
             when (scanner) {
                 Scanner.MOBSF -> runMobSf(config)
                 else -> {
@@ -111,21 +117,29 @@ class AuditRunner(
             }
         }
 
+        val outcomes = annotateForRelease(rawOutcomes, config, lock, orchestrator, rawDir)
         val successes = outcomes.filterIsInstance<ScannerOutcome.Success>()
         val problems = outcomes.filter { it !is ScannerOutcome.Success }
+        // A scanner that ran but could not see part of what ships (Gradle dependencies without a lockfile) is a gap:
+        // the run is PARTIAL, never COMPLETE, and the explanation says what was not checked.
+        val coverageGaps = if (successes.any { it.scanner == Scanner.OSV }) {
+            ReleaseCheck.gradleGaps(config.repo.toAbsolutePath().normalize(), config.gradleLockReport).map { "osv: $it" }
+        } else {
+            emptyList()
+        }
         val completeness = when {
             successes.isEmpty() -> AssayCompletenessV1.FAILED
-            problems.isNotEmpty() -> AssayCompletenessV1.PARTIAL
+            problems.isNotEmpty() || coverageGaps.isNotEmpty() -> AssayCompletenessV1.PARTIAL
             else -> AssayCompletenessV1.COMPLETE
         }
-        val explanation = if (problems.isEmpty()) null else problems.joinToString("; ") { outcome ->
+        val explanation = if (problems.isEmpty() && coverageGaps.isEmpty()) null else (problems.map { outcome ->
             val reason = when (outcome) {
                 is ScannerOutcome.Failed -> "failed: ${outcome.reason}"
                 is ScannerOutcome.Unavailable -> "unavailable: ${outcome.reason}"
                 is ScannerOutcome.Success -> ""
             }
             "${outcome.scanner.wireName} $reason"
-        }.let { Redaction.sanitize(it) }
+        } + coverageGaps).joinToString("; ").let { Redaction.sanitize(it) }
 
         val bundle: ScanBundle? = if (successes.isEmpty()) null else {
             ScanPipeline.bundle(
@@ -208,7 +222,50 @@ class AuditRunner(
             pushedInternalCommit = internalCommit,
             aiPass = aiPass,
             acceptedRisk = acceptedRisk,
+            coverageGaps = coverageGaps,
         )
+    }
+
+    /**
+     * Release-check annotations on successful outcomes (see [ReleaseCheck]). Properties only: the findings, their
+     * locations and fingerprints are the scanners' own.
+     */
+    private fun annotateForRelease(
+        outcomes: List<ScannerOutcome>,
+        config: AuditConfig,
+        lock: ToolLock?,
+        orchestrator: ScannerOrchestrator,
+        rawDir: Path,
+    ): List<ScannerOutcome> = outcomes.map { outcome ->
+        if (outcome !is ScannerOutcome.Success) return@map outcome
+        val findings = outcome.artifact.findings
+        val annotated = when (outcome.scanner) {
+            Scanner.MOBSF -> ReleaseCheck.annotateApkVariant(findings, config.mobSf?.apkVariant)
+            Scanner.OSV -> {
+                val repo = config.repo.toAbsolutePath().normalize()
+                val lockfiles = ReleaseCheck.lockfilesNeedingAdvisories(findings, repo)
+                if (lockfiles.isEmpty()) {
+                    findings
+                } else {
+                    val tool = config.toolPaths[Scanner.OSV]
+                    val installation = if (tool != null && lock != null) ToolInstallation(lock.require(Scanner.OSV), tool) else null
+                    val details = lockfiles.withIndex().associate { (i, rel) ->
+                        rel to installation?.let {
+                            val out = rawDir.resolve("osv-advisories-$i.json")
+                            val args = mutableListOf(
+                                "scan", "source", "--lockfile", repo.resolve(rel).toString(),
+                                "--format", "json", "--output-file", out.toAbsolutePath().toString(), "--verbosity", "error",
+                            )
+                            if (!config.online) args += "--offline"
+                            orchestrator.runAuxiliary(OsvAdapter, it, args, repo, out)
+                        }
+                    }
+                    ReleaseCheck.annotateNonRegistryPackages(findings, repo, details)
+                }
+            }
+            else -> findings
+        }
+        if (annotated == findings) outcome else ScannerOutcome.Success(outcome.scanner, outcome.artifact.copy(findings = annotated))
     }
 
     /**
@@ -350,6 +407,8 @@ object AuditCli {
                 }
                 println("  ${outcome.scanner.wireName}: $state")
             }
+            config.mobSf?.apkVariant?.let { println("apk scanned by mobsf: $it build") }
+            result.coverageGaps.forEach { println("  not checked: $it") }
             result.explanation?.let { println("explanation: $it") }
             println("output: ${result.outputRoot}")
             result.pushedOutputCommit?.let { println("pushed output branch ${config.outputBranch}: $it") }
@@ -407,6 +466,9 @@ object AuditCli {
                     baseUri = mobSfBase,
                     apiKeyFile = options.optional("--mobsf-api-key-file")?.let(Path::of),
                     reportFile = mobSfReport,
+                    apkVariant = options.optional("--apk-variant")?.also {
+                        if (it !in ReleaseCheck.APK_VARIANTS) throw AuditConfigException("--apk-variant must be release or debug")
+                    },
                 )
             } else {
                 null
@@ -415,6 +477,7 @@ object AuditCli {
             push = options.flag("--push"),
             remoteName = options.optional("--remote-name") ?: "origin",
             fonebrewProjectHint = options.optional("--fonebrew-project-hint"),
+            gradleLockReport = options.optional("--gradle-lock-report")?.let(Path::of),
         )
     }
 

@@ -1,0 +1,97 @@
+name: Fleet audit
+
+# Audits the owner's own public app repositories from this repository, without touching them:
+# the reusable audit runs with push false and source_repository set, so each result is only an
+# uploaded .assay/ artifact here. One source pass (Gitleaks, Semgrep, OSV; submodules checked out and
+# the Gradle dependencies resolved into job-local lockfiles so OSV sees them) and one APK pass (the
+# app's release APK built token-less and signed with a throwaway key, then MobSF) per app.
+# The summary job reads every artifact and writes one Ready / Not ready line per app.
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/fleet-audit.yml'
+      - '.github/workflows/assay-audit.yml'
+      - 'rules/**'
+      - 'scripts/fleet_summary.py'
+      - 'src/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push supersedes an older fleet run.
+concurrency:
+  group: fleet-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source:
+    strategy:
+      fail-fast: false
+      # Each job downloads the Assay CLI's dependencies; many at once draw HTTP 429 from Maven Central.
+      max-parallel: 1
+      matrix:
+        app:
+          - { repo: mbaliga/Fyl-Manager, name: fyl-manager }
+          - { repo: mbaliga/mail, name: mail }
+          - { repo: mbaliga/Foto-Xplorr, name: foto-xplorr }
+    # The reusable job declares contents: write for its push path; push is false here.
+    permissions:
+      contents: write
+    uses: ./.github/workflows/assay-audit.yml
+    with:
+      source_repository: ${{ matrix.app.repo }}
+      submodules: true
+      resolve_dependencies: true
+      assay_ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      output_branch: assay/fleet-unused
+      scanners: gitleaks,semgrep,osv
+      push: false
+      allow_partial: true
+      artifact_name: fleet-source-${{ matrix.app.name }}
+
+  apk:
+    strategy:
+      fail-fast: false
+      # Each job downloads the Assay CLI's dependencies; many at once draw HTTP 429 from Maven Central.
+      max-parallel: 1
+      matrix:
+        app:
+          - { repo: mbaliga/Fyl-Manager, name: fyl-manager }
+          - { repo: mbaliga/mail, name: mail }
+          - { repo: mbaliga/Foto-Xplorr, name: foto-xplorr }
+    # The reusable job declares contents: write for its push path; push is false here.
+    permissions:
+      contents: write
+    uses: ./.github/workflows/assay-audit.yml
+    with:
+      source_repository: ${{ matrix.app.repo }}
+      submodules: true
+      assay_ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      output_branch: assay/fleet-unused
+      scanners: mobsf
+      build_apk: true
+      apk_variant: release
+      push: false
+      allow_partial: true
+      artifact_name: fleet-apk-${{ matrix.app.name }}
+
+  summary:
+    needs: [source, apk]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: fleet-*
+          path: fleet
+      - name: Release check per app
+        run: python3 -I scripts/fleet_summary.py fleet >> "$GITHUB_STEP_SUMMARY"
+      - name: Print the summary to the log
+        run: python3 -I scripts/fleet_summary.py fleet --json

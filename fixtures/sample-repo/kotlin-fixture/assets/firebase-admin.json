@@ -1,0 +1,5 @@
+{
+  "type": "service_account",
+  "project_id": "assay-sample-fake",
+  "client_email": "fake@assay-sample-fake.iam.gserviceaccount.com"
+}

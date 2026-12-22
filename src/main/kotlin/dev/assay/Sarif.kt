@@ -117,10 +117,14 @@ object Sarif {
             val driver = run.required("tool").requireObject("$.runs[$runIndex].tool")
                 .required("driver").requireObject("$.runs[$runIndex].tool.driver")
             val ruleProperties = mutableMapOf<String, Map<String, String>>()
+            // SARIF 2.1.0 §3.27.10: a result without `level` takes its rule's
+            // `defaultConfiguration.level` (Semgrep puts a rule's ERROR/WARNING/INFO only there).
+            val ruleLevels = mutableMapOf<String, String>()
             driver.arrayOrNull("rules")?.values?.forEachIndexed { ruleIndex, value ->
                 val rule = value.requireObject("$.runs[$runIndex].tool.driver.rules[$ruleIndex]")
                 val id = rule.string("id")
                 ruleProperties[id] = flattenProperties(rule.objectOrNull("properties"))
+                rule.objectOrNull("defaultConfiguration")?.stringOrNull("level")?.let { ruleLevels[id] = it }
             }
             run.arrayOrNull("results")?.values.orEmpty().forEachIndexed { resultIndex, value ->
                 val path = "$.runs[$runIndex].results[$resultIndex]"
@@ -128,7 +132,7 @@ object Sarif {
                 val ruleId = result.string("ruleId", path)
                 val message = result.required("message", path).requireObject("$path.message")
                     .string("text", "$path.message")
-                val level = SarifLevel.parse(result.stringOrNull("level"))
+                val level = SarifLevel.parse(result.stringOrNull("level") ?: ruleLevels[ruleId])
                 val location = parseLocation(result, path, sourceRoot)
                 val resultProperties = flattenProperties(result.objectOrNull("properties"))
                 val properties = (ruleProperties[ruleId].orEmpty() + resultProperties)

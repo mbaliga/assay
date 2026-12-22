@@ -29,6 +29,8 @@ jobs:
       output_branch: assay/sample-output
       scanners: gitleaks,semgrep,osv,mobsf
       build_apk: true
+      apk_variant: release
+      resolve_dependencies: true
       artifact_name: sample-assay-output
 
   verify:
@@ -67,6 +69,91 @@ jobs:
           assert all(r['properties']['ruleId'] == r['ruleId'] for r in results)
           semgrep = {r['ruleId'] for r in results if r['properties']['scannerName'] == 'Semgrep'}
           assert 'assay.android.webview-javascript-enabled' in semgrep, semgrep
+          kotlin = {r for r in semgrep if r.startswith('assay.android.kotlin.')}
+          assert {'assay.android.kotlin.webview-javascript-enabled',
+                  'assay.android.kotlin.webview-file-url-access',
+                  'assay.android.kotlin.trust-all-certificates',
+                  'assay.android.kotlin.weak-cipher'} <= kotlin, kotlin
+          print('kotlin rules matched:', sorted(kotlin))
+          # Every rule in rules/android-baseline.yml has a deliberately insecure example in the sample
+          # (kotlin-fixture/ holds the ones outside the Gradle build); each must match.
+          expected_rules = {
+              'assay.android.webview-javascript-enabled',
+              'assay.android.webview-javascript-interface',
+              'assay.android.kotlin.webview-javascript-enabled',
+              'assay.android.kotlin.webview-javascript-interface',
+              'assay.android.kotlin.webview-file-url-access',
+              'assay.android.kotlin.trust-all-certificates',
+              'assay.android.kotlin.hostname-verifier-always-true',
+              'assay.android.kotlin.weak-cipher',
+              'assay.android.kotlin.world-readable-file',
+              'assay.android.kotlin.sql-string-concatenation',
+              'assay.android.manifest-debuggable',
+              'assay.android.manifest-cleartext-traffic',
+              'assay.android.manifest-allow-backup',
+              'assay.android.gradle.release-debuggable',
+              'assay.android.gradle.release-minify-disabled',
+              'assay.android.gradle.groovy-release-debuggable',
+              'assay.android.gradle.groovy-release-minify-disabled',
+              'assay.android.gradle.signing-password-committed',
+              'assay.android.gradle.groovy-signing-password-committed',
+              'assay.android.gradle-properties-signing-password',
+              'assay.android.gradle.release-signed-with-debug-key',
+              'assay.android.network-config-cleartext-base',
+              'assay.android.network-config-user-certificates',
+              'assay.android.manifest-exported-provider-no-permission',
+              'assay.android.manifest-exported-service-no-permission',
+              'assay.android.manifest-test-only',
+              'assay.android.kotlin.pending-intent-mutable-implicit',
+              'assay.android.kotlin.webview-loads-intent-data',
+              'assay.android.kotlin.webview-mixed-content',
+              'assay.android.kotlin.webview-ssl-error-proceed',
+              'assay.android.kotlin.insecure-tls-protocol',
+              'assay.android.kotlin.log-sensitive-value',
+              'assay.android.kotlin.cleartext-http-endpoint',
+              'assay.android.kotlin.insecure-random-secret',
+              'assay.android.kotlin.dynamic-code-loading',
+              'assay.backend.service-role-jwt',
+              'assay.backend.service-account-key-file',
+              'assay.backend.admin-key-in-client',
+          }
+          missing = expected_rules - semgrep
+          assert not missing, sorted(missing)
+          # Ordinary code next to the insecure examples must stay quiet.
+          sem = [r for r in results if r['properties']['scannerName'] == 'Semgrep']
+          sem_at = {(r['ruleId'], r['locations'][0]['physicalLocation']['artifactLocation']['uri'],
+                     r['locations'][0]['physicalLocation']['region']['startLine']) for r in sem}
+          user_certs = [x for x in sem_at if x[0] == 'assay.android.network-config-user-certificates']
+          assert len(user_certs) == 1, user_certs  # the debug-overrides entry is not reported
+          providers = [x for x in sem_at if x[0] == 'assay.android.manifest-exported-provider-no-permission']
+          assert len(providers) == 1, providers  # the provider with a readPermission is not reported
+          services = [x for x in sem_at if x[0] == 'assay.android.manifest-exported-service-no-permission']
+          assert len(services) == 1, services
+          sql = [x for x in sem_at if x[0] == 'assay.android.kotlin.sql-string-concatenation']
+          assert len(sql) == 1, sql  # the constant query split over two lines is not reported
+          http = [x for x in sem_at if x[0] == 'assay.android.kotlin.cleartext-http-endpoint']
+          assert len(http) == 1, http  # the emulator host 10.0.2.2 is not reported
+          pi = [x for x in sem_at if x[0] == 'assay.android.kotlin.pending-intent-mutable-implicit']
+          assert len(pi) == 1, pi  # the explicit, immutable PendingIntent is not reported
+          print('semgrep rules matched:', len(expected_rules & semgrep), 'of', len(expected_rules))
+          assert 'assay.android.manifest-debuggable' in semgrep, semgrep
+
+          def uri(r):
+              return r['locations'][0]['physicalLocation']['artifactLocation']['uri']
+          # rules/gitleaks.toml: low-confidence generic-api-key is quiet in test sources; provider rules are not.
+          leaks = {(r['ruleId'], uri(r)) for r in results if r['properties']['scannerName'] == 'Gitleaks'}
+          assert ('sidekiq-secret', 'kotlin-fixture/src/test/FakeCredentialsTest.kt') in leaks, leaks
+          assert not any(rule == 'generic-api-key' and u.startswith('kotlin-fixture/src/test/') for rule, u in leaks), leaks
+          assert ('generic-api-key', 'app/src/main/java/dev/assaysample/MainActivity.java') in leaks, leaks
+          # MobSF scanned the release build, and the sample's hard-coded android:debuggable is reported
+          # as a real (not expected) finding there.
+          mobsf = [r for r in results if r['properties']['scannerName'] == 'MobSF']
+          variants = {r['properties'].get('assay.apkVariant') for r in mobsf}
+          assert variants == {'release'}, variants
+          debuggable = [r for r in mobsf if r['ruleId'] == 'app_is_debuggable']
+          assert debuggable, sorted({r['ruleId'] for r in mobsf})
+          assert all('assay.expectedInDebugBuild' not in r['properties'] for r in debuggable), debuggable
+          print('mobsf variant:', variants, 'debuggable severity:', {r['properties']['assaySeverity'] for r in debuggable})
           bus = json.loads(pathlib.Path('bus/index.json').read_text())
           assert bus['latestComplete'] == index['runId'], (bus['latestComplete'], index['runId'])
           print('findings:', len(results), 'scanners:', sorted(names))

@@ -37,6 +37,10 @@ fun main() {
         val osv = OsvAdapter.command(ScannerCommandContext(root.resolve("osv"), root, output, offline = true))
         check("--offline" in osv.arguments)
         check(OsvAdapter.versionCommand(root.resolve("osv"), root).arguments == listOf("--version"))
+        // OSV exit 128 (no package inventory) is named as unchecked dependencies, never a pass.
+        check(OsvAdapter.failureReason(128)!!.contains("dependencies were not checked"))
+        check(OsvAdapter.failureReason(127) == null)
+        check(GitleaksAdapter.failureReason(128) == null)
     }
 
     test("SARIF normalization and severity floors") {
