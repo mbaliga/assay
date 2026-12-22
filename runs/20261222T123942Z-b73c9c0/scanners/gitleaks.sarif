@@ -1412,6 +1412,40 @@
      "properties": {
       "tags": []
      }
+    },
+    {
+     "message": {
+      "text": "jwt has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/InsecureReleaseKotlin.kt."
+     },
+     "ruleId": "jwt",
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "/home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/InsecureReleaseKotlin.kt"
+        },
+        "region": {
+         "startLine": 23,
+         "startColumn": 33,
+         "endLine": 23,
+         "endColumn": 157,
+         "snippet": {
+          "text": "REDACTED"
+         }
+        }
+       }
+      }
+     ],
+     "partialFingerprints": {
+      "commitSha": "",
+      "email": "",
+      "author": "",
+      "date": "",
+      "commitMessage": ""
+     },
+     "properties": {
+      "tags": []
+     }
     }
    ]
   }
