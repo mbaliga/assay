@@ -51,9 +51,14 @@ object TestFixtures {
         FindingsFixtures.sarif(keep = { it < 67 }), "20261104T034741Z-6270718", "PARTIAL", "mobsf failed: MobSF did not become ready",
     )
 
+    /** A fixed "loaded at" time, so screenshots never depend on the clock: 2026-12-22 09:30 UTC. */
+    const val LOADED_AT = 1_797_931_800_000L
+
     val state: ConsoleUiState = ConsoleUiState(
         tokenSaved = true,
         account = "octocat",
+        // Most screens are shown as a Pro user sees them; the free version has its own states below.
+        pro = ProState(status = ProStatus.PRO, verified = true, billingAvailable = true, price = PriceState.Ready("$39.00")),
         selectedKey = "octo/widget@assay/output",
         targets = listOf(
             TargetState(
@@ -65,6 +70,8 @@ object TestFixtures {
                 candidates = DemoData.snapshot(),
                 findings = FindingsLoad.Ready(widgetFindings),
                 hidden = setOf(widgetFindings.findings.last().fingerprint),
+                isPrivate = false,
+                loadedAt = LOADED_AT,
             ),
             TargetState(
                 target = RepoTarget(RepoRef("octo", "gadget"), "assay/output"),
@@ -74,6 +81,9 @@ object TestFixtures {
                 display = RunDisplay.PARTIAL,
                 message = UiMessage("Audit requested. Tap Refresh to follow it.", false),
                 findings = FindingsLoad.Ready(gadgetFindings),
+                isPrivate = true,
+                loadedAt = LOADED_AT,
+                fromCache = true,
             ),
             TargetState(
                 target = RepoTarget(RepoRef("octo", "gizmo"), "assay/output"),
@@ -86,6 +96,46 @@ object TestFixtures {
     )
 
     val firstRunFresh: ConsoleUiState = ConsoleUiState(firstRun = true)
+
+    /** The release check of one app in detail: blocking first, then to review, accepted risks, not checked, history. */
+    val releaseDetailState: ConsoleUiState = state.copy(
+        releaseKey = "octo/widget@assay/output",
+        targets = state.targets.mapIndexed { i, t ->
+            if (i != 0) t else t.copy(
+                releaseHistory = listOf(
+                    HistoryEntry("20261104T035532Z-cccbd69", "a".repeat(40), "2026-11-04T03:55:32Z", Verdict.NOT_READY, "3 blocking findings, the worst a SEV1 Gitleaks finding (generic-api-key).", 3, 60),
+                    HistoryEntry(null, "b".repeat(40), "2026-11-03T01:00:00Z", Verdict.NOT_CHECKED, "Run #11 ended without publishing results (failure).", runNumber = 11, runUrl = "https://github.com/octo/widget/actions/runs/11"),
+                    HistoryEntry("20261028T010000Z-ddddddd", "c".repeat(40), "2026-10-28T01:09:00Z", Verdict.READY, "Every scanner ran and nothing blocks this release.", 0, 4),
+                ),
+            )
+        },
+    )
+
+    /** The free version: the first public app is checked, the others say why not. */
+    val freeState: ConsoleUiState = state.copy(pro = ProState(status = ProStatus.FREE, verified = true, billingAvailable = true, price = PriceState.Ready("$39.00")))
+
+    val proScreenFree: ConsoleUiState = freeState.copy(pro = freeState.pro.copy(open = true))
+
+    val proScreenUnavailable: ConsoleUiState = freeState.copy(
+        pro = ProState(status = ProStatus.FREE, billingAvailable = false, price = PriceState.Unavailable("Google Play billing is not available on this device (no Play Store, an emulator without one, or Play is blocked)"), open = true),
+    )
+
+    val proScreenPending: ConsoleUiState = freeState.copy(
+        pro = ProState(status = ProStatus.PENDING, verified = true, billingAvailable = true, price = PriceState.Ready("$39.00"), open = true,
+            message = UiMessage("Your purchase is pending with Google Play (for example, waiting for payment). Pro unlocks when Google Play confirms it.", false)),
+    )
+
+    /** Offline: the results read earlier stay, each saying when it was loaded. */
+    val offlineState: ConsoleUiState = state.copy(connection = Connection.Offline("Could not reach GitHub: Unable to resolve host"))
+
+    /** GitHub rejected the token: the reconnect steps are on the release check itself. */
+    val tokenRejectedState: ConsoleUiState = state.copy(account = null, connection = Connection.TokenRejected)
+
+    val rateLimitedState: ConsoleUiState = state.copy(connection = Connection.RateLimited(resetEpochSeconds = 1_797_935_400L, retryAfterSeconds = null))
+
+    val sampleState: ConsoleUiState = state.copy(overlay = Overlay.Sample(null))
+
+    val sampleDetailState: ConsoleUiState = state.copy(overlay = Overlay.Sample("sample/payments"))
 
     val firstRunHalfway: ConsoleUiState = ConsoleUiState(firstRun = true, tokenSaved = true, account = "octocat")
 
@@ -245,5 +295,16 @@ object TestFixtures {
         override fun unsnooze(key: String) = Unit
         override fun approveByHold() = Unit
         override fun setRejectReason(text: String) = Unit
+        override fun openSampleApp(app: String?) = Unit
+        override fun openSampleCandidate() = Unit
+        override fun openReleaseDetail(key: String) = Unit
+        override fun closeReleaseDetail() = Unit
+        override fun openReleaseFinding(key: String, fingerprint: String) = Unit
+        override fun runReleaseCheck(key: String) = Unit
+        override fun loadHistory(key: String) = Unit
+        override fun openPro() = Unit
+        override fun closePro() = Unit
+        override fun buyPro() = Unit
+        override fun restorePro() = Unit
     }
 }

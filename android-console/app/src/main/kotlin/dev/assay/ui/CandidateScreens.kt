@@ -17,11 +17,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import dev.assay.Guidance
 import dev.assay.LocalMarks
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -71,16 +68,14 @@ fun CandidateDetailScreen(
     val finding = snapshot.findings.firstOrNull { it.fingerprint == candidate.findingFingerprint }
     ScreenTitle("Candidate")
     Mono(repo.slug)
-    TextButton(onClick = { actions.closeCandidate() }) { Text("Back to candidates") }
+    AssayButton("Back to candidates", onClick = { actions.closeCandidate() }, secondary = true)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
         LifecycleChip(candidate.lifecycle)
         finding?.let { SeverityChip(it.severity) }
     }
     finding?.let { Mono(it.ruleId, Modifier.padding(top = 6.dp)) }
     val bookmarked = candidate.candidateId in marks.bookmarks
-    TextButton(onClick = { actions.toggleBookmark(candidate.candidateId) }) {
-        Text(if (bookmarked) "Bookmarked on this phone. Tap to remove" else "Bookmark for later (this phone only)")
-    }
+    AssayButton(if (bookmarked) "Remove bookmark" else "Bookmark for later", onClick = { actions.toggleBookmark(candidate.candidateId) }, secondary = true)
     VerticalGap(4)
 
     when (guidance) {
@@ -114,7 +109,7 @@ fun CandidateDetailScreen(
     view.message?.let {
         VerticalGap(8)
         MessageLine(it.text, it.isError)
-        it.url?.let { url -> TextButton(onClick = { actions.openUrl(url) }) { Text("Open in GitHub") } }
+        it.url?.let { url -> AssayButton("Open in GitHub", onClick = { actions.openUrl(url) }, secondary = true) }
     }
 
     SectionTitle("Decision")
@@ -127,13 +122,13 @@ fun CandidateDetailScreen(
             VerticalGap(8)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 HoldToConfirmButton("Approve", enabled = !view.busy && account != null, onConfirm = { feedback.confirm(); actions.approveByHold() })
-                OutlinedButton(onClick = { actions.askDecision("reject") }, enabled = !view.busy) { Text("Reject") }
+                AssayButton("Reject", onClick = { actions.askDecision("reject") }, enabled = !view.busy, secondary = true)
             }
         }
         "approved" -> {
             Muted("Open a pull request for the fix branch. It is never merged for you.")
             VerticalGap(8)
-            Button(onClick = { actions.openFixPr() }, enabled = !view.busy) { Text("Open pull request") }
+            AssayButton("Open pull request", onClick = { actions.openFixPr() }, enabled = !view.busy)
         }
         else -> Muted("No decision is available in this state.")
     }
@@ -141,7 +136,7 @@ fun CandidateDetailScreen(
         VerticalGap(8)
         Field("Your reason for rejecting (kept on this phone only)", it)
     }
-    TextButton(onClick = { actions.openUrl("https://github.com/${repo.slug}/tree/${candidate.fixBranch}") }) { Text("Open the fix branch on GitHub") }
+    AssayButton("Open fix branch", onClick = { actions.openUrl("https://github.com/${repo.slug}/tree/${candidate.fixBranch}") }, secondary = true)
 
     SectionTitle("Identifiers")
     Field("Candidate", candidate.candidateId)
@@ -176,8 +171,8 @@ fun CandidateDetailScreen(
                     Mono(candidate.candidateId)
                 }
             },
-            confirmButton = { Button(onClick = { feedback.reject(); actions.confirmDecision() }, enabled = !view.busy && view.rejectReason.isNotBlank()) { Text("Reject") } },
-            dismissButton = { TextButton(onClick = { actions.cancelDecision() }) { Text("Cancel") } },
+            confirmButton = { AssayButton("Reject", onClick = { feedback.reject(); actions.confirmDecision() }, enabled = !view.busy && view.rejectReason.isNotBlank()) },
+            dismissButton = { AssayButton("Cancel", onClick = { actions.cancelDecision() }, secondary = true) },
         )
     }
 }
@@ -201,7 +196,7 @@ private fun ChangeSummary(view: CandidateView, actions: ConsoleActions, expanded
     val diff = view.diff
     if (diff == null) {
         Muted("Not loaded. Reads the comparison between the audited commit and the fix branch from GitHub when you tap.")
-        OutlinedButton(onClick = { actions.loadCandidateDiff() }, enabled = !view.busy) { Text("Load changes") }
+        AssayButton("Load changes", onClick = { actions.loadCandidateDiff() }, enabled = !view.busy, secondary = true)
         return
     }
     Text("${diff.filesChanged} file${if (diff.filesChanged == 1) "" else "s"} changed, +${diff.additions} −${diff.deletions}", style = MaterialTheme.typography.bodyLarge)
@@ -209,7 +204,7 @@ private fun ChangeSummary(view: CandidateView, actions: ConsoleActions, expanded
     val shown = if (open) diff.files.take(firstFiles) else emptyList()
     shown.forEach { Mono(it, Modifier.padding(top = 2.dp)) }
     if (open && diff.files.size > firstFiles) Muted("…and ${diff.files.size - firstFiles} more. Open the fix branch on GitHub for the full diff.")
-    if (!expanded) TextButton(onClick = { open = !open }) { Text(if (open) "Hide the files" else "Show the files") }
+    if (!expanded) AssayButton(if (open) "Hide the files" else "Show the files", onClick = { open = !open }, secondary = true)
     if (diff.truncated) Muted("GitHub lists at most 300 files; there may be more.")
 }
 
@@ -272,8 +267,8 @@ fun CandidateLines(snapshot: ConsoleSnapshot, marks: LocalMarks, onOpen: (String
                 Modifier.padding(top = 4.dp),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(onClick = { onOpen(candidate.candidateId) }) { Text("Review") }
-                TextButton(onClick = { onBookmark(candidate.candidateId) }) { Text(if (bookmarked) "Remove bookmark" else "Bookmark") }
+                AssayButton("Review", onClick = { onOpen(candidate.candidateId) }, secondary = true)
+                AssayButton(if (bookmarked) "Remove bookmark" else "Bookmark", onClick = { onBookmark(candidate.candidateId) }, secondary = true)
             }
         }
     }

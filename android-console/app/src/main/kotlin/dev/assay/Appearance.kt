@@ -82,5 +82,9 @@ object ContactableHosts {
     val all = listOf(
         Host("api.github.com", "your repositories, workflow runs and candidates, and the token check; only when you tap a button that says GitHub"),
         Host("github.com", "opens a page in your browser, only when you tap a link"),
+        Host(
+            "Google Play, through the Play Store app on this phone",
+            "the price of Assay Pro and whether you own it, when the app starts and when you tap Buy or Restore; Google Play takes the payment",
+        ),
     )
 }

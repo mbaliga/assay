@@ -7,14 +7,9 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,20 +23,18 @@ import dev.assay.RepoSummary
 
 /** "Add from GitHub": pick repositories from the signed-in account and open one pull request each. */
 @Composable
-fun AddFromGitHubScreen(picker: PickerState, actions: ConsoleActions) {
+fun AddFromGitHubScreen(picker: PickerState, actions: ConsoleActions, pro: Boolean = true) {
     ScreenTitle("Add from GitHub")
     Muted("Assay opens one pull request per repository that adds its audit workflow. Nothing runs until you merge it and tap Run, or the weekly schedule fires.")
     VerticalGap(8)
-    TextButton(onClick = { actions.closePicker() }) { Text("Back to Repos") }
+    AssayButton("Back to Repos", onClick = { actions.closePicker() }, secondary = true)
 
     picker.message?.let { MessageLine(it.text, it.isError) }
 
     if (!picker.loaded) {
         Muted("Lists the repositories your token can see. Tap to load.")
         VerticalGap(8)
-        Button(onClick = { actions.loadRepositories(false) }, enabled = !picker.loading) {
-            Text(if (picker.loading) "Loading…" else "List my repositories")
-        }
+        AssayButton(if (picker.loading) "Loading…" else "List my repositories", onClick = { actions.loadRepositories(false) }, enabled = !picker.loading)
         return
     }
 
@@ -61,20 +54,16 @@ fun AddFromGitHubScreen(picker: PickerState, actions: ConsoleActions) {
     }
     picker.visible.forEachIndexed { index, item ->
         if (index > 0) Hairline()
-        PickerRow(item, item.ref.slug in picker.selected, picker.loading) { actions.togglePicked(item.ref.slug) }
+        PickerRow(item, item.ref.slug in picker.selected, picker.loading, pro) { actions.togglePicked(item.ref.slug) }
     }
     picker.nextPage?.let {
         VerticalGap(8)
-        OutlinedButton(onClick = { actions.loadRepositories(true) }, enabled = !picker.loading) {
-            Text(if (picker.loading) "Loading…" else "Load more repositories")
-        }
+        AssayButton(if (picker.loading) "Loading…" else "Load more repositories", onClick = { actions.loadRepositories(true) }, enabled = !picker.loading, secondary = true)
         Muted("Search covers only the repositories loaded so far.", Modifier.padding(top = 4.dp))
     }
 
     VerticalGap(16)
-    Button(onClick = { actions.proposeSelected() }, enabled = picker.selected.isNotEmpty() && !picker.loading) {
-        Text(if (picker.loading && picker.items.isNotEmpty()) "Working with GitHub…" else "Open pull requests (${picker.selected.size})")
-    }
+    AssayButton(if (picker.loading && picker.items.isNotEmpty()) "Working with GitHub…" else "Open pull requests (${picker.selected.size})", onClick = { actions.proposeSelected() }, enabled = picker.selected.isNotEmpty() && !picker.loading)
 
     picker.results?.let { results ->
         SectionTitle("Results")
@@ -111,8 +100,8 @@ private fun RunnerChoice(picker: PickerState, actions: ConsoleActions) {
 }
 
 @Composable
-private fun PickerRow(item: RepoSummary, checked: Boolean, busy: Boolean, onToggle: () -> Unit) {
-    val selectable = PickerState.selectable(item) && !busy
+private fun PickerRow(item: RepoSummary, checked: Boolean, busy: Boolean, pro: Boolean, onToggle: () -> Unit) {
+    val selectable = PickerState.selectable(item, pro) && !busy
     Row(
         Modifier
             .fillMaxWidth()
@@ -122,7 +111,7 @@ private fun PickerRow(item: RepoSummary, checked: Boolean, busy: Boolean, onTogg
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Checkbox(checked = checked, onCheckedChange = null, enabled = selectable)
+        CheckMark(checked = checked, enabled = selectable)
         Column(Modifier.weight(1f)) {
             Text(item.ref.slug, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             val notes = buildList {
@@ -136,6 +125,7 @@ private fun PickerRow(item: RepoSummary, checked: Boolean, busy: Boolean, onTogg
                 )
                 if (item.archived) add("Archived: cannot take a pull request")
                 else if (!item.canPush) add("No write access")
+                else if (item.isPrivate && !pro) add("Private: part of Assay Pro")
             }
             Muted(notes.joinToString(" · "))
         }
@@ -149,7 +139,7 @@ private fun ResultRow(result: FleetResult, actions: ConsoleActions) {
         when (val outcome = result.outcome) {
             is FleetOutcome.Opened -> {
                 MessageLine("Pull request opened. Review and merge it in GitHub.", false)
-                TextButton(onClick = { actions.openUrl(outcome.pullRequestUrl) }) { Text("Open pull request") }
+                AssayButton("Open pull request", onClick = { actions.openUrl(outcome.pullRequestUrl) }, secondary = true)
             }
             FleetOutcome.AlreadyPresent -> MessageLine("Already set up: the workflow is on the default branch. Added to your list.", false)
             is FleetOutcome.Failed -> MessageLine("Failed: ${outcome.message}", true)

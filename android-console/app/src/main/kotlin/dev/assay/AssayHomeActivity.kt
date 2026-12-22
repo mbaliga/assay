@@ -34,6 +34,10 @@ class AssayHomeActivity : ComponentActivity() {
                     appearanceStore = PreferencesAppearanceStore(applicationContext),
                     marksStore = PreferencesMarksStore(applicationContext),
                     appVersion = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty(),
+                    // Kept out of backups (no-backup directory): results are re-read from GitHub on the next tap anyway.
+                    resultCache = FileResultCache(java.io.File(noBackupFilesDir, "results")),
+                    billing = PlayBillingGateway(applicationContext),
+                    proStore = PreferencesProStore(applicationContext),
                 )
             }
         }
@@ -50,7 +54,9 @@ class AssayHomeActivity : ComponentActivity() {
     private val actions = object : ConsoleActions {
         override fun pickApk() = openApk.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream"))
         override fun pickSnapshot() = openSnapshot.launch(arrayOf("application/json", "text/plain"))
-        override fun openSample() = viewModel.showOverlay(Overlay.Snapshot(DemoData.snapshot(), SnapshotTrust.SAMPLE))
+        override fun openSample() = viewModel.openSample()
+        override fun openSampleApp(app: String?) = viewModel.openSample(app)
+        override fun openSampleCandidate() = viewModel.showOverlay(Overlay.Snapshot(DemoData.snapshot(), SnapshotTrust.SAMPLE))
         override fun closeOverlay() = viewModel.showOverlay(null)
         override fun openUrl(url: String) = openGitHubUrl(url)
         override fun shareText(title: String, text: String) {
@@ -127,12 +133,24 @@ class AssayHomeActivity : ComponentActivity() {
         override fun unsnooze(key: String) = viewModel.unsnooze(key)
         override fun approveByHold() = viewModel.approveByHold()
         override fun setRejectReason(text: String) = viewModel.setRejectReason(text)
+
+        override fun openReleaseDetail(key: String) = viewModel.openReleaseDetail(key)
+        override fun closeReleaseDetail() = viewModel.closeReleaseDetail()
+        override fun openReleaseFinding(key: String, fingerprint: String) = viewModel.openReleaseFinding(key, fingerprint)
+        override fun runReleaseCheck(key: String) = viewModel.runReleaseCheck(key)
+        override fun loadHistory(key: String) = viewModel.loadHistory(key)
+        override fun openPro() = viewModel.openPro()
+        override fun closePro() = viewModel.closePro()
+        override fun buyPro() = viewModel.buyPro(this@AssayHomeActivity)
+        override fun restorePro() = viewModel.restorePro()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (CrashRecovery.maybeShowRecovery(this, "Assay")) return
         enableEdgeToEdge()
+        // Google Play, not GitHub: asks the Play Store app on this phone whether Pro is owned (a refund takes it away).
+        viewModel.startBilling()
         // The cell-growth loader plays once on a fresh install's first launch, never after a rotation or process restore.
         val coldStartLoader = savedInstanceState == null && viewModel.ui.firstRun
         setContent {

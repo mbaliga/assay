@@ -40,7 +40,7 @@ class RoomMovesTest {
     @get:Rule val compose = createComposeRule()
 
     private val runsText = "Start an audit, then tap Refresh"
-    private val settingsText = "Six cells"
+    private val settingsText = "Seven cells"
     private val candidatesText = "Proposed fixes for findings that scanners already reported."
     private val benchText = "Needs you"
 
@@ -74,7 +74,8 @@ class RoomMovesTest {
     @Test
     fun `pulling the Bench up past its end reaches Settings, and pulling Settings down returns`() {
         compose.setContent { AssayTheme { AssayRoot(TestFixtures.state, TestFixtures.NoopActions) } }
-        repeat(8) { if (!shown(settingsText)) compose.onRoot().performTouchInput { swipeUp(startY = height * 0.8f, endY = height * 0.2f) } }
+        // The Bench is long (the release check, then the bench itself): keep pulling until its end is passed.
+        repeat(24) { if (!shown(settingsText)) compose.onRoot().performTouchInput { swipeUp(startY = height * 0.8f, endY = height * 0.2f) } }
         assertTrue("reached Settings", shown(settingsText))
         compose.onRoot().performTouchInput { swipeDown(startY = height * 0.2f, endY = height * 0.8f) }
         compose.waitForIdle()

@@ -97,6 +97,8 @@ class FindingsViewModelTest {
             dispatcher,
             hidden,
             today = { java.time.LocalDate.parse("2026-12-02") },
+            // These tests are about findings, issues and acceptances on public and private repositories: a Pro user.
+            proStore = InMemoryProStore(confirmedAt = 1L),
         )
     }
 

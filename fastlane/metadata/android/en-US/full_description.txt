@@ -1,0 +1,39 @@
+Assay tells you, before you ship, whether anything in your Android app should stop the release. Each app gets one answer: Ready, Not ready or Not checked, with the reason. The checks run in your own repository's GitHub Actions. There is no Assay server and no Assay account.
+
+WHAT IT CHECKS
+• Committed secrets: API keys, tokens and private keys in the code (Gitleaks). A committed secret always blocks.
+• Android release mistakes: a debuggable or unminified release, cleartext traffic, exported components, risky WebView and TLS code, passwords in build files (Semgrep, 38 Android rules).
+• Vulnerable dependencies in the libraries your release ships, read from Gradle even when you commit no lockfile (OSV-Scanner).
+• The release APK itself (MobSF), built with a throwaway signing key. Your real signing key is never used.
+Only these scanners create findings. AI never does.
+
+ONE HONEST ANSWER PER APP
+• Ready: every check ran and no SEV1 or SEV2 finding is open.
+• Not ready: something serious is open. Fix it, or accept it for a while with a reason.
+• Not checked: part of the check could not run, so Assay will not call the app ready.
+Each answer is a shape and a word, never colour alone. Tap an app to see what blocks it, what is worth a look, the risks you accepted (who, why and until when) and what could not be checked, in the engine's own words.
+
+HOW IT WORKS
+• Connect GitHub with a fine-grained token you create; the app opens GitHub's form with the permissions already chosen. The token is encrypted with a key in the Android Keystore and kept out of backups.
+• Pick your apps. Assay opens one pull request in each that adds its workflow. You review and merge it; Assay never merges anything.
+• Run a release check from the app, or let the weekly schedule run it. Results are written to a branch of your repository and read from there.
+• If GitHub rejects your token, a permission is missing, you hit a rate limit or you are offline, Assay says so plainly and keeps showing the results it read, with when it read them.
+
+ACCEPT A RISK, THE RIGHT WAY
+Accepting a finding opens a pull request that records who accepted it, why and until when. The scanner still reports it; it stops blocking until the acceptance expires. A committed secret can never be accepted.
+
+FIXES, WITH A HUMAN IN CHARGE
+Ask your workflow to propose a fix with a proving test. A fix can be approved only after its proof passed, with a press and hold, and the decision is recorded under your GitHub login. Assay opens the pull request; you merge it.
+
+FREE AND PRO
+Free: one public app in the release check, the sample release check, and Scan an APK.
+Assay Pro, one purchase through Google Play with no subscription: every app, private repositories, and the history of every check.
+
+WORKS WITHOUT GITHUB
+• Explore the sample: a release check of three made-up apps, clearly labelled.
+• Scan an APK: a local quick check of an APK on your phone (package, SDK range, signer, debuggable and backup flags, permissions, exported components). Nothing is uploaded.
+
+PRIVACY
+No analytics, no ads, no tracking. The developer receives nothing from the app. The app talks to GitHub (api.github.com) only when you tap a button that uses GitHub, and to Google Play for the Pro purchase, which Google Play handles.
+
+Assay is made by A System of Cells. Support: assay@asystemofcells.com

@@ -4,28 +4,53 @@ Assay is a standalone deterministic security-audit, proof and remediation-contro
 
 AI is optional and downstream. It cannot originate findings, record proof, approve candidates, apply fixes or publish audit evidence.
 
-## Quick start (phone)
+## Quick start (phone): the release check
 
-1. Install the debug APK from the latest `main` run of the **Android console** workflow (artifact `assay-android-console-debug`).
-2. Open Assay, connect GitHub with a fine-grained token, pick repositories.
-3. Assay opens one pull request per repository that adds its audit workflow; merge it, then tap **Run**.
-4. Read the findings on the phone, worst first.
+Assay answers one question per Android app before you ship: **is there anything here that should stop this build?**
+Each app gets **Ready**, **Not ready** or **Not checked** (a shape and a word, never colour alone), with the reason.
 
-Steps 2-4 arrive stage by stage; see `docs/EXECUTION_BRIEF.md` for the order and `docs/STATUS.md` for what is verified. Developer gates: `LANG=C.UTF-8 gradle check --no-daemon` and `git submodule update --init && gradle -p android-console :app:assembleDebug :app:lintDebug :app:testDebugUnitTest --no-daemon`.
+1. **Install.** Google Play (when published), or the debug APK from the latest run of the **Android console**
+   workflow (artifact `assay-android-console-debug`; see "Installing a CI debug build" below).
+2. **First run (three screens).** What Assay checks before you release; connect GitHub with a fine-grained token
+   (the app opens GitHub's form with the exact permissions chosen); pick your apps. Assay opens one pull request per
+   app that adds `.github/workflows/assay.yml`. Review and merge it on GitHub. Not ready to connect? **Explore the
+   sample** (a release check of three made-up apps) and **Scan an APK** work without GitHub.
+3. **Run the first check.** Tap **Run the first check** (or **Run a release check** later). It runs in the app's
+   own GitHub Actions: Gitleaks, Semgrep (38 Android rules) and OSV-Scanner (Gradle dependencies resolved even
+   without a lockfile) on the source, MobSF on the release APK built with a throwaway key. About ten minutes.
+4. **Read the answer.** On the release check tap **Check my app** (or **Check all apps**). Tap an app for what blocks
+   it (SEV1/SEV2), what to review (SEV3/SEV4), accepted risks (who, why, until when) and what could not be checked.
+5. **Decide.** Fix what blocks, or open a finding and **Accept this risk**: a pull request that records an expiring
+   acceptance with your reason (a committed secret can never be accepted). Check again before you ship.
 
-## Android app: useful immediately
+Before every release build of your own apps: open Assay, **Check all apps**, ship only what says **Ready**.
 
-Assay 1.1 opens with three explicit paths:
+A rejected or expired token, a missing permission, a rate limit, GitHub being down or no network each show a plain
+message with one way forward; the results already read stay, labelled with when they were read.
 
-1. **Scan an APK** — select an APK on the phone for a deterministic, offline package-level quick check. The app examines package flags, permissions, exported components, signing metadata and native-library presence without uploading the file.
-2. **Open verified audit** — import the strict JSON projection produced by the trusted Assay runner to review scanner evidence and remediation candidates.
-3. **Explore a sample project** — inspect clearly labelled sample findings and a proof-passed remediation candidate before configuring infrastructure.
+**Free and Pro.** Free: one public app in the release check, the sample and Scan an APK. **Assay Pro** (one purchase
+through Google Play, `assay_pro`): every app, private repositories and the history of every check. The app shows
+Google Play's own price; there is no server and no subscription.
 
-The app requests no Internet permission. A local APK report is visibly labelled **Local quick check** and is never represented as equivalent to runner-verified Gitleaks, Semgrep, OSV and MobSF evidence. See `docs/ANDROID-CONSOLE.md` for the exact trust boundary and APK handling rules.
+Developer gates: `LANG=C.UTF-8 gradle check --no-daemon` (engine) and `git submodule update --init && gradle -p
+android-console :app:assembleDebug :app:lintDebug :app:testDebugUnitTest :app:verifyRoborazziDebug --no-daemon`
+(console). What is verified and what is not: `docs/STATUS.md`. How the verdict is computed: `docs/RELEASE-CHECK.md`.
+
+## Android app: works without GitHub too
+
+- **Explore the sample**: a release check of three made-up apps (Ready, Not ready, Not checked), clearly labelled as a
+  sample, and a sample proposed fix with its proof.
+- **Scan an APK**: select an APK on the phone for a deterministic, offline package-level quick check (package flags,
+  permissions, exported components, signing metadata, native libraries) without uploading the file. It is labelled
+  **Local quick check** and is never shown as equivalent to the scanners' release check.
+- **Open verified audit**: import the strict JSON projection produced by the trusted Assay runner.
+
+The app declares `INTERNET` (GitHub, only on a tap) and, through the Google Play Billing Library, `BILLING`. No
+telemetry. See `docs/ANDROID-CONSOLE.md` for the trust boundary and APK handling rules.
 
 ### Installing a CI debug build
 
-GitHub Actions debug APKs use a CI-generated debug signing key. If Android reports a signature conflict while upgrading from an earlier downloaded build, uninstall the earlier Assay debug app and install the new APK again. This limitation applies to CI debug distribution; production distribution requires a stable release-signing key.
+GitHub Actions debug APKs use a CI-generated debug signing key. If Android reports a signature conflict while upgrading from an earlier downloaded build, uninstall the earlier Assay debug app and install the new APK again. This limitation applies to CI debug distribution; production distribution requires a stable release-signing key (`docs/RELEASE.md`).
 
 ## v1 capabilities
 

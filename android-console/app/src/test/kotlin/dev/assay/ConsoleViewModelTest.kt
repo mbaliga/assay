@@ -42,12 +42,14 @@ class ConsoleViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(tokens: TokenStore = InMemoryTokenStore("github_pat_11TESTTOKEN0123456789"), io: CoroutineDispatcher = dispatcher) =
+    private fun viewModel(tokens: TokenStore = InMemoryTokenStore("github_pat_11TESTTOKEN0123456789"), io: CoroutineDispatcher = dispatcher, pro: Boolean = true) =
         ConsoleViewModel(
             tokens,
             InMemoryRepoStore(listOf(target)),
             GitHubClient({ tokens.get() }, baseUrl = server.url("/").toString().trimEnd('/')),
             io,
+            // Setting up repositories is the same in both versions; private ones need Pro (tested below).
+            proStore = InMemoryProStore(confirmedAt = if (pro) 1L else null),
         )
 
     @Test
@@ -198,6 +200,19 @@ class ConsoleViewModelTest {
         assertEquals(setOf("octo/beta"), picker.selected) // the failed one stays selected for a retry
         assertTrue(vm.ui.targets.any { it.target.repo.slug == "octo/alpha" })
         assertFalse(vm.ui.targets.any { it.target.repo.slug == "octo/beta" })
+    }
+
+    @Test
+    fun `the free version cannot pick a private repository, and Pro can`() = runTest(dispatcher) {
+        val free = viewModel(pro = false)
+        loadedPicker(free)
+        val privateSlug = free.ui.picker!!.items.first { it.isPrivate }.ref.slug
+        free.togglePicked(privateSlug)
+        assertFalse(privateSlug in free.ui.picker!!.selected)
+        val pro = viewModel()
+        loadedPicker(pro)
+        pro.togglePicked(privateSlug)
+        assertTrue(privateSlug in pro.ui.picker!!.selected)
     }
 
     @Test

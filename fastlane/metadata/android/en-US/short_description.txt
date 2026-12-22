@@ -1,0 +1,1 @@
+Before you ship: is your Android app ready? Security checks run on your GitHub.

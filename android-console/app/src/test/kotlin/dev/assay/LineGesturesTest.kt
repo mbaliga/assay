@@ -46,12 +46,14 @@ class LineGesturesTest {
             override fun selectTarget(key: String) { selected += key }
         }
         compose.setContent { AssayTheme { AssayRoot(TestFixtures.state, actions) } }
-        val line = compose.onAllNodes(hasText("ready", substring = true, ignoreCase = true))[0]
+        // The Needs you lines sit below the release check: bring the first one into view.
+        val line = compose.onAllNodes(hasText("ready for your decision", substring = true, ignoreCase = true))[0]
+        line.performScrollTo()
         line.performTouchInput { swipeLeft(startX = right - 8f, endX = left + 8f) }
         compose.waitForIdle()
         assertEquals("one snooze", 1, snoozed.size)
         // A swipe right on a Needs you line opens it (and so selects its repository) instead of moving to Repos.
-        compose.onAllNodes(hasText("ready", substring = true, ignoreCase = true))[0].performTouchInput { swipeRight(startX = left + 8f, endX = right - 8f) }
+        compose.onAllNodes(hasText("ready for your decision", substring = true, ignoreCase = true))[0].performScrollTo().performTouchInput { swipeRight(startX = left + 8f, endX = right - 8f) }
         compose.waitForIdle()
         assertTrue("opened a line, did not go to Repos", selected.isNotEmpty())
     }

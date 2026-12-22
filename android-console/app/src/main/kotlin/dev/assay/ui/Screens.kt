@@ -23,14 +23,12 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import dev.assay.CandidateShelf
-import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,14 +38,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -186,6 +180,21 @@ interface ConsoleActions {
     fun unsnooze(key: String)
     fun approveByHold()
     fun setRejectReason(text: String)
+
+    /** The sample release check: [app] opens one sample app, null the list. Sample data, never evidence. */
+    fun openSampleApp(app: String?)
+    /** The older sample: a proposed fix (candidate) with its proof. */
+    fun openSampleCandidate()
+    fun openReleaseDetail(key: String)
+    fun closeReleaseDetail()
+    /** Opens one finding from the release check; Back returns to the release check. */
+    fun openReleaseFinding(key: String, fingerprint: String)
+    fun runReleaseCheck(key: String)
+    fun loadHistory(key: String)
+    fun openPro()
+    fun closePro()
+    fun buyPro()
+    fun restorePro()
 }
 
 @Composable
@@ -197,9 +206,11 @@ fun AssayRoot(
     playLoader: Boolean = false,
     /** Where felt feedback goes; null is the device's haptics through Hyle. Tests pass a recorder. */
     feedbackSink: Feedback? = null,
+    /** Which first-run step opens (0, 1 or 2); tests pass it to show each step. */
+    initialFirstRunStep: Int = 0,
 ) {
     androidx.compose.runtime.CompositionLocalProvider(LocalDensityChoice provides ui.appearance.density) {
-        AssayRootContent(ui, actions, initialTab, initialZoomedOut, playLoader, feedbackSink)
+        AssayRootContent(ui, actions, initialTab, initialZoomedOut, playLoader, feedbackSink, initialFirstRunStep)
     }
 }
 
@@ -211,6 +222,7 @@ private fun AssayRootContent(
     initialZoomedOut: Boolean,
     playLoader: Boolean,
     feedbackSink: Feedback?,
+    initialFirstRunStep: Int,
 ) {
     var tab by rememberSaveable { mutableStateOf(initialTab) }
     var loading by rememberSaveable { mutableStateOf(playLoader) }
@@ -225,24 +237,35 @@ private fun AssayRootContent(
     val candidate = ui.candidateView
     val models = ui.modelsOpen
     val runDetail = ui.runDetailKey?.let { k -> ui.targets.firstOrNull { it.target.key == k } }
+    val release = ui.releaseKey?.let { k -> ui.targets.firstOrNull { it.target.key == k } }
+    val proOpen = ui.pro.open
     // Z position: the Bench zoomed out to the Portfolio. Saved with the room so a restart returns to it.
     var zoomedOut by rememberSaveable { mutableStateOf(initialZoomedOut) }
-    val inRoom = overlay == null && picker == null && view == null && candidate == null && !models && !ui.firstRun && runDetail == null
+    val inRoom = overlay == null && picker == null && view == null && candidate == null && !models && !ui.firstRun && runDetail == null &&
+        release == null && !proOpen
     // Back from any cardinal room returns to the origin (registered first, so every more specific handler wins).
     BackHandler(enabled = tab != Tab.HOME && inRoom) { tab = Tab.HOME }
     BackHandler(enabled = tab == Tab.HOME && zoomedOut && inRoom) { zoomedOut = false }
     BackHandler(enabled = overlay == null && runDetail != null && picker == null && candidate == null && view == null && !models) { actions.closeRunDetail() }
-    BackHandler(enabled = overlay != null) { actions.closeOverlay() }
+    BackHandler(enabled = overlay == null && release != null && picker == null && candidate == null && view == null && !models) { actions.closeReleaseDetail() }
+    BackHandler(enabled = overlay != null) {
+        if (overlay is Overlay.Sample && overlay.selected != null) actions.openSampleApp(null) else actions.closeOverlay()
+    }
     BackHandler(enabled = overlay == null && picker != null) { actions.closePicker() }
     BackHandler(enabled = overlay == null && models) { actions.closeModels() }
     BackHandler(enabled = overlay == null && picker == null && candidate != null) { actions.closeCandidate() }
     BackHandler(enabled = overlay == null && picker == null && candidate == null && view != null) {
-        if (view?.detail != null) actions.openFinding(null) else actions.closeFindings()
+        if (view?.detail != null && !view.fromRelease) actions.openFinding(null) else actions.closeFindings()
     }
+    BackHandler(enabled = overlay == null && proOpen) { actions.closePro() }
     ImmersiveSystemBars(ui.appearance.immersive && inRoom)
     val scroll = rememberScrollState()
     // A new room opens at its top, so what you read first is the start of it and a pull down always means "north".
     androidx.compose.runtime.LaunchedEffect(tab, zoomedOut) { scroll.scrollTo(0) }
+    // The release check's own screens open at their top too: a detail opened from far down the list, Assay Pro, the
+    // sample and each app in it, and the release check after the first run ends. (Each first-run step does the same,
+    // inside FirstRunScreen.)
+    androidx.compose.runtime.LaunchedEffect(release?.target?.key, proOpen, overlay?.javaClass, (overlay as? Overlay.Sample)?.selected, ui.firstRun) { scroll.scrollTo(0) }
     val keyFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { keyFocus.requestFocus() } }
     Scaffold(
@@ -283,12 +306,15 @@ private fun AssayRootContent(
                 is Overlay.Loading -> LoadingScreen(overlay)
                 is Overlay.LocalReport -> LocalReportScreen(overlay.report, actions)
                 is Overlay.Snapshot -> SnapshotScreen(overlay.snapshot, overlay.trust, actions)
-                null -> if (models) ModelsScreen(ui, actions) else if (picker != null) AddFromGitHubScreen(picker, actions) else if (candidate != null) {
+                is Overlay.Sample -> SampleReleaseScreen(overlay.selected, actions)
+                null -> if (proOpen) ProScreen(ui, actions) else if (models) ModelsScreen(ui, actions) else if (picker != null) AddFromGitHubScreen(picker, actions, ui.pro.isPro) else if (candidate != null) {
                     CandidateRoute(ui, candidate, actions, feedback)
                 } else if (ui.firstRun) {
-                    FirstRunScreen(ui, actions)
+                    FirstRunScreen(ui, actions, initialFirstRunStep, scroll)
                 } else if (view != null) {
                     FindingsRoute(ui, view, actions)
+                } else if (release != null) {
+                    ReleaseDetailScreen(ui, release, actions)
                 } else if (runDetail != null) {
                     RunDetailScreen(runDetail, actions)
                 } else when (tab) {
@@ -331,7 +357,7 @@ private fun TabBar(selected: Tab, onSelect: (Tab) -> Unit) {
 @Composable
 private fun Banner(message: UiMessage, actions: ConsoleActions) {
     MessageLine(message.text, message.isError)
-    TextButton(onClick = actions::dismissBanner) { Text("Dismiss") }
+    AssayButton("Dismiss", onClick = actions::dismissBanner, secondary = true)
 }
 
 @Composable
@@ -351,11 +377,10 @@ fun ScreenTitle(text: String) {
 /** The origin room: what needs a person, what is running, what finished, then the portfolio and the pocket actions. */
 @Composable
 private fun BenchScreen(ui: ConsoleUiState, actions: ConsoleActions, onZoomOut: () -> Unit, goTo: (Tab) -> Unit) {
-    Text("ASSAY", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-    VerticalGap(10)
-    ScreenTitle("Bench")
+    ReleaseCheckSection(ui, actions, goTo)
+    SectionTitle("Bench")
     Muted("What needs you, what is running, and what finished. Swipe left for Candidates, right for Repos, or use the bar below.")
-    TextButton(onClick = onZoomOut) { Text("Zoom out to the Portfolio") }
+    AssayButton("Zoom out to the Portfolio", onClick = onZoomOut, secondary = true)
 
     val needs = Bench.needsYou(ui.targets, ui.tokenSaved, ui.account, ui.marks)
     val snoozed = Bench.snoozed(ui.targets, ui.tokenSaved, ui.account, ui.marks)
@@ -417,8 +442,8 @@ private fun BenchScreen(ui: ConsoleUiState, actions: ConsoleActions, onZoomOut: 
     )
     Hairline()
     ActionRow(
-        title = "Explore sample data",
-        detail = "Clearly labelled sample. Not evidence.",
+        title = "Explore the sample",
+        detail = "A sample release check of three made-up apps. Clearly labelled; not evidence.",
         button = "Explore",
         onClick = actions::openSample,
     )
@@ -496,7 +521,7 @@ private fun ActionRow(title: String, detail: String, button: String, onClick: ()
         Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
         Muted(detail)
         VerticalGap(10)
-        OutlinedButton(onClick = onClick) { Text(button) }
+        AssayButton(button, onClick = onClick, secondary = true)
     }
 }
 
@@ -510,7 +535,7 @@ private fun ReposScreen(ui: ConsoleUiState, actions: ConsoleActions) {
     SectionTitle("Add from GitHub")
     Muted("Pick from the repositories your token can see. Assay opens one pull request per repository.")
     VerticalGap(8)
-    Button(onClick = { actions.openPicker() }, enabled = ui.tokenSaved) { Text("Add from GitHub") }
+    AssayButton("Add from GitHub", onClick = { actions.openPicker() }, enabled = ui.tokenSaved)
     if (!ui.tokenSaved) Muted("Add a GitHub token in Settings first.", Modifier.padding(top = 4.dp))
 
     SectionTitle("Add one by name")
@@ -530,7 +555,7 @@ private fun ReposScreen(ui: ConsoleUiState, actions: ConsoleActions) {
         modifier = Modifier.fillMaxWidth(),
     )
     VerticalGap(10)
-    Button(onClick = { actions.addTarget(ownerRepo, branch); ownerRepo = "" }) { Text("Add repository") }
+    AssayButton("Add repository", onClick = { actions.addTarget(ownerRepo, branch); ownerRepo = "" })
 
     SectionTitle("Your repositories")
     if (ui.targets.isEmpty()) {
@@ -558,12 +583,10 @@ private fun RepoRow(state: TargetState, actions: ConsoleActions) {
             style = MaterialTheme.typography.bodyMedium,
         )
         VerticalGap(8)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { actions.checkWorkflow(key) }, enabled = !state.busy) { Text("Check") }
-            Button(onClick = { actions.proposeWorkflow(key) }, enabled = !state.busy && state.hasWorkflow == false) {
-                Text("Add workflow")
-            }
-            TextButton(onClick = { actions.removeTarget(key) }) { Text("Remove") }
+        FlowRow2 {
+            AssayButton("Check", onClick = { actions.checkWorkflow(key) }, enabled = !state.busy, secondary = true)
+            AssayButton("Add workflow", onClick = { actions.proposeWorkflow(key) }, enabled = !state.busy && state.hasWorkflow == false)
+            AssayButton("Remove", onClick = { actions.removeTarget(key) }, secondary = true)
         }
         if (state.busy) Muted("Working with GitHub…", Modifier.padding(top = 6.dp))
         TargetMessage(state, actions)
@@ -574,7 +597,7 @@ private fun RepoRow(state: TargetState, actions: ConsoleActions) {
 private fun TargetMessage(state: TargetState, actions: ConsoleActions) {
     state.message?.let { message ->
         MessageLine(message.text, message.isError)
-        message.url?.let { url -> TextButton(onClick = { actions.openUrl(url) }) { Text("Open in GitHub") } }
+        message.url?.let { url -> AssayButton("Open in GitHub", onClick = { actions.openUrl(url) }, secondary = true) }
     }
 }
 
@@ -592,9 +615,7 @@ private fun RunsScreen(ui: ConsoleUiState, actions: ConsoleActions) {
         SectionTitle("Repository")
         ui.targets.forEach { state ->
             val isSelected = state.target.key == selected.target.key
-            TextButton(onClick = { actions.selectTarget(state.target.key) }) {
-                Text((if (isSelected) "\u25CF " else "\u25CB ") + state.target.repo.slug + if (isSelected) " (selected)" else "")
-            }
+            AssayButton((if (isSelected) "\u25CF " else "\u25CB ") + state.target.repo.slug + if (isSelected) " (selected)" else "", onClick = { actions.selectTarget(state.target.key) }, secondary = true)
         }
     }
     RunBlock(selected, actions)
@@ -623,7 +644,7 @@ private fun RunHistory(state: TargetState) {
 @Composable
 private fun RunBlock(state: TargetState, actions: ConsoleActions) {
     val key = state.target.key
-    var withMobSf by rememberSaveable(key) { mutableStateOf(false) }
+    var withMobSf by rememberSaveable(key) { mutableStateOf(true) }
     Column(Modifier.fillMaxWidth().padding(vertical = 18.dp)) {
         Text(state.target.repo.slug, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         Mono("output branch: ${state.target.outputBranch}")
@@ -632,9 +653,9 @@ private fun RunBlock(state: TargetState, actions: ConsoleActions) {
         state.latestRun?.let { run ->
             VerticalGap(6)
             Muted("Run #${run.runNumber} · ${run.createdAt}")
-            TextButton(onClick = { actions.openUrl(run.htmlUrl) }) { Text("Open run in GitHub") }
+            AssayButton("Open run in GitHub", onClick = { actions.openUrl(run.htmlUrl) }, secondary = true)
         }
-        if (state.latestRun != null || state.index != null) TextButton(onClick = { actions.openRunDetail(key) }) { Text("Run details") }
+        if (state.latestRun != null || state.index != null) AssayButton("Run details", onClick = { actions.openRunDetail(key) }, secondary = true)
         state.index?.let { index ->
             VerticalGap(6)
             Text("${index.findingCount} finding(s) · ${index.provingTestCount} proving test(s)", style = MaterialTheme.typography.bodyLarge)
@@ -642,16 +663,15 @@ private fun RunBlock(state: TargetState, actions: ConsoleActions) {
             index.explanation?.let { Muted(it, Modifier.padding(top = 4.dp)) }
         }
         VerticalGap(10)
-        LabeledSwitch(withMobSf, { withMobSf = it }, "Also run MobSF (builds the debug APK first)")
+        LabeledSwitch(withMobSf, { withMobSf = it }, "Also scan the release APK with MobSF (builds it first, signed with a throwaway key)")
         VerticalGap(10)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                onClick = {
-                    actions.runAudit(key, if (withMobSf) "gitleaks,semgrep,osv,mobsf" else "gitleaks,semgrep,osv", withMobSf)
-                },
+        FlowRow2 {
+            AssayButton(
+                "Run audit now",
+                onClick = { actions.runAudit(key, if (withMobSf) "gitleaks,semgrep,osv,mobsf" else "gitleaks,semgrep,osv", withMobSf) },
                 enabled = !state.busy,
-            ) { Text("Run audit now") }
-            OutlinedButton(onClick = { actions.refresh(key) }, enabled = !state.busy) { Text("Refresh") }
+            )
+            AssayButton("Refresh", onClick = { actions.refresh(key) }, enabled = !state.busy, secondary = true)
         }
         if (state.busy) Muted("Working with GitHub…", Modifier.padding(top = 6.dp))
         TargetMessage(state, actions)
@@ -661,10 +681,10 @@ private fun RunBlock(state: TargetState, actions: ConsoleActions) {
                 "Open in Fonebrew Audit: choose ${state.target.repo.slug}, then Check branch " +
                     "\u201c${state.target.outputBranch}\u201d.",
             )
-            TextButton(onClick = { actions.shareText("Open in Fonebrew Audit", HandOff.fonebrew(state)) }) { Text("Share to Fonebrew Audit") }
+            AssayButton("Share to Fonebrew Audit", onClick = { actions.shareText("Open in Fonebrew Audit", HandOff.fonebrew(state)) }, secondary = true)
         }
         if (state.latestRun != null) {
-            TextButton(onClick = { actions.shareText("Status in Orrery", HandOff.orrery(state)) }) { Text("Share status to Orrery") }
+            AssayButton("Share status to Orrery", onClick = { actions.shareText("Status in Orrery", HandOff.orrery(state)) }, secondary = true)
         }
         RunHistory(state)
     }
@@ -685,13 +705,11 @@ private fun CandidatesScreen(ui: ConsoleUiState, actions: ConsoleActions) {
         SectionTitle("Repository")
         ui.targets.forEach { state ->
             val isSelected = state.target.key == selected.target.key
-            TextButton(onClick = { actions.selectTarget(state.target.key) }) {
-                Text((if (isSelected) "● " else "○ ") + state.target.repo.slug + if (isSelected) " (selected)" else "")
-            }
+            AssayButton((if (isSelected) "● " else "○ ") + state.target.repo.slug + if (isSelected) " (selected)" else "", onClick = { actions.selectTarget(state.target.key) }, secondary = true)
         }
     }
     SectionTitle(selected.target.repo.slug)
-    Button(onClick = { actions.loadCandidates(selected.target.key) }, enabled = !selected.busy) { Text("Load candidates") }
+    AssayButton("Load candidates", onClick = { actions.loadCandidates(selected.target.key) }, enabled = !selected.busy)
     if (selected.busy) Muted("Working with GitHub…", Modifier.padding(top = 6.dp))
     TargetMessage(selected, actions)
     selected.candidatesNote?.let { Muted(it, Modifier.padding(top = 8.dp)) }
@@ -701,7 +719,7 @@ private fun CandidatesScreen(ui: ConsoleUiState, actions: ConsoleActions) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CandidateShelf.entries.forEach { entry ->
                 val count = snapshot.candidates.count { it.lifecycle in entry.lifecycles }
-                FilterChip(selected = shelf == entry, onClick = { shelf = entry }, label = { Text("${entry.label} ($count)") })
+                ChoiceChip(selected = shelf == entry, onClick = { shelf = entry }, label = "${entry.label} ($count)")
             }
         }
         val shown = snapshot.copy(candidates = snapshot.candidates.filter { it.lifecycle in shelf.lifecycles })
@@ -721,7 +739,7 @@ private fun FindingsRoute(ui: ConsoleUiState, view: dev.assay.FindingsView, acti
     val state = ui.targets.firstOrNull { it.target.key == view.key }
     if (state == null) {
         Muted("That repository is no longer in your list.")
-        TextButton(onClick = { actions.closeFindings() }) { Text("Back") }
+        AssayButton("Back", onClick = { actions.closeFindings() }, secondary = true)
         return
     }
     val snapshot = (state.findings as? dev.assay.FindingsLoad.Ready)?.snapshot
@@ -736,7 +754,7 @@ private fun CandidateRoute(ui: ConsoleUiState, view: dev.assay.CandidateView, ac
     val candidate = state?.candidates?.candidates?.firstOrNull { it.candidateId == view.candidateId }
     if (state == null || candidate == null) {
         Muted("That candidate is no longer in the list. Load candidates again.")
-        TextButton(onClick = { actions.closeCandidate() }) { Text("Back") }
+        AssayButton("Back", onClick = { actions.closeCandidate() }, secondary = true)
         return
     }
     CandidateDetailScreen(state, state.candidates!!, candidate, view, ui.account, actions, ui.appearance.guidance, ui.marks, feedback)

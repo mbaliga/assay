@@ -1,5 +1,6 @@
 package dev.assay
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -9,15 +10,27 @@ class CallerWorkflowTest {
     private val sha = "0123456789abcdef0123456789abcdef01234567"
 
     @Test
-    fun `the template is weekly and manual, pins by sha, and scans without mobsf by default`() {
+    fun `the template is weekly and manual, pins by sha, and runs the full release check by default`() {
         val text = CallerWorkflow.render(sha)
         assertTrue(text.contains("schedule:") && text.contains("workflow_dispatch:"))
         assertTrue(text.contains("assay-audit.yml@$sha"))
         assertTrue(text.contains("assay_ref: $sha"))
-        assertTrue(text.contains("scanners: \${{ inputs.scanners || 'gitleaks,semgrep,osv' }}"))
-        assertTrue(text.contains("build_apk: \${{ inputs.build_apk || false }}"))
-        assertFalse(text.contains("default: gitleaks,semgrep,osv,mobsf"))
+        // Every scanner, the release APK for MobSF (scheduled runs too) and the dependency check: a release check.
+        assertTrue(text.contains("scanners: \${{ inputs.scanners || 'gitleaks,semgrep,osv,mobsf' }}"))
+        assertTrue(text.contains("default: gitleaks,semgrep,osv,mobsf"))
+        assertTrue(text.contains("build_apk: \${{ github.event_name == 'schedule' || inputs.build_apk }}"))
+        assertTrue(text.contains("resolve_dependencies: true"))
         assertFalse(text.contains("@@") || text.contains("§"))
+    }
+
+    @Test
+    fun `the console template has the engine template's jobs and inputs`() {
+        val text = CallerWorkflow.render(sha)
+        listOf(
+            "output_branch:", "scanners:", "build_apk:", "runs_on:", "decision:", "candidate_id:", "candidate_revision:", "finding:", "ai:",
+        ).forEach { assertTrue("input $it", text.contains("      $it\n        description:")) }
+        listOf("  audit:", "  decide:", "  propose:").forEach { assertTrue("job $it", text.contains("$it\n")) }
+        assertEquals("one resolve_dependencies, on the audit job", 1, Regex("resolve_dependencies: true").findAll(text).count())
     }
 
     @Test

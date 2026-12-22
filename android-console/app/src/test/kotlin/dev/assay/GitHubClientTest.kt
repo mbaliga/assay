@@ -106,7 +106,7 @@ class GitHubClientTest {
         val error = assertThrows(GitHubException.Unauthorized::class.java) { client().currentUser() }
         assertEquals(401, error.statusCode)
         assertFalse(error.message!!.contains(token))
-        assertTrue(error.message!!.contains("Settings"))
+        assertTrue(error.message!!.contains("Reconnect GitHub"))
     }
 
     @Test
@@ -114,7 +114,7 @@ class GitHubClientTest {
         server.enqueue(
             MockResponse().setResponseCode(403).setHeader("X-RateLimit-Remaining", "0").setBody("""{"message":"API rate limit exceeded"}"""),
         )
-        val error = assertThrows(GitHubException.Forbidden::class.java) { client().currentUser() }
+        val error = assertThrows(GitHubException.RateLimited::class.java) { client().currentUser() }
         assertTrue(error.message!!.contains("rate limit"))
     }
 
