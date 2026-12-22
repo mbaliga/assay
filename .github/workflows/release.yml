@@ -1,5 +1,5 @@
-name: Release APK
-# Runs on a version tag (v1.3.0). Builds the minified release APK and signs it only when the signing
+name: Release APK + AAB
+# Runs on a version tag (v1.3.0). Builds the minified release APK and the Google Play bundle (AAB) and signs them only when the signing
 # secrets exist. Nothing about the keystore is ever committed; see docs/RELEASE.md.
 on:
   push:
@@ -51,22 +51,36 @@ jobs:
           umask 077
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/assay-release.jks"
           echo "ASSAY_KEYSTORE_FILE=$RUNNER_TEMP/assay-release.jks" >> "$GITHUB_ENV"
-      - name: Build the release APK
-        run: gradle -p android-console :app:assembleRelease --no-daemon
+      - name: Build the release APK and the Play bundle (AAB)
+        run: gradle -p android-console :app:assembleRelease :app:bundleRelease --no-daemon
       - name: Verify the signature
         if: steps.signing.outputs.present == 'true'
         run: |
           set -euo pipefail
           apk=android-console/app/build/outputs/apk/release/app-release.apk
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk"
+      - name: Verify the bundle is signed with the upload key, and checksum it
+        if: steps.signing.outputs.present == 'true'
+        run: |
+          set -euo pipefail
+          aab=android-console/app/build/outputs/bundle/release/app-release.aab
+          out=$(jarsigner -verify -verbose -certs "$aab" 2>&1 || true)
+          echo "$out" | tail -n 15
+          echo "$out" | grep -q "jar verified" || { echo "::error::bundle is not signed"; exit 1; }
+          if echo "$out" | grep -q "Android Debug"; then echo "::error::bundle is signed with the debug key"; exit 1; fi
+          sha256sum "$aab" | tee android-console/app/build/outputs/bundle/release/app-release.aab.sha256
+      # Nothing here uploads to Play: the owner uploads the AAB in Play Console.
       - uses: actions/upload-artifact@v4
         if: steps.signing.outputs.present == 'true'
         with:
           name: assay-release-${{ github.ref_name }}
           if-no-files-found: error
-          path: android-console/app/build/outputs/apk/release/app-release.apk
+          path: |
+            android-console/app/build/outputs/apk/release/app-release.apk
+            android-console/app/build/outputs/bundle/release/app-release.aab
+            android-console/app/build/outputs/bundle/release/app-release.aab.sha256
       - name: Signed APK skipped
         if: steps.signing.outputs.present != 'true'
         run: |
-          echo "::warning title=Signed release APK skipped::The signing secrets (ASSAY_KEYSTORE_BASE64, ASSAY_KEYSTORE_PASSWORD, ASSAY_KEY_ALIAS, ASSAY_KEY_PASSWORD) are not set, so no signed APK was produced. The unsigned minified build above did succeed. See docs/RELEASE.md."
-          echo "Signed release APK skipped: signing secrets are not set." >> "$GITHUB_STEP_SUMMARY"
+          echo "::warning title=Signed release skipped::The signing secrets (ASSAY_KEYSTORE_BASE64, ASSAY_KEYSTORE_PASSWORD, ASSAY_KEY_ALIAS, ASSAY_KEY_PASSWORD) are not set, so no signed APK or AAB was produced. The unsigned minified build above did succeed. See docs/RELEASE.md."
+          echo "Signed release skipped: signing secrets are not set." >> "$GITHUB_STEP_SUMMARY"
