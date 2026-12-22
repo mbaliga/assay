@@ -5,6 +5,13 @@ appId: com.asoc.assay.debug
 ---
 - launchApp:
     clearState: true
+# A freshly cold-booted emulator can show a system "isn't responding" dialog for the launcher over the app.
+# It is not the app's; dismiss it with Wait so the journey checks the app, not the emulator's boot.
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: "Wait"
 - extendedWaitUntil:
     visible: "What Assay checks before you release"
     timeout: 30000

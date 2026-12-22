@@ -4,6 +4,14 @@
 # When the journey fails, the screen's text and the app's crash log are printed into the job log, so the failure can be
 # read without downloading the artifact.
 set -euo pipefail
+# No telemetry (repo rule 5): the same Maestro environment as JourneyRunner.MAESTRO_ENV (analytics, update check and analysis prompt off; API pointed nowhere).
+export MAESTRO_CLI_NO_ANALYTICS=1
+export MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true
+export MAESTRO_DISABLE_UPDATE_CHECK=true
+export MAESTRO_API_URL=http://127.0.0.1:9
+# A cold-booted emulator may still be settling; close any system dialog (e.g. a launcher ANR) before the journey.
+sleep 15
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
 apk="$(ls console-apk/*.apk | head -n 1)"
 adb install -r "$apk"
 mkdir -p journey-out
