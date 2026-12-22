@@ -12,10 +12,10 @@ set +e
 "$MAESTRO_HOME/bin/maestro" test ../assay/android-console/journeys/first-run.yaml --format junit --output report.xml
 rc=$?
 set -e
-# Maestro versions differ in where takeScreenshot writes (the working directory, the flow's folder or its test output
-# folder under ~/.maestro/tests), so collect the journey's numbered screenshots from all three.
-find . ../assay/android-console/journeys "$HOME/.maestro/tests" -maxdepth 3 -name '[0-9][0-9]-*.png' -newer ../console-apk 2>/dev/null \
-  | while read -r f; do [ "$(dirname "$f")" = "." ] || cp -f "$f" .; done || true
+# Maestro versions differ in where takeScreenshot writes (the working directory, the flow's folder, or a test output
+# folder), so look for the journey's numbered screenshots anywhere written during this job and collect them here.
+find / -xdev \( -path /proc -o -path /sys \) -prune -o -type f -name '[0-9][0-9]-*.png' -mmin -60 -print 2>/dev/null \
+  | grep -v "^$PWD/[^/]*$" | while read -r f; do echo "Found $f"; cp -f "$f" .; done || true
 ls -1 *.png 2>/dev/null || echo "No screenshots found."
 if [ "$rc" -ne 0 ]; then
   echo "::group::Screen text when the journey stopped"
