@@ -5,11 +5,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,7 +30,8 @@ import dev.assay.TokenGuide
 @Composable
 fun SettingsScreen(ui: ConsoleUiState, actions: ConsoleActions) {
     ScreenTitle("Settings")
-    Muted("Six cells: GitHub, Models, Runner, Scanner policy, Appearance and About.")
+    Muted("Seven cells: Assay Pro, GitHub, Models, Runner, Scanner policy, Appearance and About.")
+    ProCell(ui, actions)
     GithubCell(ui, actions)
     ModelsCell(ui, actions)
     RunnerCell()
@@ -66,10 +64,10 @@ private fun GithubCell(ui: ConsoleUiState, actions: ConsoleActions) {
         modifier = Modifier.fillMaxWidth(),
     )
     VerticalGap(10)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = { if (actions.saveToken(token)) token = "" }, enabled = token.isNotBlank()) { Text("Save token") }
-        OutlinedButton(onClick = actions::verifyToken, enabled = ui.tokenSaved) { Text("Check token") }
-        TextButton(onClick = actions::clearToken, enabled = ui.tokenSaved) { Text("Remove") }
+    FlowRow2 {
+        AssayButton("Save token", onClick = { if (actions.saveToken(token)) token = "" }, enabled = token.isNotBlank())
+        AssayButton("Check token", onClick = actions::verifyToken, enabled = ui.tokenSaved, secondary = true)
+        AssayButton("Remove", onClick = actions::clearToken, enabled = ui.tokenSaved, secondary = true)
     }
     VerticalGap(8)
     InfoLine(
@@ -78,14 +76,28 @@ private fun GithubCell(ui: ConsoleUiState, actions: ConsoleActions) {
             "It is encrypted with a key in the Android Keystore, kept out of backups, and sent only to " +
             "api.github.com when you tap a button that says GitHub.",
     )
-    TextButton(onClick = { actions.openUrl(TokenGuide.PREFILLED_URL) }) { Text("Create a token on GitHub (pre-filled)") }
+    AssayButton("Create token on GitHub", onClick = { actions.openUrl(TokenGuide.PREFILLED_URL) }, secondary = true)
+    Muted("Opens GitHub's form with every permission above already chosen. Use it to reconnect when GitHub rejects the old token.", Modifier.padding(top = 4.dp))
+}
+
+@Composable
+private fun ProCell(ui: ConsoleUiState, actions: ConsoleActions) {
+    SectionTitle("Assay Pro")
+    Muted(
+        when (ui.pro.status) {
+            dev.assay.ProStatus.PRO -> "Unlocked: every app in the release check, private repositories and history."
+            dev.assay.ProStatus.PENDING -> "Purchase pending with Google Play. Pro unlocks when Google Play confirms it."
+            dev.assay.ProStatus.FREE -> "Free version: one public app in the release check, the sample and Scan an APK."
+        },
+    )
+    AssayButton(if (ui.pro.isPro) "About Assay Pro" else "See Assay Pro", onClick = actions::openPro, secondary = true, modifier = Modifier.padding(top = 6.dp))
 }
 
 @Composable
 private fun ModelsCell(ui: ConsoleUiState, actions: ConsoleActions) {
     SectionTitle("Models")
     Muted("Proposed fixes use ${ModelChoices.title(ui.modelProvider)} (${if (ModelChoices.isCloud(ui.modelProvider)) "cloud, an outside service" else if (ModelChoices.isLocal(ui.modelProvider)) "local" else "test provider"}).")
-    OutlinedButton(onClick = actions::openModels) { Text("Choose a model") }
+    AssayButton("Choose a model", onClick = actions::openModels, secondary = true)
 }
 
 @Composable

@@ -1,0 +1,104 @@
+name: Record console screenshots
+
+# Records the console's Roborazzi goldens (android-console/app/src/test/screenshots/) on a pull request's own branch
+# and commits the changed PNGs back to that branch, for changes made where no Android SDK is available. It runs only
+# when asked: by hand (workflow_dispatch on a branch), or on a pull request whose head commit message contains
+# "[record-screenshots]". It only ever pushes to the pull request's own head branch in this repository, never to the
+# default branch and never to a fork. A push made with GITHUB_TOKEN starts no workflow, so after it commits, push
+# another commit for `Android console` to verify the new goldens.
+
+on:
+  pull_request:
+    paths:
+      - 'android-console/**'
+      - '.github/workflows/record-screenshots.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: record-screenshots-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    env:
+      HEAD_REF: ${{ github.head_ref || github.ref_name }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+    steps:
+      - name: Only for this repository's own non-default branches
+        id: guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ github.event.pull_request.head.repo.full_name }}" != "${{ github.repository }}" ]; then
+            echo "A fork's pull request: nothing is recorded or pushed."; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          case "$HEAD_REF" in
+            ""|"$DEFAULT_BRANCH"|main|master) echo "Refusing to record on '$HEAD_REF'."; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0 ;;
+          esac
+          echo "run=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.guard.outputs.run == 'true'
+        with:
+          ref: ${{ env.HEAD_REF }}
+          fetch-depth: 0
+          submodules: true
+      - name: Asked for?
+        id: asked
+        if: steps.guard.outputs.run == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "record=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if git log -1 --format=%B "$HEAD_SHA" | grep -qF '[record-screenshots]'; then
+            echo "record=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "The head commit does not ask for [record-screenshots]; nothing to do."; echo "record=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-java@v4
+        if: steps.asked.outputs.record == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        if: steps.asked.outputs.record == 'true'
+        with:
+          packages: platform-tools
+      - name: Install pinned Android SDK
+        if: steps.asked.outputs.record == 'true'
+        run: yes | sdkmanager --licenses >/dev/null && sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.asked.outputs.record == 'true'
+        with:
+          gradle-version: '8.14.3'
+      - name: Record the screenshot tests
+        if: steps.asked.outputs.record == 'true'
+        run: gradle -p android-console :app:testDebugUnitTest --tests 'dev.assay.ScreenshotTest' -Proborazzi.test.record=true --no-daemon
+      - name: Commit changed goldens to the pull request's branch
+        if: steps.asked.outputs.record == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add -A android-console/app/src/test/screenshots
+          if git diff --cached --quiet; then echo "No golden changed."; exit 0; fi
+          git diff --cached --stat
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Record console screenshot goldens" -m "Recorded by record-screenshots.yml from ${HEAD_SHA}."
+          for attempt in 1 2 3; do
+            if git push origin "HEAD:refs/heads/${HEAD_REF}"; then exit 0; fi
+            git pull --rebase origin "${HEAD_REF}"
+          done
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: record-screenshots-reports
+          if-no-files-found: ignore
+          path: android-console/app/build/reports/tests/testDebugUnitTest

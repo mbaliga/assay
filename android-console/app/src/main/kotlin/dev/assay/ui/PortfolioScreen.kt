@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -28,7 +27,7 @@ import dev.assay.PortfolioCell
 fun PortfolioScreen(targets: List<dev.assay.TargetState>, onZoomIn: () -> Unit, onOpen: (String) -> Unit) {
     ScreenTitle("Portfolio")
     Muted("Every repository at a glance. Bring two fingers together on the Bench to get here, spread them to go back, or use the buttons.")
-    OutlinedButton(onClick = onZoomIn) { Text("Zoom in to the Bench") }
+    AssayButton("Zoom in to the Bench", onClick = onZoomIn, secondary = true)
     VerticalGap(8)
     if (!Portfolio.hasOverview(targets)) {
         Muted(

@@ -4,9 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -24,12 +22,12 @@ fun RunDetailScreen(state: TargetState, actions: ConsoleActions) {
     val index = state.index
     ScreenTitle("Run")
     Mono(repo.slug)
-    TextButton(onClick = { actions.closeRunDetail() }) { Text("Back to runs") }
+    AssayButton("Back to runs", onClick = { actions.closeRunDetail() }, secondary = true)
     StatusChip(state.display)
     VerticalGap(6)
     state.latestRun?.let { run ->
         Field("Actions run", "#${run.runNumber}, started ${run.createdAt}")
-        TextButton(onClick = { actions.openUrl(run.htmlUrl) }) { Text("Open run in GitHub") }
+        AssayButton("Open run in GitHub", onClick = { actions.openUrl(run.htmlUrl) }, secondary = true)
     }
     if (index == null) {
         Muted(
@@ -61,7 +59,7 @@ fun RunDetailScreen(state: TargetState, actions: ConsoleActions) {
     SectionTitle("By scanner")
     if (snapshot == null) {
         Muted("Load this repository's findings to count them by scanner.")
-        OutlinedButton(onClick = { actions.openFindings(state.target.key); actions.loadFindings(state.target.key) }) { Text("Open findings") }
+        AssayButton("Open findings", onClick = { actions.openFindings(state.target.key); actions.loadFindings(state.target.key) }, secondary = true)
     } else {
         snapshot.findings.groupingBy { it.scanner }.eachCount().toSortedMap().forEach { (scanner, count) ->
             Field(scanner, "$count finding${if (count == 1) "" else "s"}")

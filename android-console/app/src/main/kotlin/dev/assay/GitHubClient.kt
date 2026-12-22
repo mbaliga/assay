@@ -94,8 +94,24 @@ data class WorkflowRun(
 
 /** Typed failures. Messages never contain the token or response bodies beyond GitHub's own message. */
 sealed class GitHubException(message: String, val statusCode: Int? = null) : IOException(message) {
-    class Unauthorized : GitHubException("GitHub rejected the token (HTTP 401). Check it in Settings.", 401)
-    class Forbidden(detail: String) : GitHubException("GitHub refused the request (HTTP 403): $detail", 403)
+    class Unauthorized : GitHubException("GitHub rejected the token (HTTP 401): it has expired, been revoked or was mistyped. Reconnect GitHub with a new token.", 401)
+    class Forbidden(detail: String) : GitHubException("GitHub refused the request (HTTP 403): $detail. The token may be missing a permission Assay needs.", 403)
+
+    /**
+     * GitHub's primary or secondary rate limit (403 or 429 with rate-limit headers). [resetEpochSeconds] is when the
+     * primary limit resets; [retryAfterSeconds] is GitHub's own wait for a secondary limit. Either may be unknown.
+     */
+    class RateLimited(val resetEpochSeconds: Long?, val retryAfterSeconds: Long?, code: Int) : GitHubException(
+        "GitHub's rate limit was reached (HTTP $code). " + when {
+            retryAfterSeconds != null -> "GitHub asks to wait ${retryAfterSeconds}s before trying again."
+            resetEpochSeconds != null -> "It resets at ${java.time.Instant.ofEpochSecond(resetEpochSeconds)}."
+            else -> "Try again in a few minutes."
+        },
+        code,
+    )
+
+    /** GitHub itself failed (HTTP 5xx). Not the token's fault and not the app's. */
+    class ServerError(code: Int) : GitHubException("GitHub is having trouble (HTTP $code). Try again later.", code)
     class NotFound(what: String) : GitHubException("$what was not found (HTTP 404).", 404)
     open class Validation(detail: String) : GitHubException("GitHub rejected the request (HTTP 422): $detail", 422)
     class AlreadyExists(path: String, branch: String) : Validation("$path already exists on $branch")
@@ -116,7 +132,7 @@ sealed class GitHubException(message: String, val statusCode: Int? = null) : IOE
 class GitHubClient(
     private val tokenProvider: () -> String?,
     baseUrl: String = DEFAULT_BASE_URL,
-    private val userAgent: String = "Assay-Console/1.3.0",
+    private val userAgent: String = "Assay-Console/1.4.0",
 ) {
     private val base: String = baseUrl.trimEnd('/').also { url ->
         val uri = URI(url)
@@ -278,6 +294,49 @@ class GitHubClient(
             null
         } ?: AcceptedRiskReport.NONE
         return FindingsLoad.Ready(FindingsSnapshot(index, findings, diff, note, head, risk))
+    }
+
+    /**
+     * The release-check verdict of each of the last [limit] runs published to [branch], newest first, read the same way
+     * as [loadFindings]: each run is pinned to its own commit, and a run whose files fail validation is listed as Not
+     * checked rather than skipped, so history never looks cleaner than it was.
+     */
+    fun loadReleaseHistory(repo: RepoRef, branch: String, limit: Int = ReleaseHistory.LIMIT): List<HistoryEntry> {
+        require(limit in 1..20) { "Invalid history size" }
+        val commits = try {
+            listCommits(repo, branch, perPage = 60)
+        } catch (e: GitHubException.NotFound) {
+            return emptyList()
+        }
+        val out = ArrayList<HistoryEntry>()
+        val seen = HashSet<String>()
+        for (commit in commits.filterNot { it.subject.contains("(provisional") }) {
+            if (out.size >= limit) break
+            val indexText = readFile(repo, FindingsParser.INDEX_PATH, commit.sha) ?: continue
+            val index = try {
+                FindingsParser.parseIndex(indexText)
+            } catch (e: FindingsFormatException) {
+                out += HistoryEntry(null, null, "", Verdict.NOT_CHECKED, "A published run failed validation: ${e.message}")
+                continue
+            }
+            if (!seen.add(index.runId)) continue
+            if (index.completeness == "FAILED") {
+                out += HistoryEntry(index.runId, index.sourceCommit, index.finishedAt, Verdict.NOT_CHECKED, "The check failed: ${index.explanation.orEmpty()}")
+                continue
+            }
+            out += try {
+                val findings = readRunFindings(repo, commit.sha, index)
+                val risk = try {
+                    readFile(repo, AcceptedRiskReport.path(index.runId), commit.sha, maxBytes = AcceptedRiskReport.MAX_BYTES)?.let { AcceptedRiskReport.parse(it) }
+                } catch (e: FindingsFormatException) {
+                    null
+                } ?: AcceptedRiskReport.NONE
+                ReleaseHistory.entryOf(FindingsSnapshot(index, findings, null, null, commit.sha, risk))
+            } catch (e: FindingsFormatException) {
+                HistoryEntry(index.runId, index.sourceCommit, index.finishedAt, Verdict.NOT_CHECKED, "This run's findings failed validation, so it is not trusted: ${e.message}")
+            }
+        }
+        return out
     }
 
     private fun readRunFindings(repo: RepoRef, ref: String, index: FindingsIndex): List<AuditFinding> {
@@ -563,7 +622,14 @@ class GitHubClient(
             if (code in expect) {
                 return Response(code, text, nextLink(connection.getHeaderField("Link")))
             }
-            throw failure(code, text, connection.getHeaderField("X-RateLimit-Remaining"), what)
+            throw failure(
+                code, text, what,
+                RateHeaders(
+                    remaining = connection.getHeaderField("X-RateLimit-Remaining"),
+                    reset = connection.getHeaderField("X-RateLimit-Reset"),
+                    retryAfter = connection.getHeaderField("Retry-After"),
+                ),
+            )
         } catch (e: GitHubException) {
             throw e
         } catch (e: IOException) {
@@ -573,13 +639,23 @@ class GitHubClient(
         }
     }
 
-    private fun failure(code: Int, text: String, rateRemaining: String?, what: String): GitHubException {
+    private data class RateHeaders(val remaining: String?, val reset: String?, val retryAfter: String?)
+
+    private fun failure(code: Int, text: String, what: String, rate: RateHeaders): GitHubException {
         val detail = runCatching { JSONObject(text).optString("message") }.getOrNull().orEmpty().take(300)
+        // A 403 is a rate limit only when GitHub says so: no requests left, a Retry-After, or its own words.
+        val limited = code == 429 || (code == 403 && (rate.remaining == "0" || rate.retryAfter != null || detail.contains("rate limit", ignoreCase = true)))
+        if (limited) {
+            return GitHubException.RateLimited(
+                resetEpochSeconds = rate.reset?.trim()?.toLongOrNull()?.takeIf { it > 0 },
+                retryAfterSeconds = rate.retryAfter?.trim()?.toLongOrNull()?.takeIf { it >= 0 },
+                code = code,
+            )
+        }
         return when (code) {
             401 -> GitHubException.Unauthorized()
-            403 -> GitHubException.Forbidden(
-                if (rateRemaining == "0") "rate limit reached, try again later" else detail.ifBlank { "forbidden" },
-            )
+            403 -> GitHubException.Forbidden(detail.ifBlank { "forbidden" })
+            in 500..599 -> GitHubException.ServerError(code)
             404 -> GitHubException.NotFound(what)
             301, 302, 307, 308 -> GitHubException.Http(code, "the repository may have been renamed or moved; update it in Repos")
             422 -> GitHubException.Validation(detail.ifBlank { "invalid request" })

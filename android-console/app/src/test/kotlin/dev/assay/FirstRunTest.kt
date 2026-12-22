@@ -1,7 +1,11 @@
 package dev.assay
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import dev.assay.ui.AssayRoot
 import dev.assay.ui.AssayTheme
 import org.junit.Assert.assertEquals
@@ -62,28 +66,64 @@ class FirstRunTest {
     // ---- routing, in the rendered UI ----
 
     @Test
-    fun `the root shows the three steps for a fresh install and Home for a configured one`() {
+    fun `a fresh install shows step 1, what Assay checks, with the sample and Scan an APK reachable`() {
         compose.setContent { AssayTheme { AssayRoot(TestFixtures.firstRunFresh, TestFixtures.NoopActions) } }
-        compose.onNodeWithText("Step 1 of 3 · What Assay does").assertExists()
-        compose.onNodeWithText("Step 2 of 3 · Connect GitHub").assertExists()
-        compose.onNodeWithText("Step 3 of 3 · Pick repositories").assertExists()
+        compose.onNodeWithText("Step 1 of 3").assertExists()
+        compose.onNodeWithText("What Assay checks before you release").assertExists()
+        listOf("Committed secrets", "Android release mistakes", "Vulnerable dependencies", "The release APK itself").forEach {
+            compose.onNodeWithText(it).assertExists()
+        }
+        // The three answers, each as a shape and a word.
+        listOf("Ready", "Not ready", "Not checked").forEach { compose.onNodeWithContentDescription("Release check: $it").assertExists() }
         compose.onNodeWithText("Scan an APK").assertExists()
         compose.onNodeWithText("Explore the sample").assertExists()
         compose.onNodeWithText("Needs you").assertDoesNotExist()
     }
 
     @Test
-    fun `a configured install opens Home`() {
+    fun `Next walks the three steps and Back returns`() {
+        compose.setContent { AssayTheme { AssayRoot(TestFixtures.firstRunHalfway, TestFixtures.NoopActions) } }
+        compose.onNodeWithText("Next: connect GitHub").performScrollTo().performClick()
+        compose.onNodeWithText("Step 2 of 3").assertExists()
+        compose.onNodeWithText("Connect GitHub").assertExists()
+        compose.onNodeWithText("Next: pick your apps").performScrollTo().performClick()
+        compose.onNodeWithText("Step 3 of 3").assertExists()
+        compose.onNodeWithText("Pick your apps and run the first check").assertExists()
+        compose.onNodeWithText("Back").performScrollTo().performClick()
+        compose.onNodeWithText("Step 2 of 3").assertExists()
+    }
+
+    @Test
+    fun `step 3 runs the first release check of each added app`() {
+        val started = mutableListOf<String>()
+        val actions = object : dev.assay.ui.ConsoleActions by TestFixtures.NoopActions {
+            override fun runReleaseCheck(key: String) { started += key }
+        }
+        val ui = TestFixtures.firstRunHalfway.copy(targets = listOf(TargetState(target)))
+        compose.setContent { AssayTheme { AssayRoot(ui, actions, initialFirstRunStep = 2) } }
+        compose.onNodeWithText("Run the first check").performScrollTo().performClick()
+        assertEquals(listOf(target.key), started)
+        compose.onNodeWithText("Go to release check").performScrollTo().assertIsEnabled()
+    }
+
+    @Test
+    fun `a configured install opens the release check`() {
         compose.setContent { AssayTheme { AssayRoot(TestFixtures.state, TestFixtures.NoopActions) } }
+        compose.onNodeWithText("Release check").assertExists()
         compose.onNodeWithText("Needs you").assertExists()
-        compose.onNodeWithText("Step 1 of 3 · What Assay does").assertDoesNotExist()
+        compose.onNodeWithText("Step 1 of 3").assertDoesNotExist()
     }
 
     @Test
     fun `steps say done or to do in words`() {
-        compose.setContent { AssayTheme { AssayRoot(TestFixtures.firstRunHalfway, TestFixtures.NoopActions) } }
+        compose.setContent { AssayTheme { AssayRoot(TestFixtures.firstRunHalfway, TestFixtures.NoopActions, initialFirstRunStep = 1) } }
         compose.onNodeWithText("Done").assertExists() // step 2: token saved
-        compose.onNodeWithText("To do").assertExists() // step 3: no repository yet
+    }
+
+    @Test
+    fun `step 3 says to do until an app is added`() {
+        compose.setContent { AssayTheme { AssayRoot(TestFixtures.firstRunHalfway, TestFixtures.NoopActions, initialFirstRunStep = 2) } }
+        compose.onNodeWithText("To do").assertExists()
     }
 
     // ---- the token guide ----

@@ -46,11 +46,11 @@ class ZoomTest {
     @Test
     fun `the zoom buttons move between the bench and the portfolio`() {
         compose.setContent { AssayTheme { AssayRoot(TestFixtures.state, TestFixtures.NoopActions) } }
-        compose.onNodeWithText("Zoom out to the Portfolio").performClick()
+        compose.onNodeWithText("Zoom out to the Portfolio").performScrollTo().performClick()
         compose.onNodeWithText("Portfolio").assertIsDisplayed()
         compose.onNodeWithText("octo/widget").assertIsDisplayed()
         compose.onNodeWithText("Zoom in to the Bench").performClick()
-        compose.onNodeWithText("Zoom out to the Portfolio").assertIsDisplayed()
+        compose.onNodeWithText("Zoom out to the Portfolio").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -60,7 +60,7 @@ class ZoomTest {
         compose.setContent { AssayTheme { AssayRoot(TestFixtures.state, actions, initialZoomedOut = true) } }
         compose.onNodeWithText("octo/widget").performClick()
         assertEquals("octo/widget@assay/output", selected)
-        compose.onNodeWithText("Zoom out to the Portfolio").assertIsDisplayed()
+        compose.onNodeWithText("Zoom out to the Portfolio").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -75,7 +75,7 @@ class ZoomTest {
             pinch(Offset(width * 0.4f, centerY), Offset(width * 0.1f, centerY), Offset(width * 0.6f, centerY), Offset(width * 0.9f, centerY))
         }
         compose.waitForIdle()
-        compose.onNodeWithText("Zoom out to the Portfolio").assertIsDisplayed()
+        compose.onNodeWithText("Zoom out to the Portfolio").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -85,7 +85,7 @@ class ZoomTest {
             pinch(Offset(width * 0.1f, centerY), Offset(width * 0.12f, centerY), Offset(width * 0.9f, centerY), Offset(width * 0.88f, centerY))
         }
         compose.waitForIdle()
-        compose.onNodeWithText("Zoom out to the Portfolio").assertIsDisplayed()
+        compose.onNodeWithText("Zoom out to the Portfolio").performScrollTo().assertIsDisplayed()
     }
 
     @Test

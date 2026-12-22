@@ -6,9 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,7 +22,7 @@ import dev.assay.SnapshotTrust
 
 @Composable
 private fun Back(actions: ConsoleActions) {
-    TextButton(onClick = actions::closeOverlay) { Text("← Back") }
+    AssayButton("← Back", onClick = actions::closeOverlay, secondary = true)
 }
 
 @Composable
@@ -86,7 +84,7 @@ fun LocalReportScreen(report: LocalApkReport, actions: ConsoleActions) {
             "to run a full audit.",
     )
     VerticalGap(12)
-    OutlinedButton(onClick = actions::pickApk) { Text("Scan another APK") }
+    AssayButton("Scan another APK", onClick = actions::pickApk, secondary = true)
 }
 
 @Composable
@@ -157,7 +155,7 @@ fun CandidateList(snapshot: ConsoleSnapshot, onOpen: ((String) -> Unit)? = null)
             Mono(candidate.candidateId)
             Muted("revision ${candidate.revision}")
             if (onOpen != null) {
-                TextButton(onClick = { onOpen(candidate.candidateId) }) { Text("Review this candidate") }
+                AssayButton("Review this candidate", onClick = { onOpen(candidate.candidateId) }, secondary = true)
             }
             if (candidate.humanApproved) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

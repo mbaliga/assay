@@ -20,7 +20,10 @@ data class PickerState(
     companion object {
         const val DEFAULT_SELF_HOSTED_LABEL = "self-hosted"
 
-        /** Archived repositories cannot take a pull request, and without push access nor can the rest. */
-        fun selectable(item: RepoSummary): Boolean = !item.archived && item.canPush
+        /**
+         * Archived repositories cannot take a pull request, and without push access nor can the rest. Private
+         * repositories are part of Assay Pro.
+         */
+        fun selectable(item: RepoSummary, pro: Boolean = true): Boolean = !item.archived && item.canPush && (pro || !item.isPrivate)
     }
 }

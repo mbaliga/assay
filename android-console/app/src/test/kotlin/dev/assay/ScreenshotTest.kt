@@ -85,13 +85,15 @@ class ScreenshotTest {
         }
     }
 
-    private fun captureStates(prefix: String, ui: ConsoleUiState, tab: Tab = Tab.HOME, zoomedOut: Boolean = false) {
+    private fun captureStates(prefix: String, ui: ConsoleUiState, tab: Tab = Tab.HOME, zoomedOut: Boolean = false, firstRunStep: Int = 0) {
         val options = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.005f))
         compose.setContent {
             key(dark.value, scale.value) {
                 val density = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(density.density, scale.value)) {
-                    AssayTheme(darkTheme = dark.value) { AssayRoot(ui, TestFixtures.NoopActions, initialTab = tab, initialZoomedOut = zoomedOut) }
+                    AssayTheme(darkTheme = dark.value) {
+                        AssayRoot(ui, TestFixtures.NoopActions, initialTab = tab, initialZoomedOut = zoomedOut, initialFirstRunStep = firstRunStep)
+                    }
                 }
             }
         }
@@ -147,4 +149,41 @@ class ScreenshotTest {
 
     @Test
     fun modelsLightAndDarkAtNormalAndDoubleFontSize() = captureStates("models", TestFixtures.modelsState)
+
+    @Test
+    fun releaseDetailLightAndDarkAtNormalAndDoubleFontSize() = captureStates("release_detail", TestFixtures.releaseDetailState)
+
+    @Test
+    fun releaseCheckFreeLightAndDarkAtNormalAndDoubleFontSize() = captureStates("release_free", TestFixtures.freeState)
+
+    @Test
+    fun proLightAndDarkAtNormalAndDoubleFontSize() = captureStates("pro", TestFixtures.proScreenFree)
+
+    @Test
+    fun proUnavailableLightAndDarkAtNormalAndDoubleFontSize() = captureStates("pro_unavailable", TestFixtures.proScreenUnavailable)
+
+    @Test
+    fun proPendingLightAndDarkAtNormalAndDoubleFontSize() = captureStates("pro_pending", TestFixtures.proScreenPending)
+
+    @Test
+    fun offlineLightAndDarkAtNormalAndDoubleFontSize() = captureStates("release_offline", TestFixtures.offlineState)
+
+    @Test
+    fun tokenRejectedLightAndDarkAtNormalAndDoubleFontSize() = captureStates("release_token_rejected", TestFixtures.tokenRejectedState)
+
+    @Test
+    fun sampleLightAndDarkAtNormalAndDoubleFontSize() = captureStates("sample", TestFixtures.sampleState)
+
+    @Test
+    fun sampleDetailLightAndDarkAtNormalAndDoubleFontSize() = captureStates("sample_detail", TestFixtures.sampleDetailState)
+
+    @Test
+    fun firstRunConnectLightAndDarkAtNormalAndDoubleFontSize() = captureStates("first_run_connect", TestFixtures.firstRunHalfway, firstRunStep = 1)
+
+    @Test
+    fun firstRunAppsLightAndDarkAtNormalAndDoubleFontSize() = captureStates(
+        "first_run_apps",
+        TestFixtures.firstRunHalfway.copy(targets = listOf(TestFixtures.state.targets.first().copy(message = null))),
+        firstRunStep = 2,
+    )
 }

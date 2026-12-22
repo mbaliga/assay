@@ -1,0 +1,162 @@
+name: Console emulator journey
+
+# Installs the Android console's debug APK on an API 34 emulator and walks android-console/journeys/first-run.yaml with
+# Maestro: first run, the sample release check, the release check, Settings, Assay Pro. The screenshots are kept as an
+# artifact on every run. They are committed to docs/screenshots/console-journey/ on the pull request's own branch only
+# when asked: by hand (workflow_dispatch on a branch) or when the head commit message contains "[emulator-journey]".
+# Nothing is ever pushed to the default branch or to a fork.
+
+on:
+  pull_request:
+    paths:
+      - 'android-console/**'
+      - '.github/workflows/console-journey.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: console-journey-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+env:
+  # Maestro CLI, pinned by version and by the SHA-256 of its release archive (as in journeys-e2e.yml).
+  MAESTRO_VERSION: '2.13.0'
+  MAESTRO_SHA256: 'ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+      - name: Install pinned Android SDK
+        run: yes | sdkmanager --licenses >/dev/null && sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - name: Build the console's debug APK
+        run: gradle -p android-console :app:assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: console-debug-apk
+          path: android-console/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+  journey:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: assay
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: console-debug-apk
+          path: console-apk
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install pinned Maestro
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip"
+          echo "${MAESTRO_SHA256}  $RUNNER_TEMP/maestro.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "MAESTRO_HOME=$RUNNER_TEMP/maestro" >> "$GITHUB_ENV"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Walk the journey on an emulator
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash assay/android-console/journeys/run-journey.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: console-journey-screenshots
+          path: journey-out
+          if-no-files-found: warn
+
+  commit:
+    needs: journey
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      HEAD_REF: ${{ github.head_ref || github.ref_name }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+    steps:
+      - name: Only for this repository's own non-default branches
+        id: guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ github.event.pull_request.head.repo.full_name }}" != "${{ github.repository }}" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          case "$HEAD_REF" in
+            ""|"$DEFAULT_BRANCH"|main|master) echo "Refusing to commit on '$HEAD_REF'."; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0 ;;
+          esac
+          echo "run=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.guard.outputs.run == 'true'
+        with:
+          ref: ${{ env.HEAD_REF }}
+          fetch-depth: 0
+      - name: Asked for?
+        id: asked
+        if: steps.guard.outputs.run == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || git log -1 --format=%B "$HEAD_SHA" | grep -qF '[emulator-journey]'; then
+            echo "commit=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "The head commit does not ask for [emulator-journey]; screenshots stay in the artifact."; echo "commit=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@v4
+        if: steps.asked.outputs.commit == 'true'
+        with:
+          name: console-journey-screenshots
+          path: ${{ runner.temp }}/journey
+      - name: Commit the screenshots to the pull request's branch
+        if: steps.asked.outputs.commit == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          dest=docs/screenshots/console-journey
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP"/journey/*.png "$dest"/
+          git add -A "$dest"
+          if git diff --cached --quiet; then echo "No screenshot changed."; exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Console journey screenshots from an API 34 emulator" -m "Taken by console-journey.yml (Maestro ${MAESTRO_VERSION}) from ${HEAD_SHA}."
+          for attempt in 1 2 3; do
+            if git push origin "HEAD:refs/heads/${HEAD_REF}"; then exit 0; fi
+            git pull --rebase origin "${HEAD_REF}"
+          done
+          exit 1

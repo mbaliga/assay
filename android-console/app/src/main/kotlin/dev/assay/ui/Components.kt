@@ -46,6 +46,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -329,7 +331,8 @@ fun LabeledSwitch(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+        // Hyle's toggle draws the state (thumb position, then fill); the row is the one control TalkBack reads.
+        com.asystemofcells.hyle.component.HyleToggle(checked = checked, onCheckedChange = null, enabled = enabled)
         Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
     }
 }
@@ -349,5 +352,65 @@ fun ChoiceRow(label: String, description: String, selected: Boolean, onSelect: (
     ) {
         Text(label + if (selected) " (selected)" else "", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
         Muted(description, Modifier.padding(top = 2.dp))
+    }
+}
+
+/**
+ * Hyle's button with the Button role, so TalkBack says what it is. Primary (violet) for the one thing to do on a
+ * screen, secondary (raised, hairline edge) for the rest. Labels are kept short: Hyle's button is one line.
+ */
+@Composable
+fun AssayButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, secondary: Boolean = false) {
+    com.asystemofcells.hyle.cells.HyleButton(
+        text = text,
+        onClick = onClick,
+        modifier = modifier.semantics { role = Role.Button },
+        enabled = enabled,
+        secondary = secondary,
+    )
+}
+
+/** Hyle's chip for one choice among several. Selected says so in shape (a check) and words, not only in colour. */
+@Composable
+fun ChoiceChip(selected: Boolean, onClick: () -> Unit, label: String, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    com.asystemofcells.hyle.cells.HyleChip(
+        selected = selected,
+        onClick = onClick,
+        label = if (selected) "\u2713 $label" else label,
+        modifier = modifier.semantics { this.selected = selected },
+        enabled = enabled,
+    )
+}
+
+/** A check box drawn as a mark: an outlined cell, filled with a check when ticked. The row around it is the control. */
+@Composable
+fun CheckMark(checked: Boolean, enabled: Boolean, modifier: Modifier = Modifier) {
+    val on = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.38f)
+    val side = with(LocalDensity.current) { 20.sp.toDp() }
+    Canvas(modifier.size(side)) {
+        val s = size.minDimension
+        val stroke = Stroke(width = s * 0.1f, cap = StrokeCap.Round)
+        val inset = s * 0.08f
+        val rect = Size(s - inset * 2, s - inset * 2)
+        if (checked) {
+            drawRoundRect(on, Offset(inset, inset), rect, androidx.compose.ui.geometry.CornerRadius(s * 0.18f), style = Fill)
+            val tick = Path().apply { moveTo(s * 0.28f, s * 0.52f); lineTo(s * 0.44f, s * 0.68f); lineTo(s * 0.74f, s * 0.34f) }
+            drawPath(tick, tickColour(on), style = stroke)
+        } else {
+            drawRoundRect(on, Offset(inset, inset), rect, androidx.compose.ui.geometry.CornerRadius(s * 0.18f), style = stroke)
+        }
+    }
+}
+
+/** The tick inside a filled check box: the background colour cut out of the fill, so it reads in any theme. */
+private fun tickColour(fill: Color): Color = if (fill.luminance() > 0.5f) Color.Black else Color.White
+
+/** A release-check verdict: shape, word and weight. Ready is a filled cell with a check; Not ready a cross; Not checked a dashed question. */
+@Composable
+fun VerdictChip(verdict: dev.assay.Verdict, modifier: Modifier = Modifier) {
+    when (verdict) {
+        dev.assay.Verdict.READY -> StateChip(Glyph.CHECK_CIRCLE, verdict.label, "Release check: ${verdict.label}", filled = true, modifier = modifier)
+        dev.assay.Verdict.NOT_READY -> StateChip(Glyph.CROSS, verdict.label, "Release check: ${verdict.label}", modifier = modifier)
+        dev.assay.Verdict.NOT_CHECKED -> StateChip(Glyph.QUESTION, verdict.label, "Release check: ${verdict.label}", dashed = true, luminance = 0.75f, modifier = modifier)
     }
 }

@@ -1,0 +1,54 @@
+# The console's own journey on an emulator: a fresh install's first run, the sample release check, the release check
+# itself, Settings and the Assay Pro screen (where an emulator without the Play Store must say billing is unavailable).
+# Run by .github/workflows/console-journey.yml; the screenshots land in docs/screenshots/console-journey/.
+appId: com.asoc.assay.debug
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "What Assay checks before you release"
+    timeout: 30000
+- takeScreenshot: 01-first-run-what-assay-checks
+- scrollUntilVisible:
+    element: "Next: connect GitHub"
+- tapOn: "Next: connect GitHub"
+- extendedWaitUntil:
+    visible: "Step 2 of 3"
+    timeout: 5000
+- takeScreenshot: 02-first-run-connect-github
+- scrollUntilVisible:
+    element: "Explore the sample"
+- tapOn: "Explore the sample"
+- extendedWaitUntil:
+    visible: "SAMPLE: made-up apps and findings, not evidence about anything real."
+    timeout: 5000
+- takeScreenshot: 03-sample-release-check
+- tapOn:
+    text: ".*sample/payments.*"
+- extendedWaitUntil:
+    visible: "Blocking \\(3\\)"
+    timeout: 5000
+- takeScreenshot: 04-sample-not-ready
+- back
+- back
+- scrollUntilVisible:
+    element: "Skip for now"
+- tapOn: "Skip for now"
+- extendedWaitUntil:
+    visible: "Release check"
+    timeout: 5000
+- assertVisible: "No apps yet."
+- takeScreenshot: 05-release-check-no-apps
+- tapOn:
+    text: "Settings"
+- extendedWaitUntil:
+    visible: ".*Seven cells.*"
+    timeout: 5000
+- takeScreenshot: 06-settings
+- tapOn: "See Assay Pro"
+- extendedWaitUntil:
+    visible: "Check every app before it ships"
+    timeout: 5000
+- scrollUntilVisible:
+    element: "Restore purchase"
+- takeScreenshot: 07-pro-billing-on-an-emulator

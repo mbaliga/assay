@@ -1,0 +1,201 @@
+package dev.assay
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The release check's verdict rules (docs/RELEASE-CHECK.md): a check that could not run is never Ready. */
+class ReleaseVerdictTest {
+    private val sha = "a".repeat(40)
+    private val target = RepoTarget(RepoRef("octo", "widget"), "assay/output")
+
+    private fun f(n: Int, severity: String, scanner: String = "Semgrep", props: Map<String, String> = emptyMap()) =
+        AuditFinding("%064x".format(n), scanner, "rule.$n", severity, "message $n", "app/F$n.kt", n, n, "", props)
+
+    private fun snapshot(
+        findings: List<AuditFinding>,
+        completeness: String = "COMPLETE",
+        explanation: String? = null,
+        accepted: List<AuditFinding> = emptyList(),
+        expired: List<AuditFinding> = emptyList(),
+    ) = FindingsSnapshot(
+        FindingsIndex("20261222T000000Z-aaaaaaa", sha, completeness, explanation, "2026-12-22T00:10:00Z", "findings.sarif", "b".repeat(64), findings.size),
+        findings, null, null, sha,
+        AcceptedRiskReport(
+            accepted.associate { it.fingerprint to AcceptedRiskEntry(it.fingerprint, "a reason that is long enough", "human:octocat", "2026-12-01", "2027-03-01") },
+            expired.associate { it.fingerprint to AcceptedRiskEntry(it.fingerprint, "a reason that is long enough", "human:octocat", "2026-01-01", "2026-04-01") },
+            null, present = accepted.isNotEmpty() || expired.isNotEmpty(),
+        ),
+    )
+
+    @Test
+    fun `complete with nothing above SEV3 is ready, and SEV3 and SEV4 are listed to review`() {
+        val r = ReleaseVerdicts.of(snapshot(listOf(f(1, "SEV3"), f(2, "SEV4"))))
+        assertEquals(Verdict.READY, r.verdict)
+        assertTrue(r.blocking.isEmpty())
+        assertEquals(listOf("SEV3", "SEV4"), r.toReview.map { it.severity })
+        assertTrue(r.reason.contains("2 findings to review"))
+        assertNull(r.nextStep)
+    }
+
+    @Test
+    fun `any open SEV1 or SEV2 is not ready, worst first, secrets first within a severity`() {
+        val secret = f(3, "SEV1", scanner = "Gitleaks")
+        val r = ReleaseVerdicts.of(snapshot(listOf(f(1, "SEV2"), f(2, "SEV1"), secret, f(4, "SEV4"))))
+        assertEquals(Verdict.NOT_READY, r.verdict)
+        assertEquals(listOf(secret.fingerprint, f(2, "SEV1").fingerprint, f(1, "SEV2").fingerprint), r.blocking.map { it.fingerprint })
+        assertTrue(r.reason.startsWith("3 blocking findings, the worst a SEV1 Gitleaks finding"))
+    }
+
+    @Test
+    fun `a live acceptance stops a finding blocking, an expired one does not, and a secret can never be accepted`() {
+        val accepted = f(1, "SEV2")
+        val expired = f(2, "SEV2")
+        val secret = f(3, "SEV1", scanner = "Gitleaks")
+        val onlyAccepted = ReleaseVerdicts.of(snapshot(listOf(accepted), accepted = listOf(accepted)))
+        assertEquals(Verdict.READY, onlyAccepted.verdict)
+        assertEquals(listOf(accepted.fingerprint), onlyAccepted.accepted.map { it.finding.fingerprint })
+
+        val withExpired = ReleaseVerdicts.of(snapshot(listOf(accepted, expired), accepted = listOf(accepted), expired = listOf(expired)))
+        assertEquals(Verdict.NOT_READY, withExpired.verdict)
+        assertEquals(listOf(expired.fingerprint), withExpired.blocking.map { it.fingerprint })
+        assertEquals(1, withExpired.expired)
+
+        val withSecret = ReleaseVerdicts.of(snapshot(listOf(secret), accepted = listOf(secret)))
+        assertEquals(Verdict.NOT_READY, withSecret.verdict)
+        assertTrue(withSecret.accepted.isEmpty())
+    }
+
+    @Test
+    fun `a partial run is never ready, says what was not checked, and blocking still wins`() {
+        val explanation = "osv: Gradle dependencies of :app releaseRuntimeClasspath could not be resolved, so they were not checked; mobsf failed: MobSF did not become ready"
+        val partial = ReleaseVerdicts.of(snapshot(listOf(f(1, "SEV3")), "PARTIAL", explanation))
+        assertEquals(Verdict.NOT_CHECKED, partial.verdict)
+        assertEquals(2, partial.notChecked.size)
+        assertTrue(partial.notChecked[0].startsWith("osv: Gradle dependencies"))
+        assertTrue(partial.notChecked[1].startsWith("mobsf failed"))
+        assertEquals(NextStep.RUN_CHECK, partial.nextStep)
+
+        val partialBlocking = ReleaseVerdicts.of(snapshot(listOf(f(1, "SEV1")), "PARTIAL", explanation))
+        assertEquals(Verdict.NOT_READY, partialBlocking.verdict)
+        assertTrue(partialBlocking.reason.contains("did not run"))
+    }
+
+    @Test
+    fun `explanation lines keep a semicolon inside one scanner's words together`() {
+        assertEquals(
+            listOf("osv: one; two", "mobsf failed: three"),
+            ReleaseVerdicts.explanationLines("osv: one; two; mobsf failed: three"),
+        )
+        assertTrue(ReleaseVerdicts.explanationLines(null).isEmpty())
+    }
+
+    @Test
+    fun `an app that was never read, has no workflow, no output, failed output or a rejected file is not checked`() {
+        val none = ReleaseVerdicts.forTarget(TargetState(target))
+        assertEquals(Verdict.NOT_CHECKED, none.verdict)
+        assertEquals(NextStep.LOAD, none.nextStep)
+
+        val noToken = ReleaseVerdicts.forTarget(TargetState(target), tokenSaved = false)
+        assertEquals(NextStep.CONNECT, noToken.nextStep)
+
+        val rejectedToken = ReleaseVerdicts.forTarget(TargetState(target), connection = Connection.TokenRejected)
+        assertEquals(NextStep.RECONNECT, rejectedToken.nextStep)
+
+        val noWorkflow = ReleaseVerdicts.forTarget(TargetState(target, hasWorkflow = false))
+        assertEquals(Verdict.NOT_CHECKED, noWorkflow.verdict)
+        assertEquals(NextStep.ADD_WORKFLOW, noWorkflow.nextStep)
+
+        val noOutput = ReleaseVerdicts.forTarget(TargetState(target, findings = FindingsLoad.NoOutput("The branch assay/output does not exist yet.")))
+        assertEquals(Verdict.NOT_CHECKED, noOutput.verdict)
+        assertEquals(NextStep.RUN_CHECK, noOutput.nextStep)
+
+        val rejected = ReleaseVerdicts.forTarget(TargetState(target, findings = FindingsLoad.Rejected("SHA-256 does not match the index")))
+        assertEquals(Verdict.NOT_CHECKED, rejected.verdict)
+
+        val failed = FindingsIndex("r", sha, "FAILED", "gitleaks failed: x; semgrep failed: y", "t", null, null, 0)
+        val engineFailed = ReleaseVerdicts.forTarget(TargetState(target, findings = FindingsLoad.EngineFailed(failed)))
+        assertEquals(Verdict.NOT_CHECKED, engineFailed.verdict)
+        assertEquals(2, engineFailed.notChecked.size)
+    }
+
+    @Test
+    fun `a newer run that failed before publishing makes a ready app not checked, and a running one is only noted`() {
+        val ready = FindingsLoad.Ready(snapshot(listOf(f(1, "SEV4"))))
+        val failedRun = WorkflowRun(9, "completed", "failure", "https://github.com/octo/widget/actions/runs/9", "c".repeat(40), "2026-12-22T01:00:00Z", 13)
+        val r = ReleaseVerdicts.forTarget(TargetState(target, findings = ready, latestRun = failedRun))
+        assertEquals(Verdict.NOT_CHECKED, r.verdict)
+        assertTrue(r.reason.contains("run #13") && r.reason.contains("Ready"))
+        assertEquals(NextStep.RUN_CHECK, r.nextStep)
+
+        val running = failedRun.copy(status = "in_progress", conclusion = null)
+        val r2 = ReleaseVerdicts.forTarget(TargetState(target, findings = ready, latestRun = running))
+        assertEquals(Verdict.READY, r2.verdict)
+        assertTrue(r2.runNote!!.contains("running"))
+
+        val sameCommit = failedRun.copy(headSha = sha, conclusion = "failure")
+        assertEquals(Verdict.READY, ReleaseVerdicts.forTarget(TargetState(target, findings = ready, latestRun = sameCommit)).verdict)
+    }
+
+    @Test
+    fun `hiding a finding on this phone never changes the verdict`() {
+        val blocking = f(1, "SEV1")
+        val t = TargetState(target, findings = FindingsLoad.Ready(snapshot(listOf(blocking))), hidden = setOf(blocking.fingerprint))
+        assertEquals(Verdict.NOT_READY, ReleaseVerdicts.forTarget(t).verdict)
+    }
+
+    @Test
+    fun `the free version checks the first public app, and private ones and the rest are locked`() {
+        val a = TargetState(RepoTarget(RepoRef("octo", "a"), "assay/output"))
+        val b = TargetState(RepoTarget(RepoRef("octo", "b"), "assay/output"))
+        val privateA = a.copy(isPrivate = true)
+        assertNull(ProGate.lock(a, listOf(a, b), pro = false))
+        assertEquals(ProLock.MORE_APPS, ProGate.lock(b, listOf(a, b), pro = false))
+        assertEquals(ProLock.PRIVATE, ProGate.lock(privateA, listOf(privateA, b), pro = false))
+        assertNull(ProGate.lock(b, listOf(privateA, b), pro = false))
+        listOf(a, b, privateA).forEach { assertNull(ProGate.lock(it, listOf(privateA, a, b), pro = true)) }
+        val locked = ReleaseVerdicts.forTarget(b, lock = ProLock.MORE_APPS)
+        assertEquals(Verdict.NOT_CHECKED, locked.verdict)
+        assertEquals(NextStep.UPGRADE, locked.nextStep)
+    }
+
+    @Test
+    fun `release-check properties are read, validated and said in words`() {
+        val debug = f(1, "SEV4", "MobSF", mapOf(
+            AuditFinding.PROP_APK_VARIANT to "debug",
+            AuditFinding.PROP_EXPECTED_IN_DEBUG_BUILD to "true",
+            AuditFinding.PROP_SEVERITY_REASON to "every debug build is debuggable",
+        ))
+        assertEquals("debug", debug.apkVariant)
+        assertTrue(debug.expectedInDebugBuild)
+        val notes = debug.releaseNotes()
+        assertTrue(notes[0].contains("debug APK"))
+        assertTrue(notes.any { it.contains("does not block") })
+        assertTrue(notes.contains("every debug build is debuggable"))
+        val npm = f(2, "SEV4", "OSV-Scanner", mapOf(
+            AuditFinding.PROP_PACKAGE_SOURCE to "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+            AuditFinding.PROP_VERSION_PAST_ADVISORY_RANGE to "true",
+        ))
+        assertTrue(npm.releaseNotes().any { it.startsWith("Installed from https://cdn.sheetjs.com") })
+        assertTrue(npm.versionPastAdvisoryRange)
+        assertFalse(f(3, "SEV3").releaseNotes().any())
+    }
+
+    @Test
+    fun `history merges published runs with runs that published nothing, newest first`() {
+        val published = listOf(
+            HistoryEntry("r2", "b".repeat(40), "2026-12-20T00:00:00Z", Verdict.READY, "ok"),
+            HistoryEntry("r1", "a".repeat(40), "2026-12-10T00:00:00Z", Verdict.NOT_READY, "bad"),
+        )
+        val runs = listOf(
+            WorkflowRun(3, "completed", "failure", "https://github.com/o/r/actions/runs/3", "c".repeat(40), "2026-12-21T00:00:00Z", 3),
+            WorkflowRun(2, "completed", "success", "https://github.com/o/r/actions/runs/2", "b".repeat(40), "2026-12-19T23:50:00Z", 2),
+            WorkflowRun(4, "in_progress", null, "https://github.com/o/r/actions/runs/4", "d".repeat(40), "2026-12-22T00:00:00Z", 4),
+        )
+        val merged = ReleaseHistory.merge(published, runs)
+        assertEquals(listOf(Verdict.NOT_CHECKED, Verdict.READY, Verdict.NOT_READY), merged.map { it.verdict })
+        assertEquals(3, merged.first().runNumber)
+    }
+}

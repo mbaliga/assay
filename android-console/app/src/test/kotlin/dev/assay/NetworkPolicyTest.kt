@@ -17,7 +17,7 @@ class NetworkPolicyTest {
 
     private val clientApi = listOf(
         "currentUser", "defaultBranch", "dispatchWorkflow", "listWorkflowRuns", "readFile", "proposeCallerWorkflow",
-        "listRepositories", "proposeFleet", "listCommits", "repoInfo", "createIssue", "loadFindings", "compareToFix", "openFixPullRequest", "proposeFileChange",
+        "listRepositories", "proposeFleet", "listCommits", "repoInfo", "createIssue", "loadFindings", "compareToFix", "openFixPullRequest", "proposeFileChange", "loadReleaseHistory",
     )
     private val networkActions: List<String> = Regex("@NetworkAction\\s+fun\\s+(\\w+)")
         .findAll(sources.getValue("dev/assay/ConsoleViewModel.kt")).map { it.groupValues[1] }.toList()
@@ -29,6 +29,7 @@ class NetworkPolicyTest {
             setOf(
                 "verifyToken", "checkWorkflow", "proposeWorkflow", "runAudit", "refresh", "loadCandidates",
                 "loadRepositories", "proposeSelected", "loadFindings", "loadFleet", "requestIssue", "confirmIssue", "loadExplanation", "loadCandidateDiff", "confirmDecision", "approveByHold", "openFixPr", "confirmPropose", "confirmAccept",
+                "runReleaseCheck", "loadHistory",
             ),
             networkActions.toSet(),
         )
@@ -95,6 +96,20 @@ class NetworkPolicyTest {
                 assertTrue("${match.groupValues[2]} uses client but is not @NetworkAction", match.groupValues[1].isNotEmpty())
             }
         }
+    }
+
+    @Test
+    fun `the only call at startup is Google Play's purchase check, and nothing about Pro reaches GitHub`() {
+        val activity = sources.getValue("dev/assay/AssayHomeActivity.kt")
+        assertTrue(block(activity, activity.indexOf("override fun onCreate")).contains("viewModel.startBilling()"))
+        val vm = sources.getValue("dev/assay/ConsoleViewModel.kt")
+        listOf("fun startBilling", "fun onBillingEvent", "fun buyPro", "fun restorePro", "fun openPro").forEach { name ->
+            val at = vm.indexOf(name)
+            assertTrue("$name exists", at >= 0)
+            assertTrue("$name reaches GitHub", !Regex("\\bclient\\.").containsMatchIn(block(vm, at)))
+        }
+        val gateway = sources.getValue("dev/assay/PlayBillingGateway.kt")
+        listOf("HttpURLConnection", "java.net", "GitHubClient", "https://").forEach { assertTrue("billing mentions $it", !gateway.contains(it)) }
     }
 
     @Test

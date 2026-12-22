@@ -10,9 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,7 +47,7 @@ private fun kindOf(spec: String) = when {
 @Composable
 fun ModelsScreen(ui: ConsoleUiState, actions: ConsoleActions) {
     ScreenTitle("Models")
-    TextButton(onClick = { actions.closeModels() }) { Text("Back to Settings") }
+    AssayButton("Back to Settings", onClick = { actions.closeModels() }, secondary = true)
     Muted(
         "Models write explanations and proposed fixes. They run on your repository's GitHub runner when you ask, " +
             "never on this phone. A model never finds a finding, proves a fix or approves one.",
@@ -69,9 +67,7 @@ fun ModelsScreen(ui: ConsoleUiState, actions: ConsoleActions) {
     )
     val repo = ui.targets.firstOrNull { it.target.key == ui.selectedKey } ?: ui.targets.firstOrNull()
     if (repo != null) {
-        OutlinedButton(onClick = { actions.openUrl("https://github.com/${repo.target.repo.slug}/settings/secrets/actions") }) {
-            Text("Open secrets for ${repo.target.repo.slug}")
-        }
+        AssayButton("Open repository secrets", onClick = { actions.openUrl("https://github.com/${repo.target.repo.slug}/settings/secrets/actions") }, secondary = true)
     } else {
         Muted("Add a repository first.")
     }

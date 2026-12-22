@@ -20,8 +20,44 @@ data class AuditFinding(
     val endLine: Int,
     /** Snippet exactly as the engine redacted it; may be empty. */
     val snippet: String,
+    /**
+     * The release-check properties the engine added to this finding (docs/RELEASE-CHECK.md, "Reading the result"), keyed
+     * by their SARIF names. Display only: none of them is computed here.
+     */
+    val properties: Map<String, String> = emptyMap(),
 ) {
     val isSecret: Boolean get() = scanner == SCANNER_GITLEAKS
+
+    /** `release` or `debug`: which APK MobSF scanned. Null for other scanners or older runs. */
+    val apkVariant: String? get() = properties[PROP_APK_VARIANT]
+
+    /** A MobSF finding every debug build raises, kept as SEV4 because the release build could not be scanned. */
+    val expectedInDebugBuild: Boolean get() = properties[PROP_EXPECTED_IN_DEBUG_BUILD] == "true"
+
+    /** Why the engine lowered this finding's severity, in its own words. */
+    val severityReason: String? get() = properties[PROP_SEVERITY_REASON]
+
+    /** Where an npm package was installed from, when that was not the npm registry. */
+    val packageSource: String? get() = properties[PROP_PACKAGE_SOURCE]
+
+    /** True when the installed version is past the advisory's stated range (the reason the severity was lowered). */
+    val versionPastAdvisoryRange: Boolean get() = properties[PROP_VERSION_PAST_ADVISORY_RANGE] == "true"
+
+    /** Why a non-registry package kept its severity. */
+    val packageSourceNote: String? get() = properties[PROP_PACKAGE_SOURCE_NOTE]
+
+    /** Plain-language notes from the release-check properties, in a fixed order. Empty when there are none. */
+    fun releaseNotes(): List<String> = buildList {
+        when (apkVariant) {
+            "release" -> add("MobSF scanned the release APK.")
+            "debug" -> add("MobSF scanned the debug APK: the release build could not be made, so this says nothing about the release build.")
+        }
+        if (expectedInDebugBuild) add("Expected in a debug build, so it does not block the release.")
+        severityReason?.let { add(it) }
+        packageSource?.let { add("Installed from $it, not the npm registry.") }
+        if (versionPastAdvisoryRange) add("The installed version is past the advisory's affected range.")
+        packageSourceNote?.let { add(it) }
+    }
 
     /** MobSF reports against its own analysis sections, not repository files. */
     val isRepositoryFile: Boolean get() = scanner != SCANNER_MOBSF
@@ -31,6 +67,19 @@ data class AuditFinding(
         const val SCANNER_MOBSF = "MobSF"
         val SCANNERS = listOf("Gitleaks", "Semgrep", "OSV-Scanner", "MobSF")
         val SEVERITIES = listOf("SEV1", "SEV2", "SEV3", "SEV4")
+
+        const val PROP_APK_VARIANT = "assay.apkVariant"
+        const val PROP_EXPECTED_IN_DEBUG_BUILD = "assay.expectedInDebugBuild"
+        const val PROP_SEVERITY_REASON = "assay.severityReason"
+        const val PROP_PACKAGE_SOURCE = "assay.packageSource"
+        const val PROP_VERSION_PAST_ADVISORY_RANGE = "assay.versionPastAdvisoryRange"
+        const val PROP_PACKAGE_SOURCE_NOTE = "assay.packageSourceNote"
+
+        /** The only properties the console reads besides the ratified ones; anything else is ignored. */
+        val RELEASE_PROPERTIES = listOf(
+            PROP_APK_VARIANT, PROP_EXPECTED_IN_DEBUG_BUILD, PROP_SEVERITY_REASON,
+            PROP_PACKAGE_SOURCE, PROP_VERSION_PAST_ADVISORY_RANGE, PROP_PACKAGE_SOURCE_NOTE,
+        )
     }
 }
 
@@ -146,7 +195,28 @@ object FindingsParser {
             startLine = start,
             endLine = end,
             snippet = region.optJSONObject("snippet")?.optString("text").orEmpty().take(2000),
+            properties = releaseProperties(props, where),
         )
+    }
+
+    /**
+     * The optional release-check properties. Each must be a string when present; `assay.apkVariant` must be release or
+     * debug and the two flags must be "true" or "false", so a malformed value fails closed like any other field.
+     */
+    private fun releaseProperties(props: JSONObject, where: String): Map<String, String> {
+        val out = LinkedHashMap<String, String>()
+        for (key in AuditFinding.RELEASE_PROPERTIES) {
+            if (!props.has(key) || props.isNull(key)) continue
+            val value = props.get(key) as? String ?: throw IllegalArgumentException("$where: $key is not text")
+            if (value.isBlank()) continue
+            when (key) {
+                AuditFinding.PROP_APK_VARIANT -> require(value == "release" || value == "debug") { "$where: unknown APK variant" }
+                AuditFinding.PROP_EXPECTED_IN_DEBUG_BUILD, AuditFinding.PROP_VERSION_PAST_ADVISORY_RANGE ->
+                    require(value == "true" || value == "false") { "$where: $key must be true or false" }
+            }
+            out[key] = value.take(600)
+        }
+        return out
     }
 
     private fun <T> guarded(what: String, block: () -> T): T = try {
@@ -289,6 +359,8 @@ data class FindingsView(
     val proposeAsk: Boolean = false,
     /** Non-null while the "accept this risk" dialog is showing. */
     val acceptDraft: AcceptDraft? = null,
+    /** Opened from the release check: Back from the finding returns there instead of to the list. */
+    val fromRelease: Boolean = false,
 )
 
 /** An AI-written explanation published beside the evidence. Always shown as AI output, never as a finding. */

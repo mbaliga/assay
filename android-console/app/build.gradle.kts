@@ -14,8 +14,8 @@ android {
         applicationId = "com.asoc.assay"
         minSdk = 31
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.3.0"
+        versionCode = 5
+        versionName = "1.4.0"
     }
 
     buildFeatures {
@@ -101,6 +101,8 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
+    // Google Play Billing Library: the one in-app product (assay_pro). Talks only to the Play Store app on the phone.
+    implementation("com.android.billingclient:billing:9.2.1")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     // Test-only (never linked into the app): JUnit (EPL-1.0), Robolectric (MIT), Roborazzi and

@@ -11,14 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,7 +46,7 @@ fun FleetSection(targets: List<TargetState>, actions: ConsoleActions) {
         Muted("None yet. Open Repos and use Add from GitHub.")
         return
     }
-    Button(onClick = { actions.loadFleet() }, enabled = targets.none { it.busy }) { Text("Refresh all") }
+    AssayButton("Refresh all", onClick = { actions.loadFleet() }, enabled = targets.none { it.busy })
     Muted("Reads each repository's published results from GitHub when you tap.", Modifier.padding(top = 4.dp))
     targets.forEachIndexed { index, state ->
         if (index > 0) Hairline()
@@ -88,9 +83,7 @@ private fun FleetRow(state: TargetState, actions: ConsoleActions) {
         }
         state.message?.let { MessageLine(it.text, it.isError) }
         VerticalGap(8)
-        Button(onClick = { actions.openFindings(state.target.key); if (state.findings == null) actions.loadFindings(state.target.key) }) {
-            Text("Open findings")
-        }
+        AssayButton("Open findings", onClick = { actions.openFindings(state.target.key); if (state.findings == null) actions.loadFindings(state.target.key) })
         if (state.busy) Muted("Working with GitHub…", Modifier.padding(top = 6.dp))
     }
 }
@@ -128,12 +121,12 @@ private fun ChangeLine(snapshot: FindingsSnapshot) {
 fun FindingsListScreen(state: TargetState, view: FindingsView, actions: ConsoleActions) {
     ScreenTitle("Findings")
     Mono(state.target.repo.slug)
-    TextButton(onClick = { actions.closeFindings() }) { Text("Back") }
+    AssayButton("Back", onClick = { actions.closeFindings() }, secondary = true)
     state.message?.let { MessageLine(it.text, it.isError) }
     when (val load = state.findings) {
         null -> {
             Muted("Not loaded yet.")
-            Button(onClick = { actions.loadFindings(state.target.key) }, enabled = !state.busy) { Text("Load findings") }
+            AssayButton("Load findings", onClick = { actions.loadFindings(state.target.key) }, enabled = !state.busy)
         }
         is FindingsLoad.NoOutput -> Muted(load.reason)
         is FindingsLoad.Rejected -> {
@@ -149,7 +142,7 @@ fun FindingsListScreen(state: TargetState, view: FindingsView, actions: ConsoleA
     }
     if (state.findings != null) {
         VerticalGap(8)
-        OutlinedButton(onClick = { actions.loadFindings(state.target.key) }, enabled = !state.busy) { Text("Reload") }
+        AssayButton("Reload", onClick = { actions.loadFindings(state.target.key) }, enabled = !state.busy, secondary = true)
     }
     if (state.busy) Muted("Working with GitHub…", Modifier.padding(top = 6.dp))
 }
@@ -180,9 +173,9 @@ private fun ReadyList(state: TargetState, snapshot: FindingsSnapshot, view: Find
     ChangeLine(snapshot)
     VerticalGap(8)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(selected = filter.scanner == null, onClick = { actions.setFindingsScanner(null) }, label = { Text("All scanners") })
+        ChoiceChip(selected = filter.scanner == null, onClick = { actions.setFindingsScanner(null) }, label = "All scanners")
         AuditFinding.SCANNERS.forEach { name ->
-            FilterChip(selected = filter.scanner == name, onClick = { actions.setFindingsScanner(name) }, label = { Text(name) })
+            ChoiceChip(selected = filter.scanner == name, onClick = { actions.setFindingsScanner(name) }, label = name)
         }
     }
     LabeledSwitch(
@@ -228,7 +221,7 @@ private fun ReadyList(state: TargetState, snapshot: FindingsSnapshot, view: Find
     }
     if (shown < visible.size) {
         VerticalGap(8)
-        OutlinedButton(onClick = { limit += PAGE }) { Text("Show more (${visible.size - shown} left)") }
+        AssayButton("Show more (${visible.size - shown} left)", onClick = { limit += PAGE }, secondary = true)
     }
 }
 
@@ -260,7 +253,11 @@ fun FindingDetailScreen(
 ) {
     val repo = state.target.repo
     ScreenTitle("Finding")
-    TextButton(onClick = { actions.openFinding(null) }) { Text("Back to list") }
+    if (view.fromRelease) {
+        AssayButton("Back to release check", onClick = { actions.closeFindings() }, secondary = true)
+    } else {
+        AssayButton("Back to list", onClick = { actions.openFinding(null) }, secondary = true)
+    }
     SeverityChip(finding.severity)
     VerticalGap(8)
     Field("Scanner", finding.scanner)
@@ -277,6 +274,8 @@ fun FindingDetailScreen(
         },
     )
     Field("Audited commit", snapshot.index.sourceCommit)
+    val notes = finding.releaseNotes()
+    if (notes.isNotEmpty()) Field("Release check", notes.joinToString("\n"))
     snapshot.acceptanceFor(finding)?.let { a ->
         SectionTitle("Accepted risk")
         Text("Accepted by ${a.acceptedBy} on ${a.acceptedAt}, until ${a.expires}.", style = MaterialTheme.typography.bodyLarge)
@@ -289,18 +288,18 @@ fun FindingDetailScreen(
 
     view.message?.let {
         MessageLine(it.text, it.isError)
-        it.url?.let { url -> TextButton(onClick = { actions.openUrl(url) }) { Text("Open issue in GitHub") } }
+        it.url?.let { url -> AssayButton("Open issue in GitHub", onClick = { actions.openUrl(url) }, secondary = true) }
     }
     VerticalGap(12)
     val isHidden = finding.fingerprint in state.hidden
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (finding.isRepositoryFile) {
-            Button(onClick = { actions.openUrl(FindingLinks.blob(repo, snapshot.index.sourceCommit, finding)) }) { Text("Open on GitHub") }
+            AssayButton("Open on GitHub", onClick = { actions.openUrl(FindingLinks.blob(repo, snapshot.index.sourceCommit, finding)) })
         }
         if (isHidden) {
-            OutlinedButton(onClick = { actions.unhideFinding(finding.fingerprint) }) { Text("Unhide") }
+            AssayButton("Unhide", onClick = { actions.unhideFinding(finding.fingerprint) }, secondary = true)
         } else {
-            OutlinedButton(onClick = { actions.hideFinding(finding.fingerprint) }) { Text("Hide on this device") }
+            AssayButton("Hide on this device", onClick = { actions.hideFinding(finding.fingerprint) }, secondary = true)
         }
     }
     if (!finding.isRepositoryFile) Muted("This scanner reports against its own analysis, not a file in the repository.", Modifier.padding(top = 6.dp))
@@ -311,10 +310,10 @@ fun FindingDetailScreen(
         Muted("Issues are never offered for secret findings, and secret findings are never sent to a model.")
     } else {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { actions.requestIssue(finding.fingerprint) }, enabled = !view.busy) { Text("Create issue") }
-            OutlinedButton(onClick = { actions.askPropose(finding.fingerprint) }, enabled = !view.busy) { Text("Propose a fix") }
+            AssayButton("Create issue", onClick = { actions.requestIssue(finding.fingerprint) }, enabled = !view.busy, secondary = true)
+            AssayButton("Propose a fix", onClick = { actions.askPropose(finding.fingerprint) }, enabled = !view.busy, secondary = true)
             if (snapshot.acceptanceFor(finding) == null) {
-                OutlinedButton(onClick = { actions.askAccept(finding.fingerprint) }, enabled = !view.busy) { Text("Accept this risk") }
+                AssayButton("Accept this risk", onClick = { actions.askAccept(finding.fingerprint) }, enabled = !view.busy, secondary = true)
             }
         }
         if (view.busy) Muted("Working with GitHub…", Modifier.padding(top = 6.dp))
@@ -341,13 +340,13 @@ fun FindingDetailScreen(
                     Text("Accept for", style = MaterialTheme.typography.labelMedium)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         AcceptDraft.PERIODS.forEach { days ->
-                            FilterChip(selected = draft.days == days, onClick = { actions.setAcceptDays(days) }, label = { Text("$days days") })
+                            ChoiceChip(selected = draft.days == days, onClick = { actions.setAcceptDays(days) }, label = "$days days")
                         }
                     }
                 }
             },
-            confirmButton = { Button(onClick = { actions.confirmAccept() }, enabled = draft.valid && !view.busy) { Text("Open pull request") } },
-            dismissButton = { TextButton(onClick = { actions.cancelAccept() }) { Text("Cancel") } },
+            confirmButton = { AssayButton("Open pull request", onClick = { actions.confirmAccept() }, enabled = draft.valid && !view.busy) },
+            dismissButton = { AssayButton("Cancel", onClick = { actions.cancelAccept() }, secondary = true) },
         )
     }
 
@@ -362,8 +361,8 @@ fun FindingDetailScreen(
                         "isolation, and nothing is applied until you approve it.",
                 )
             },
-            confirmButton = { Button(onClick = { actions.confirmPropose() }, enabled = !view.busy) { Text("Propose a fix") } },
-            dismissButton = { TextButton(onClick = { actions.cancelPropose() }) { Text("Cancel") } },
+            confirmButton = { AssayButton("Propose a fix", onClick = { actions.confirmPropose() }, enabled = !view.busy) },
+            dismissButton = { AssayButton("Cancel", onClick = { actions.cancelPropose() }, secondary = true) },
         )
     }
 
@@ -381,8 +380,8 @@ fun FindingDetailScreen(
                     Mono(draft.title)
                 }
             },
-            confirmButton = { Button(onClick = { actions.confirmIssue() }, enabled = !view.busy) { Text(if (draft.isPublic) "Create public issue" else "Create issue") } },
-            dismissButton = { TextButton(onClick = { actions.cancelIssue() }) { Text("Cancel") } },
+            confirmButton = { AssayButton(if (draft.isPublic) "Create public issue" else "Create issue", onClick = { actions.confirmIssue() }, enabled = !view.busy) },
+            dismissButton = { AssayButton("Cancel", onClick = { actions.cancelIssue() }, secondary = true) },
         )
     }
 }
@@ -400,11 +399,11 @@ private fun Field(label: String, value: String) {
 @Composable
 private fun ExplanationBlock(fingerprint: String, view: FindingsView, actions: ConsoleActions) {
     when (val state = view.explanation) {
-        ExplanationState.None -> OutlinedButton(onClick = { actions.loadExplanation(fingerprint) }) { Text("Show AI explanation") }
+        ExplanationState.None -> AssayButton("Show AI explanation", onClick = { actions.loadExplanation(fingerprint) }, secondary = true)
         ExplanationState.Loading -> Muted("Loading the explanation…")
         ExplanationState.Missing -> {
             Muted("No AI explanation was published for this finding. Turn on AI in the audit workflow (ai input) to produce them.")
-            OutlinedButton(onClick = { actions.loadExplanation(fingerprint) }) { Text("Check again") }
+            AssayButton("Check again", onClick = { actions.loadExplanation(fingerprint) }, secondary = true)
         }
         is ExplanationState.Rejected -> MessageLine("Explanation not shown: ${state.reason}", true)
         is ExplanationState.Ready -> {

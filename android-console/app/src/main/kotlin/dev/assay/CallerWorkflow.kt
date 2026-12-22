@@ -1,9 +1,10 @@
 package dev.assay
 
 /**
- * The thin caller workflow the console proposes to a target repository. It must stay equivalent to
- * `assay init-actions` in the engine (InitActions.kt); the dispatch inputs below are the ones the
- * Runs screen sends.
+ * The thin caller workflow the console proposes to a target repository. Its jobs and inputs are the ones of
+ * `assay init-actions` in the engine (InitActions.kt), including `resolve_dependencies: true`; the one difference is
+ * that the console's caller defaults to the full release check (all four scanners, with the release APK built for
+ * MobSF), because it is set up from the release check. The dispatch inputs below are the ones the console sends.
  */
 object CallerWorkflow {
     const val PATH = ".github/workflows/assay.yml"
@@ -32,11 +33,11 @@ on:
         default: assay/output
       scanners:
         description: Comma-separated subset of gitleaks,semgrep,osv,mobsf
-        default: gitleaks,semgrep,osv
+        default: gitleaks,semgrep,osv,mobsf
       build_apk:
-        description: Build the debug APK first (needed for mobsf)
+        description: Build the release APK first, signed with a throwaway key (needed for mobsf)
         type: boolean
-        default: false
+        default: true
       runs_on:
         description: Runner label (ubuntu-latest, or a self-hosted Linux x64 runner for private repositories)
         default: @@RUNS_ON@@
@@ -66,8 +67,9 @@ jobs:
     with:
       assay_ref: @@REF@@
       output_branch: §{{ inputs.output_branch || 'assay/output' }}
-      scanners: §{{ inputs.scanners || 'gitleaks,semgrep,osv' }}
-      build_apk: §{{ inputs.build_apk || false }}
+      scanners: §{{ inputs.scanners || 'gitleaks,semgrep,osv,mobsf' }}
+      build_apk: §{{ github.event_name == 'schedule' || inputs.build_apk }}
+      resolve_dependencies: true
       runs_on: §{{ inputs.runs_on || '@@RUNS_ON@@' }}
   decide:
     if: §{{ inputs.decision == 'approve' || inputs.decision == 'reject' }}

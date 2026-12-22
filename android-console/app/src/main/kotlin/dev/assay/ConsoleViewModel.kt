@@ -38,12 +38,23 @@ data class TargetState(
     val findings: FindingsLoad? = null,
     /** Fingerprints hidden on this device for this repository. */
     val hidden: Set<String> = emptySet(),
+    /** Whether GitHub says the repository is private; null until it has been asked. */
+    val isPrivate: Boolean? = null,
+    /** When [findings] were read from GitHub (epoch ms). Null: never read on this phone. */
+    val loadedAt: Long? = null,
+    /** True when [findings] come from this phone's record of an earlier read, not from this session. */
+    val fromCache: Boolean = false,
+    /** Past release checks, newest first (Pro). Null until loaded. */
+    val releaseHistory: List<HistoryEntry>? = null,
 )
 
 sealed interface Overlay {
     data class Loading(val title: String, val body: String) : Overlay
     data class LocalReport(val report: LocalApkReport) : Overlay
     data class Snapshot(val snapshot: ConsoleSnapshot, val trust: SnapshotTrust) : Overlay
+
+    /** The sample release check: clearly labelled sample data, never evidence. [selected] is the sample app opened. */
+    data class Sample(val selected: String? = null) : Overlay
 }
 
 /** The open candidate: what its fix changes, and a decision awaiting the person's confirmation. */
@@ -79,7 +90,18 @@ data class ConsoleUiState(
     val appearance: Appearance = Appearance(),
     val marks: LocalMarks = LocalMarks(),
     val appVersion: String = "",
-)
+    /** What the last attempt to reach GitHub said. */
+    val connection: Connection = Connection.Unknown,
+    /** The app whose release check is open in detail, or null. */
+    val releaseKey: String? = null,
+    val pro: ProState = ProState(),
+) {
+    /** Why the free version does not check this app, or null when it does. */
+    fun lockFor(t: TargetState): ProLock? = ProGate.lock(t, targets, pro.isPro)
+
+    /** The release check of one app, from what has been read. */
+    fun releaseCheck(t: TargetState): ReleaseCheckResult = ReleaseVerdicts.forTarget(t, lockFor(t), tokenSaved, connection)
+}
 
 class ConsoleViewModel(
     private val tokens: TokenStore,
@@ -94,6 +116,11 @@ class ConsoleViewModel(
     appVersion: String = "",
     /** The date acceptances are stamped with. A parameter so tests are deterministic. */
     private val today: () -> java.time.LocalDate = { java.time.LocalDate.now(java.time.ZoneOffset.UTC) },
+    /** Results kept on this phone, so the release check still shows the last read results offline or after a restart. */
+    private val resultCache: ResultCache = InMemoryResultCache(),
+    private val billing: BillingGateway = UnavailableBillingGateway(),
+    private val proStore: ProStore = InMemoryProStore(),
+    private val clock: () -> Long = { System.currentTimeMillis() },
 ) : ViewModel() {
     // Every write to `ui` goes through [mutate], so the main thread and IO coroutines cannot
     // overwrite each other's read-modify-write.
@@ -109,10 +136,39 @@ class ConsoleViewModel(
             appearance = appearanceStore.load(),
             marks = marksStore.load(),
             appVersion = appVersion,
-            targets = repos.list().map { TargetState(it, hidden = hiddenStore.hidden(it.repo.slug)) },
+            targets = repos.list().map { restore(TargetState(it, hidden = hiddenStore.hidden(it.repo.slug))) },
+            // Pro as Google Play last confirmed it on this phone; startBilling() asks Play again.
+            pro = proStore.confirmedAt().let { at -> ProState(status = if (at != null) ProStatus.PRO else ProStatus.FREE, confirmedAt = at) },
         ),
     )
         private set
+
+    /** Fills a target from this phone's record of its last read, marked as such. Local only: no network. */
+    private fun restore(t: TargetState): TargetState {
+        val cached = resultCache.load(t.target.key) ?: return t
+        val index = indexSummary(cached.findings)
+        return t.copy(
+            findings = cached.findings,
+            latestRun = cached.latestRun,
+            index = index,
+            display = if (cached.latestRun != null) RunDisplayMapper.map(cached.latestRun, index) else t.display,
+            isPrivate = cached.isPrivate,
+            hasWorkflow = cached.hasWorkflow,
+            loadedAt = cached.loadedAt,
+            fromCache = true,
+        )
+    }
+
+    private fun indexSummary(result: FindingsLoad): IndexSummary? =
+        (result as? FindingsLoad.Ready)?.snapshot?.let { snap ->
+            IndexSummary(
+                runId = snap.index.runId, sourceCommit = snap.index.sourceCommit, completeness = snap.index.completeness,
+                explanation = snap.index.explanation, finishedAt = snap.index.finishedAt,
+                findingCount = snap.findings.size, provingTestCount = 0,
+            )
+        } ?: (result as? FindingsLoad.EngineFailed)?.index?.let { idx ->
+            IndexSummary(idx.runId, idx.sourceCommit, idx.completeness, idx.explanation, idx.finishedAt, 0, 0)
+        }
 
     private fun mutate(change: (ConsoleUiState) -> ConsoleUiState) {
         synchronized(lock) { ui = change(ui) }
@@ -129,7 +185,13 @@ class ConsoleViewModel(
         }
         return try {
             tokens.put(trimmed)
-            mutate { it.copy(tokenSaved = true, account = null, banner = UiMessage("Token saved on this device.", false)) }
+            mutate {
+                it.copy(
+                    tokenSaved = true, account = null, banner = UiMessage("Token saved on this device.", false),
+                    // A new token answers "no token" and "rejected"; whether it works is known at the next tap.
+                    connection = if (it.connection is Connection.NoToken || it.connection is Connection.TokenRejected || it.connection is Connection.MissingPermission) Connection.Unknown else it.connection,
+                )
+            }
             true
         } catch (e: Exception) {
             mutate {
@@ -142,7 +204,7 @@ class ConsoleViewModel(
     fun clearToken() {
         try {
             tokens.clear()
-            mutate { it.copy(tokenSaved = false, account = null, banner = UiMessage("Token removed.", false)) }
+            mutate { it.copy(tokenSaved = false, account = null, banner = UiMessage("Token removed.", false), connection = Connection.NoToken) }
         } catch (e: Exception) {
             mutate { it.copy(banner = UiMessage("The token could not be removed (${e::class.java.simpleName}).", true)) }
         }
@@ -168,6 +230,7 @@ class ConsoleViewModel(
         mutate { state ->
             val target = state.targets.firstOrNull { it.target.key == key }?.target ?: return@mutate state
             repos.remove(target)
+            resultCache.remove(key)
             state.copy(
                 targets = state.targets.filterNot { it.target.key == key },
                 selectedKey = state.selectedKey.takeIf { it != key }
@@ -191,7 +254,7 @@ class ConsoleViewModel(
     fun togglePicked(slug: String) = mutatePicker { picker ->
         val item = picker.items.firstOrNull { it.ref.slug == slug }
         when {
-            item == null || !PickerState.selectable(item) -> picker
+            item == null || !PickerState.selectable(item, ui.pro.isPro) -> picker
             slug in picker.selected -> picker.copy(selected = picker.selected - slug)
             else -> picker.copy(selected = picker.selected + slug)
         }
@@ -208,6 +271,129 @@ class ConsoleViewModel(
     fun finishFirstRun() {
         onboarding.markDone()
         mutate { it.copy(firstRun = false) }
+    }
+
+    // ---- release check: local state ----
+
+    fun openReleaseDetail(key: String) = mutate { state ->
+        if (state.targets.none { it.target.key == key }) state else state.copy(releaseKey = key)
+    }
+
+    fun closeReleaseDetail() = mutate { it.copy(releaseKey = null) }
+
+    /** One finding from the release check, in the findings detail (where it can be accepted); Back returns here. */
+    fun openReleaseFinding(key: String, fingerprint: String) = mutate { state ->
+        val t = state.targets.firstOrNull { it.target.key == key }
+        val known = (t?.findings as? FindingsLoad.Ready)?.snapshot?.findings?.any { it.fingerprint == fingerprint } == true
+        if (!known) state else state.copy(findingsView = FindingsView(key, detail = fingerprint, fromRelease = true), picker = null)
+    }
+
+    /** The sample release check, labelled as sample data. [app] opens one sample app's detail; null shows the list. */
+    fun openSample(app: String? = null) = mutate { it.copy(overlay = Overlay.Sample(app)) }
+
+    // ---- Assay Pro: Google Play billing ----
+
+    private var billingStarted = false
+
+    /**
+     * Connects to Google Play once per process and asks it for the price and every purchase, so a purchase made on
+     * another device, a refund or a pending purchase that completed is reflected. This goes to the Play Store app on the
+     * phone, not to GitHub, and sends nothing of the user's.
+     */
+    fun startBilling() {
+        if (billingStarted) return
+        billingStarted = true
+        billing.start(::onBillingEvent)
+    }
+
+    fun openPro() = mutate { it.copy(pro = it.pro.copy(open = true, message = null)) }
+
+    fun closePro() = mutate { it.copy(pro = it.pro.copy(open = false)) }
+
+    /** Shows Google Play's purchase sheet. Never unlocks by itself: only Play's answer does. */
+    fun buyPro(activity: android.app.Activity) {
+        val pro = ui.pro
+        if (pro.isPro || pro.busy || pro.status == ProStatus.PENDING) return
+        if (pro.price !is PriceState.Ready) {
+            mutatePro { it.copy(message = UiMessage("The price has not come from Google Play, so nothing can be bought yet. Try Restore purchase, or check that the Play Store is signed in.", true)) }
+            return
+        }
+        mutatePro { it.copy(busy = true, message = null) }
+        val problem = billing.launchPurchase(activity)
+        if (problem != null) mutatePro { it.copy(busy = false, message = UiMessage(problem, true)) }
+    }
+
+    /** Asks Google Play again for the price and every purchase. */
+    fun restorePro() {
+        mutatePro { it.copy(busy = true, message = null) }
+        billing.refresh()
+    }
+
+    private fun mutatePro(change: (ProState) -> ProState) = mutate { it.copy(pro = change(it.pro)) }
+
+    /** Google Play's answers. Only a PURCHASED Pro purchase unlocks; a full answer without one takes Pro away (a refund). */
+    internal fun onBillingEvent(event: BillingEvent) {
+        when (event) {
+            is BillingEvent.Setup -> mutatePro {
+                if (event.ok) it.copy(billingAvailable = true)
+                else it.copy(
+                    billingAvailable = false, busy = false,
+                    price = PriceState.Unavailable(event.reason ?: "Google Play billing is not available."),
+                    message = if (it.isPro) UiMessage("Google Play could not be reached, so Pro was not re-checked this time. It stays as Google Play last confirmed it.", false) else null,
+                )
+            }
+            is BillingEvent.Price -> mutatePro {
+                it.copy(price = event.formatted?.let { p -> PriceState.Ready(p) } ?: PriceState.Unavailable(event.reason ?: "Google Play did not return a price."))
+            }
+            is BillingEvent.Purchases -> {
+                val status = ProEntitlement.status(event.purchases)
+                val now = clock()
+                mutatePro { current ->
+                    val next = when {
+                        event.complete -> status
+                        // A purchase-flow update lists only what changed: it can unlock or mark pending, never revoke.
+                        current.isPro -> ProStatus.PRO
+                        else -> status
+                    }
+                    current.copy(
+                        status = next,
+                        verified = true,
+                        confirmedAt = if (next == ProStatus.PRO) now else null,
+                        busy = false,
+                        message = when {
+                            next == ProStatus.PRO && !current.isPro -> UiMessage("Assay Pro is unlocked. Thank you.", false)
+                            next == ProStatus.PENDING -> UiMessage("Your purchase is pending with Google Play (for example, waiting for payment). Pro unlocks when Google Play confirms it.", false)
+                            current.isPro && next == ProStatus.FREE -> UiMessage("Google Play no longer lists Assay Pro for this account (for example, it was refunded), so Pro is off.", true)
+                            event.complete && current.busy -> UiMessage("Google Play has no Assay Pro purchase for this account.", false)
+                            else -> current.message
+                        },
+                    )
+                }
+                if (event.complete || status == ProStatus.PRO) proStore.save(if (ui.pro.isPro) now else null)
+                ProEntitlement.toAcknowledge(event.purchases).forEach { billing.acknowledge(it) }
+            }
+            is BillingEvent.PurchaseEnded -> {
+                if (event.alreadyOwned) {
+                    billing.refresh()
+                    mutatePro { it.copy(message = UiMessage("Google Play says you already own Assay Pro. Restoring it…", false)) }
+                } else {
+                    mutatePro {
+                        it.copy(busy = false, message = if (event.cancelled) UiMessage("Purchase cancelled. Nothing was charged.", false) else UiMessage("The purchase did not go through: ${event.reason ?: "Google Play gave no reason"}.", true))
+                    }
+                }
+            }
+            is BillingEvent.QueryFailed -> mutatePro {
+                it.copy(busy = false, message = UiMessage("Google Play could not be asked about your purchase (${event.reason}). Pro stays as Google Play last confirmed it.", true))
+            }
+            is BillingEvent.Acknowledged -> if (!event.ok) {
+                mutatePro { it.copy(message = UiMessage("Google Play has not recorded the purchase as delivered yet (${event.reason ?: "no reason given"}). Assay tries again next time it starts.", true)) }
+            }
+        }
+    }
+
+    override fun onCleared() {
+        billing.end()
+        super.onCleared()
     }
 
     // ---- candidate decisions: local state ----
@@ -407,9 +593,9 @@ class ConsoleViewModel(
         viewModelScope.launch(io) {
             try {
                 val user = client.currentUser()
-                mutate { it.copy(account = user.login, banner = UiMessage("Signed in as ${user.login}.", false)) }
+                mutate { it.copy(account = user.login, banner = UiMessage("Signed in as ${user.login}.", false), connection = Connection.Ok) }
             } catch (e: GitHubException) {
-                mutate { it.copy(account = null, banner = UiMessage(e.message.orEmpty(), true)) }
+                mutate { it.copy(account = null, banner = UiMessage(e.message.orEmpty(), true), connection = Connection.from(e) ?: it.connection) }
             } catch (e: Exception) {
                 mutate { it.copy(account = null, banner = UiMessage(unexpected(e), true)) }
             }
@@ -451,7 +637,7 @@ class ConsoleViewModel(
         val requests: List<FleetRequest> = synchronized(lock) {
             val picker = ui.picker ?: return
             if (picker.loading || picker.selected.isEmpty()) return
-            val chosen = picker.items.filter { it.ref.slug in picker.selected && PickerState.selectable(it) }
+            val chosen = picker.items.filter { it.ref.slug in picker.selected && PickerState.selectable(it, ui.pro.isPro) }
             val built = try {
                 chosen.map { item ->
                     val runsOn = if (item.isPrivate && picker.selfHostedPrivate) picker.runnerLabel else CallerWorkflow.HOSTED_RUNNER
@@ -500,39 +686,82 @@ class ConsoleViewModel(
         }
     }
 
-    /** Reads the published findings for one repository. */
+    /**
+     * The release check of one app: reads its published findings, the latest Actions run and whether the repository is
+     * private. The free version checks one public app; anything else is refused here before any request is made, or
+     * (for a repository that turns out to be private) before any result is kept. What was read is kept on this phone so
+     * it is still shown offline, labelled with when it was read.
+     */
     @NetworkAction
-    fun loadFindings(key: String) = withTarget(key) { target ->
-        val result = client.loadFindings(target.repo, target.outputBranch)
-        // The latest Actions run feeds the status chip. A repository without the workflow has no runs to show.
-        val run = try {
-            client.listWorkflowRuns(target.repo, CallerWorkflow.FILE, limit = 1, perPage = 1).firstOrNull()
-        } catch (e: GitHubException.NotFound) {
-            null
+    fun loadFindings(key: String) {
+        val state = ui.targets.firstOrNull { it.target.key == key } ?: return
+        ui.lockFor(state)?.let { lock ->
+            update(key) { it.copy(message = UiMessage(lock.text, false)) }
+            return
         }
-        val summary = (result as? FindingsLoad.Ready)?.snapshot?.let { snap ->
-            IndexSummary(
-                runId = snap.index.runId, sourceCommit = snap.index.sourceCommit, completeness = snap.index.completeness,
-                explanation = snap.index.explanation, finishedAt = snap.index.finishedAt,
-                findingCount = snap.findings.size, provingTestCount = 0,
-            )
-        } ?: (result as? FindingsLoad.EngineFailed)?.index?.let { idx ->
-            IndexSummary(idx.runId, idx.sourceCommit, idx.completeness, idx.explanation, idx.finishedAt, 0, 0)
-        }
-        update(key) {
-            it.copy(
-                findings = result,
-                latestRun = run ?: it.latestRun,
-                index = summary ?: it.index,
-                display = if (run != null) RunDisplayMapper.map(run, summary) else it.display,
-            )
+        withTarget(key) { target ->
+            val info = client.repoInfo(target.repo)
+            if (info.isPrivate && !ui.pro.isPro) {
+                update(key) { it.copy(isPrivate = true, message = UiMessage(ProLock.PRIVATE.text, false)) }
+                return@withTarget
+            }
+            val result = client.loadFindings(target.repo, target.outputBranch)
+            // The latest Actions run feeds the status chip. A repository without the workflow has no runs (404).
+            val (run, hasWorkflow) = try {
+                client.listWorkflowRuns(target.repo, CallerWorkflow.FILE, limit = 1, perPage = 1).firstOrNull() to true
+            } catch (e: GitHubException.NotFound) {
+                null to false
+            }
+            val summary = indexSummary(result)
+            val now = clock()
+            update(key) {
+                it.copy(
+                    findings = result,
+                    latestRun = run,
+                    hasWorkflow = hasWorkflow,
+                    index = summary ?: it.index,
+                    display = if (run != null) RunDisplayMapper.map(run, summary) else RunDisplay.UNKNOWN,
+                    isPrivate = info.isPrivate,
+                    loadedAt = now,
+                    fromCache = false,
+                )
+            }
+            resultCache.save(key, CachedResult(now, result, run, info.isPrivate, hasWorkflow))
         }
     }
 
-    /** Reads the findings of every added repository (one tap on Home). */
+    /** Reads the release check of every app the current tier checks (one tap on the release check). */
     @NetworkAction
     fun loadFleet() {
-        ui.targets.forEach { loadFindings(it.target.key) }
+        ui.targets.filter { ui.lockFor(it) == null }.forEach { loadFindings(it.target.key) }
+    }
+
+    /** Starts a full release check: all four scanners, the release APK and the dependency check. */
+    @NetworkAction
+    fun runReleaseCheck(key: String) = runAudit(key, RELEASE_SCANNERS, buildApk = true)
+
+    /** Past release checks of one app, newest first. Part of Pro. */
+    @NetworkAction
+    fun loadHistory(key: String) {
+        if (!ui.pro.isPro) {
+            mutatePro { it.copy(open = true, message = UiMessage("History of past checks is part of Assay Pro.", false)) }
+            return
+        }
+        withTarget(key) { target ->
+            val runs = try {
+                client.listWorkflowRuns(target.repo, CallerWorkflow.FILE, limit = ReleaseHistory.LIMIT, perPage = ReleaseHistory.LIMIT)
+            } catch (e: GitHubException.NotFound) {
+                emptyList()
+            }
+            val published = client.loadReleaseHistory(target.repo, target.outputBranch)
+            val merged = ReleaseHistory.merge(published, runs)
+            update(key) {
+                it.copy(
+                    releaseHistory = merged,
+                    message = if (merged.isEmpty()) UiMessage("No past checks were found for ${target.repo.slug}.", false) else null,
+                )
+            }
+        }
     }
 
     /** What the candidate's fix branch changes, read from GitHub's compare API. */
@@ -872,16 +1101,26 @@ class ConsoleViewModel(
     @NetworkAction
     fun runAudit(key: String, scanners: String, buildApk: Boolean) = withTarget(key) { target ->
         val branch = client.defaultBranch(target.repo)
-        client.dispatchWorkflow(
-            target.repo,
-            CallerWorkflow.FILE,
-            branch,
-            mapOf(
-                "output_branch" to target.outputBranch,
-                "scanners" to scanners,
-                "build_apk" to buildApk.toString(),
-            ),
-        )
+        try {
+            client.dispatchWorkflow(
+                target.repo,
+                CallerWorkflow.FILE,
+                branch,
+                mapOf(
+                    "output_branch" to target.outputBranch,
+                    "scanners" to scanners,
+                    "build_apk" to buildApk.toString(),
+                ),
+            )
+        } catch (e: GitHubException.NotFound) {
+            update(key) {
+                it.copy(
+                    hasWorkflow = false,
+                    message = UiMessage("The Assay workflow is not on $branch of ${target.repo.slug} yet. Merge the pull request that adds it, then try again.", true),
+                )
+            }
+            return@withTarget
+        }
         update(key) {
             it.copy(message = UiMessage("Audit requested. Tap Refresh to follow it.", false), display = RunDisplay.QUEUED)
         }
@@ -935,8 +1174,16 @@ class ConsoleViewModel(
         viewModelScope.launch(io) {
             try {
                 block(target)
+                mutate { it.copy(connection = Connection.Ok) }
             } catch (e: GitHubException) {
-                update(key) { it.copy(message = UiMessage(e.message.orEmpty(), true)) }
+                mutate { state ->
+                    state.copy(
+                        connection = Connection.from(e) ?: state.connection,
+                        account = if (e is GitHubException.Unauthorized) null else state.account,
+                        // A failed read keeps what was read before: the list is never emptied by a bad connection.
+                        targets = state.targets.map { if (it.target.key == key) it.copy(message = UiMessage(e.message.orEmpty(), true)) else it },
+                    )
+                }
             } catch (e: IllegalArgumentException) {
                 update(key) { it.copy(message = UiMessage(e.message ?: "Invalid request.", true)) }
             } catch (e: CancellationException) {
@@ -959,6 +1206,9 @@ class ConsoleViewModel(
         /** How many recent runs the Runs room lists. */
         const val RUN_HISTORY = 5
 
+        /** A release check runs every scanner on the source and on the release APK. */
+        const val RELEASE_SCANNERS = "gitleaks,semgrep,osv,mobsf"
+
         /** The internal bus (fail-closed run history). The console no longer reads it; candidates have their own branch. */
         const val INTERNAL_BUS_BRANCH = "assay/audit"
 
@@ -966,11 +1216,12 @@ class ConsoleViewModel(
         const val CANDIDATES_BRANCH = "assay/candidates"
 
         /**
-         * The commit of mbaliga/assay whose reusable workflow the proposed caller runs. Pinned to
-         * a commit of mbaliga/assay (efafff4: adds assay-propose.yml; its audit workflow is the one CI verified in PR #19), never a branch: the caller grants
-         * that workflow a write token, so it must not change underneath a merged pull request.
-         * Update it deliberately when a newer workflow is verified.
+         * The commit of mbaliga/assay whose reusable workflows the proposed caller runs: e3b2ac1, the head of the release
+         * check (PR #36: release-APK scan, Gradle lockfiles for OSV, the Android rule pack, accepted risks that do not
+         * block), whose sample and fleet audits CI ran green. Never a branch: the caller grants that workflow a write
+         * token, so it must not change underneath a merged pull request. Update it deliberately when a newer workflow is
+         * verified (after #36 merges, its merge commit).
          */
-        const val ASSAY_REF = "efafff4055bc3d151053b4014ae3bded855e4c38"
+        const val ASSAY_REF = "e3b2ac168de1a2225a454d80fb4a01b155c0eb65"
     }
 }
