@@ -10,8 +10,11 @@ nothing in this document creates a finding.
 | Not ready | At least one SEV1 or SEV2 finding (a committed live secret is always SEV1). |
 | Not checked | A pass did not run completely (PARTIAL or FAILED). A check that could not run never reads as ready. |
 
-Accepted risks (`.assay-accepted-risk.json`, docs/ACCEPTED-RISK.md) are shown separately; the
-scanner still reports them.
+A finding with a live acceptance in the app's `.assay-accepted-risk.json` (docs/ACCEPTED-RISK.md)
+does not block: the scanner still reports it, the summary lists it and counts it as accepted, and it
+blocks again the day the acceptance expires. A deliberate choice such as `cleartextTrafficPermitted`
+for a user-configured LAN server belongs there, with its reason. Each finding's fingerprint is in the
+summary's JSON.
 
 ## The two passes
 

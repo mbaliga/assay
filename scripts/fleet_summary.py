@@ -5,7 +5,7 @@ Usage: fleet_summary.py DIR [--json]
 
 DIR holds one folder per artifact (fleet-source-<app>, fleet-apk-<app>), each the .assay/ tree
 the audit wrote. An app is NOT READY when any pass has a SEV1/SEV2 finding (Gitleaks floors a
-committed live secret to SEV1); it is NOT CHECKED when a pass is missing or not COMPLETE, because a
+committed live secret to SEV1) that is not a live accepted risk (runs/<id>/accepted-risk.v1.json); it is NOT CHECKED when a pass is missing or not COMPLETE, because a
 release check that could not run must never read as ready (a Gradle app whose dependencies OSV could
 not see is PARTIAL, so NOT CHECKED). The engine marks a MobSF finding that only a debug APK raises
 (assay.expectedInDebugBuild, SEV4) when the release build could not be made; it is listed, not
@@ -24,6 +24,17 @@ def read_pass(folder: pathlib.Path):
     if not index_path.is_file():
         return {"state": "MISSING", "explanation": "no audit output (the job failed before writing it)", "results": []}
     index = json.loads(index_path.read_text())
+    run_dir = folder / "runs" / str(index.get("runId", ""))
+    # Live acceptances from the repository's .assay-accepted-risk.json (docs/ACCEPTED-RISK.md): the
+    # finding is still listed, but an accepted risk does not block. Expired ones count as open.
+    accepted = set()
+    risk_path = (run_dir / "accepted-risk.v1.json").resolve()
+    if folder.resolve() in risk_path.parents and risk_path.is_file():
+        try:
+            risk = json.loads(risk_path.read_text())
+            accepted = {e.get("fingerprint") for e in risk.get("accepted", []) if isinstance(e, dict)}
+        except (ValueError, AttributeError):
+            accepted = set()
     results = []
     for ref in index.get("findingFiles", []):
         rel = ref.get("path", "") if isinstance(ref, dict) else str(ref)
@@ -45,7 +56,10 @@ def read_pass(folder: pathlib.Path):
                     loc = f'{phys["artifactLocation"]["uri"]}:{phys.get("region", {}).get("startLine", "")}'
                 except (KeyError, IndexError):
                     pass
+                fingerprint = (r.get("partialFingerprints") or {}).get("assayFingerprint/v1", "")
                 item = {
+                    "fingerprint": fingerprint,
+                    "accepted": fingerprint in accepted,
                     "message": (r.get("message", {}).get("text") or "")[:160],
                     "scanner": props.get("scannerName", "?"),
                     "rule": props.get("ruleId", r.get("ruleId", "?")),
@@ -65,7 +79,7 @@ def read_pass(folder: pathlib.Path):
 def verdict(passes):
     findings = [f for p in passes.values() for f in p["results"]]
     expected = [f for f in findings if f.get("expectedInDebugBuild") == "true"]
-    blocking = [f for f in findings if f["severity"] in BLOCKING]
+    blocking = [f for f in findings if f["severity"] in BLOCKING and not f.get("accepted")]
     not_run = [k for k, p in passes.items() if p["state"] != "COMPLETE"]
     if blocking:
         state = "NOT READY"
@@ -101,6 +115,7 @@ def main(argv):
             "topRules": Counter(f"{f['scanner']} {f['rule']}" for f in findings).most_common(8),
             "blocking": blocking[:20],
             "expectedInDebugBuild": len(expected),
+            "acceptedRisks": sum(1 for f in findings if f.get("accepted")),
             "apkVariant": sorted({f["apkVariant"] for f in passes["apk"]["results"] if f.get("apkVariant")}),
             "findings": findings[:80],
         }
@@ -130,6 +145,8 @@ def main(argv):
                 print(f"- {rule}: {n}")
         if r["expectedInDebugBuild"]:
             print(f"\n{r['expectedInDebugBuild']} finding(s) expected in a debug build (debuggable) are not blocking.")
+        if r["acceptedRisks"]:
+            print(f"\n{r['acceptedRisks']} finding(s) are accepted risks (still listed, not blocking).")
         if r["apkVariant"]:
             print(f"\nMobSF scanned the {', '.join(r['apkVariant'])} APK.")
         if r["blocking"]:
