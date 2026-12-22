@@ -1,6 +1,20 @@
 # Android app
 
-The Android app under `android-console/` is the user-facing Assay review surface. It uses package name `dev.assay` and has three offline first-run paths plus a GitHub control plane. The `INTERNET` permission is used only by actions the user starts with a tap (see "Control plane").
+The Android app under `android-console/` is the user-facing Assay review surface. Its application ID is `com.asoc.assay` (Kotlin namespace `dev.assay`). It opens on the **release check** (below), has offline paths (sample, Scan an APK, snapshot import) and a GitHub control plane. The `INTERNET` permission is used only by actions the user starts with a tap (see "Control plane"); `BILLING` comes with the Google Play Billing Library (see "Assay Pro").
+
+## Release check (1.4.0)
+
+The Bench (the origin room) opens on the release check: one line per app with **Ready**, **Not ready** or **Not checked** (a shape and a word: a filled cell with a check, a cross, a dashed question mark) and the reason, computed only from what the engine published and the console has read (`ReleaseVerdict.kt`):
+
+- **Not ready**: any SEV1 or SEV2 finding without a live acceptance (a committed secret is never accepted, even if the file says so). This wins over Not checked, as in the engine's fleet summary.
+- **Not checked**: the run is PARTIAL or FAILED (each line of the engine's explanation is listed), no results were published, the results failed validation, the workflow is missing, the latest Actions run ended without publishing results for its commit, the phone has not read the app yet, or the free version does not check it. Never Ready.
+- **Ready**: the run is COMPLETE and nothing above holds. Findings hidden on the phone still count.
+
+Tapping an app shows blocking findings first, then to review (SEV3/SEV4), accepted risks with who, why and until when, what was not checked in the engine's words, and (Pro) the history of the last ten checks, newest first, from the output branch's commits plus Actions runs that published nothing. Each finding shows the engine's release-check properties in words (`assay.apkVariant`, `assay.expectedInDebugBuild`, `assay.severityReason`, `assay.packageSource`, `assay.versionPastAdvisoryRange`, `assay.packageSourceNote`). A finding opens in the findings detail, where **Accept this risk** opens the accepted-risk pull request; Back returns to the release check. **Run a release check** dispatches every scanner with the release APK build.
+
+**Connection states** (`Connection.kt`): no token, a rejected token (401), a missing permission (403 without rate-limit headers), a rate limit (429, or 403 with `X-RateLimit-Remaining: 0`, `Retry-After` or GitHub's words), GitHub 5xx and no network each show a plain message with one way forward (reconnect in place with a pre-filled token form, or try again). Results already read are never emptied: they stay, labelled with when they were read, and are kept in the app's no-backup storage (`FileResultCache`) so they show after a restart. A damaged record is treated as no record.
+
+**Assay Pro** (`Billing.kt`, `PlayBillingGateway.kt`): one non-consumable Google Play product, `assay_pro`. The app asks Play for the price and every purchase at start and on Restore purchase; only a purchase Play reports as PURCHASED unlocks; a pending purchase never does; a purchased one is acknowledged; a complete answer without Pro takes a remembered Pro away (a refund). The price shown is Play's localized `ProductDetails` price, or "Price unavailable" with Play's reason. Free: one public app in the release check (the first one not known to be private), the sample, Scan an APK. Pro: every app, private repositories, history. No server.
 
 ## Start paths
 
@@ -106,7 +120,7 @@ The app validates the projection format. The trusted runner remains responsible 
 - Analysis runs off the main thread.
 - The temporary APK is deleted in a `finally` block whether analysis passes or fails.
 - Reports remain in memory and are not persisted automatically.
-- No Internet permission is requested, so local APK content cannot be uploaded by the app.
+- The quick check makes no network request; the APK's content is never uploaded by the app.
 
 ## Approval handoff
 
