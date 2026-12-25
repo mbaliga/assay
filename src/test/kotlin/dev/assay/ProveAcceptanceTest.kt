@@ -104,10 +104,13 @@ fun main() {
     }
 
     // ---- scanner replay trees ----
-    fun audit(fingerprints: List<String>, completeness: String = "COMPLETE", tamper: Boolean = false): Path {
+    fun audit(fingerprints: List<String>, completeness: String = "COMPLETE", tamper: Boolean = false, files: Map<String, String> = emptyMap()): Path {
         val root = dir("audit")
         val runDir = Files.createDirectories(root.resolve(".assay/runs/run-1"))
-        val results = fingerprints.joinToString(",") { """{"ruleId":"r","partialFingerprints":{"assayFingerprint/v1":"$it"}}""" }
+        val results = fingerprints.joinToString(",") {
+            val file = files[it] ?: "src/${it.take(8)}.kt"
+            """{"ruleId":"r","locations":[{"physicalLocation":{"artifactLocation":{"uri":"$file"}}}],"partialFingerprints":{"assayFingerprint/v1":"$it"}}"""
+        }
         val sarif = """{"version":"2.1.0","runs":[{"results":[$results]}]}"""
         Files.writeString(runDir.resolve("findings.sarif"), sarif)
         val digest = if (tamper) "0".repeat(64) else Fingerprints.sha256(sarif.toByteArray())
@@ -152,6 +155,11 @@ fun main() {
         check(verdict(attempts(), after = audit(emptyList(), completeness = "PARTIAL")).isFailure) { "a partial replay cannot claim clearance" }
         check(verdict(attempts(), after = audit(listOf(fp))).isFailure) { "the scanner still reports it after" }
         check(verdict(attempts(), before = audit(listOf("d".repeat(64)))).isFailure) { "the scanner never reported it before" }
+        // Moving the problem by a line gives a new fingerprint for the same rule in the same file: not a fix.
+        val moved = "e".repeat(64)
+        check(verdict(attempts(), before = audit(listOf(fp), files = mapOf(fp to "app/Tls.kt")), after = audit(listOf(moved), files = mapOf(moved to "app/Tls.kt"))).isFailure) { "a moved finding is not cleared" }
+        // A fix that brings a new finding elsewhere is not clean either.
+        check(verdict(attempts(), before = audit(listOf(fp)), after = audit(listOf(moved), files = mapOf(moved to "app/Other.kt"))).isFailure) { "a new finding after the fix" }
     }
 
     test("tampered replay findings and missing attempts are rejected, not assembled") {
