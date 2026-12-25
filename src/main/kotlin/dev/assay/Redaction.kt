@@ -65,6 +65,7 @@ object CredentialRules {
         "assay.android.gradle.signing-password-committed",
         "assay.android.gradle.groovy-signing-password-committed",
         "assay.android.gradle-properties-signing-password",
+        "assay.android.gradle.signing-password-fallback",
         "assay.backend.service-role-jwt",
         "assay.backend.service-account-key-file",
         "assay.backend.admin-key-in-client",

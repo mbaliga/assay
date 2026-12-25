@@ -255,6 +255,7 @@ object TestFixtures {
         override fun setPickerQuery(query: String) = Unit
         override fun togglePicked(slug: String) = Unit
         override fun setSelfHostedPrivate(enabled: Boolean, label: String) = Unit
+        override fun setEphemeralRunner(ephemeral: Boolean) = Unit
         override fun proposeSelected() = Unit
         override fun finishFirstRun() = Unit
         override fun openFindings(key: String) = Unit

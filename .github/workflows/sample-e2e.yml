@@ -110,6 +110,7 @@ jobs:
               'assay.android.gradle.signing-password-committed',
               'assay.android.gradle.groovy-signing-password-committed',
               'assay.android.gradle-properties-signing-password',
+              'assay.android.gradle.signing-password-fallback',
               'assay.android.gradle.release-signed-with-debug-key',
               'assay.android.network-config-cleartext-base',
               'assay.android.network-config-user-certificates',

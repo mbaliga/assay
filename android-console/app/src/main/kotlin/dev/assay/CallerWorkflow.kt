@@ -21,11 +21,14 @@ object CallerWorkflow {
         return TEMPLATE.replace("@@REF@@", assayRef).replace("@@RUNS_ON@@", runsOn)
             .replace("@@APK@@", settings.apk).replace("@@EPHEMERAL@@", settings.ephemeralRunner.toString())
             .replace("@@GRADLE_DIR@@", settings.gradleDir).replace("@@SUBMODULES@@", settings.submodules.toString())
+            .replace("@@SCAN_SUBMODULES@@", settings.scanSubmodules.toString())
             .replace("§", "$")
     }
 
     /** Choices a person makes by editing the installed workflow, kept when the app updates it. */
-    data class Settings(val apk: String = "", val ephemeralRunner: Boolean = false, val gradleDir: String = "", val submodules: Boolean = false)
+    data class Settings(val apk: String = "", val ephemeralRunner: Boolean = false, val gradleDir: String = "", val submodules: Boolean = false,
+        val scanSubmodules: Boolean = false,
+    )
 
     private val APK_PATTERN = Regex("[A-Za-z0-9._/*-]{0,200}")
     private val DIR_PATTERN = Regex("[A-Za-z0-9._/-]{0,200}")
@@ -38,7 +41,8 @@ object CallerWorkflow {
         val gradleDir = Regex("""(?m)^\s+gradle_dir:\s*'([^'\n]*)'\s*$""").find(text)?.groupValues?.get(1)
             ?.takeIf { it.matches(DIR_PATTERN) && !it.contains("..") }.orEmpty()
         val submodules = Regex("""(?m)^\s+submodules:\s*(true|false)\s*$""").find(text)?.groupValues?.get(1) == "true"
-        return Settings(apk, ephemeral, gradleDir, submodules)
+        val scanSubmodules = Regex("""(?m)^\s+scan_submodules:\s*(true|false)\s*$""").find(text)?.groupValues?.get(1) == "true"
+        return Settings(apk, ephemeral, gradleDir, submodules, scanSubmodules)
     }
 
     /** The runner label an existing caller defaults to, so an update keeps a self-hosted runner. Null: none found. */
@@ -117,6 +121,8 @@ jobs:
       # true when the app builds from Git submodules: they are checked out for the build (public submodules,
       # or private ones this repository's token can read). Kept when the Assay app updates this file.
       submodules: @@SUBMODULES@@
+      # true to scan the submodules' own files as part of this app, not only build with them. Kept on update.
+      scan_submodules: @@SCAN_SUBMODULES@@
   decide:
     if: §{{ inputs.decision == 'approve' || inputs.decision == 'reject' }}
     permissions:

@@ -85,6 +85,7 @@ class AssayHomeActivity : ComponentActivity() {
         override fun setPickerQuery(query: String) = viewModel.setPickerQuery(query)
         override fun togglePicked(slug: String) = viewModel.togglePicked(slug)
         override fun setSelfHostedPrivate(enabled: Boolean, label: String) = viewModel.setSelfHostedPrivate(enabled, label)
+        override fun setEphemeralRunner(ephemeral: Boolean) = viewModel.setEphemeralRunner(ephemeral)
         override fun proposeSelected() = viewModel.proposeSelected()
 
         override fun finishFirstRun() = viewModel.finishFirstRun()

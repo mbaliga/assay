@@ -210,6 +210,7 @@ jobs:
     # tests run as an unprivileged user with the workflow's read-only token.
     permissions:
       contents: write
+    # `$/` names a workflow in the same repository and commit as this one (checked on GitHub, 25 Dec 2026).
     uses: $/.github/workflows/prove.yml
     with:
       source_commit: ${{ needs.propose.outputs.source_commit }}

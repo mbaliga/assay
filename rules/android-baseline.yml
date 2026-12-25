@@ -315,6 +315,15 @@ rules:
     pattern-regex: \b(storePassword|keyPassword)\s*(=\s*)?["'](?!android["'])[^"'$]+["']
     metadata:
       cwe: "CWE-798"
+  - id: assay.android.gradle.signing-password-fallback
+    languages: [generic]
+    severity: ERROR
+    message: A signing password is written into the build file as a fallback (used when the variable or property is missing); anyone with the repository can sign as you. Fail the build instead when the password is not set.
+    paths:
+      include: ["*.gradle", "*.gradle.kts"]
+    pattern-regex: (?m)\b(storePassword|keyPassword)\b[^\n]*?(?:\?:|\|\||\bgetOrElse\s*\(|\borElse\s*\(|\bgetOrDefault\s*\([^,\n]*,|\bgetProperty\s*\([^,\n]*,|\bfindProperty\s*\([^)\n]*\)\s*\?:)\s*\{?\s*["'](?!android["'])[^"'$\n]+["']
+    metadata:
+      cwe: "CWE-798"
   - id: assay.android.gradle-properties-signing-password
     languages: [generic]
     severity: ERROR

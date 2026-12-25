@@ -134,6 +134,7 @@ interface ConsoleActions {
     fun setPickerQuery(query: String)
     fun togglePicked(slug: String)
     fun setSelfHostedPrivate(enabled: Boolean, label: String)
+    fun setEphemeralRunner(ephemeral: Boolean)
     fun proposeSelected()
 
     fun finishFirstRun()

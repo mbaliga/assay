@@ -27,7 +27,10 @@ scan their files as part of this app. The workflow the Assay app installs has `s
 (the app keeps it when it updates the file). The checkout uses the workflow's own token, so a private
 submodule in another repository can't be read: such an app reads Not checked.
 
-**APK pass** (MobSF) on the **release** APK.
+**APK pass** (MobSF) on the **release** APK. It is built in the audit's own job from the
+repository alone: no secrets, no `local.properties`, no CI variables, and a throwaway signing key. A
+key your real release build adds from `local.properties`, the Secrets Gradle Plugin or a CI secret is
+therefore in neither the scanned source nor the scanned APK, and Assay does not check it.
 
 ### Where the Gradle build is
 
@@ -165,7 +168,7 @@ a reason and a name, expiring, and visible in the result.
 
 ## The Android rule pack (`rules/android-baseline.yml`)
 
-46 rules, all Assay's own (Semgrep's registry rules are licensed for internal use only and are not
+47 rules, all Assay's own (Semgrep's registry rules are licensed for internal use only and are not
 bundled). ERROR maps to SEV2 (blocks), WARNING to SEV3, INFO to SEV4. (Semgrep writes a rule's
 severity only on the rule, as SARIF `defaultConfiguration.level`; until 2026-12-22 Assay read only a
 result's own `level`, so every Semgrep finding was SEV3 and none could block. The SARIF reader now

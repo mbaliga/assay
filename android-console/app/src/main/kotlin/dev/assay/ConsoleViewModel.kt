@@ -274,6 +274,8 @@ class ConsoleViewModel(
     fun setSelfHostedPrivate(enabled: Boolean, label: String) =
         mutatePicker { it.copy(selfHostedPrivate = enabled, runnerLabel = label.trim().take(64)) }
 
+    fun setEphemeralRunner(ephemeral: Boolean) = mutatePicker { it.copy(ephemeralRunner = ephemeral) }
+
     private fun mutatePicker(change: (PickerState) -> PickerState) {
         mutate { state -> state.picker?.let { state.copy(picker = change(it)) } ?: state }
     }
@@ -654,7 +656,9 @@ class ConsoleViewModel(
             val built = try {
                 chosen.map { item ->
                     val runsOn = if (item.isPrivate && picker.selfHostedPrivate) picker.runnerLabel else CallerWorkflow.HOSTED_RUNNER
-                    FleetRequest(item.ref, CallerWorkflow.render(ASSAY_REF, runsOn))
+                    val selfHosted = runsOn != CallerWorkflow.HOSTED_RUNNER
+                    val settings = CallerWorkflow.Settings(ephemeralRunner = selfHosted && picker.ephemeralRunner)
+                    FleetRequest(item.ref, CallerWorkflow.render(ASSAY_REF, runsOn, settings))
                 }
             } catch (e: IllegalArgumentException) {
                 ui = ui.copy(picker = picker.copy(message = UiMessage(e.message ?: "Invalid runner label.", true)))

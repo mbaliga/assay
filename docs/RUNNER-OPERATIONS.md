@@ -117,3 +117,12 @@ A host is certified only after recording evidence that:
 - a deliberately stale lease is rejected;
 - the Android console can import the generated snapshot;
 - no token, secret or private repository content appears in audit artifacts.
+
+## What the audit needs from the runner
+
+- **Building the app:** the audit builds the app on a self-hosted runner only when the workflow declares
+  it ephemeral (`ephemeral_runner: true`, the switch "The runner takes one job and is then destroyed" in
+  the app). A reused runner gets no build, and the APK and dependencies read Not checked.
+- **MobSF:** its step needs Docker and passwordless `sudo` (for the firewall rule that cuts MobSF off
+  from the network). The hardened runner described above has no sudo, so on it leave `mobsf` out of the
+  scanners; the result then reads Not checked. Proving a proposed fix (`prove.yml`) needs sudo too.
