@@ -160,7 +160,7 @@ jobs:
               elif l.rstrip().endswith('// fine'):
                   fine.add(n)
           idiom_lines = {line for (_, u, line) in sem_at if u == 'kotlin-fixture/IdiomaticKotlin.kt'}
-          assert len(expected_lines) == 8, sorted(expected_lines)
+          assert len(expected_lines) == 12, sorted(expected_lines)
           assert expected_lines <= idiom_lines, sorted(expected_lines - idiom_lines)
           assert not (fine & idiom_lines), sorted(fine & idiom_lines)
           print('semgrep rules matched:', len(expected_rules & semgrep), 'of', len(expected_rules))
