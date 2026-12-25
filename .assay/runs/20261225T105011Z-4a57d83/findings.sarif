@@ -9,6 +9,39 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
+                  "uri": "kotlin-fixture/release.jks"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "REDACTED [value b0725dd96be32414e0169b57ab78b036]"
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "assay-committed-keystore has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/release.jks."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "edcc2b10d463da8ab6edd5ceee9a5e0bd262ef4184d0929ddb62be23f0c09bf5"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV1",
+            "originatingScanner": "gitleaks",
+            "ruleId": "assay-committed-keystore",
+            "scannerName": "Gitleaks"
+          },
+          "ruleId": "assay-committed-keystore"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
                   "uri": "app/src/main/java/dev/assaysample/MainActivity.java"
                 },
                 "region": {
@@ -2407,10 +2440,78 @@
             }
           ],
           "message": {
-            "text": "gradle.properties in the repository holds a signing password; move it to ~/.gradle/gradle.properties or the CI secret store."
+            "text": "A properties file in the repository (gradle.properties, keystore.properties, key.properties, ...) holds a signing password; anyone with the repository can sign as you. Move it to ~/.gradle/gradle.properties or the CI secret store."
           },
           "partialFingerprints": {
             "assayFingerprint/v1": "1212bf21e2007e2547991889eca80d02d56039706d32e5bd6c4a5a6d0d749780"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.gradle-properties-signing-password",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.gradle-properties-signing-password"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/keystore.properties"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "storePassword=[REDACTED]"
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A properties file in the repository (gradle.properties, keystore.properties, key.properties, ...) holds a signing password; anyone with the repository can sign as you. Move it to ~/.gradle/gradle.properties or the CI secret store."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "75cdb5be93bd8c9a58ee1733dd96e38a71b1cb87d1240bf38e7d05c39f74369e"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.gradle-properties-signing-password",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.gradle-properties-signing-password"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/keystore.properties"
+                },
+                "region": {
+                  "endLine": 2,
+                  "snippet": {
+                    "text": "keyPassword=[REDACTED]"
+                  },
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A properties file in the repository (gradle.properties, keystore.properties, key.properties, ...) holds a signing password; anyone with the repository can sign as you. Move it to ~/.gradle/gradle.properties or the CI secret store."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "db7924712cb12674578e305ee30bb6589fd1fa68e2977430f8975517ca467efb"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4653,6 +4754,16 @@
               }
             },
             {
+              "id": "assay-committed-keystore",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "gitleaks"
+              },
+              "shortDescription": {
+                "text": "assay-committed-keystore has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/release.jks."
+              }
+            },
+            {
               "id": "assay.android.gradle-properties-signing-password",
               "properties": {
                 "assay.severityMappingVersion": "sev-map-v1",
@@ -4660,7 +4771,7 @@
                 "precision": "very-high"
               },
               "shortDescription": {
-                "text": "gradle.properties in the repository holds a signing password; move it to ~/.gradle/gradle.properties or the CI secret store."
+                "text": "A properties file in the repository (gradle.properties, keystore.properties, key.properties, ...) holds a signing password; anyone with the repository can sign as you. Move it to ~/.gradle/gradle.properties or the CI secret store."
               }
             },
             {
