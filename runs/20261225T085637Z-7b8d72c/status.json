@@ -105,6 +105,14 @@
       "severity": "SEV2"
     },
     {
+      "findingFingerprint": "17b8871c26853fe671ada96d2cd583e824d20e5314e183e654148df15a41d74b",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.manifest-exported-service-no-permission",
+      "scanner": "semgrep",
+      "severity": "SEV3"
+    },
+    {
       "findingFingerprint": "17b8cefc2fac17a62217e744a1700398515ffa07b84f808e77d3c49b6dfe79c9",
       "lifecycle": "detected",
       "provingId": null,
@@ -401,6 +409,14 @@
       "severity": "SEV1"
     },
     {
+      "findingFingerprint": "6b47157123848f364acb3c26a2284689082c12da14b42a123b7e99b0836d68ed",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.manifest-exported-provider-no-permission",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
       "findingFingerprint": "70436d8cd53e91fb775856e3658fa1eed38b3db6b15489f791ec6b6c923b2978",
       "lifecycle": "detected",
       "provingId": null,
@@ -583,14 +599,6 @@
       "ruleId": "CVE-2021-20190",
       "scanner": "osv",
       "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "a15923a944c79056b931a47e6c47c506752b4b746abbd06040c4e72bc59ceef7",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.manifest-exported-service-no-permission",
-      "scanner": "semgrep",
-      "severity": "SEV3"
     },
     {
       "findingFingerprint": "a2439138d9ffabdaa2184a9fae1271e85433b601a1c47c04eedc8f484253b56a",
