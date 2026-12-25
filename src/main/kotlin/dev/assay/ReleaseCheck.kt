@@ -118,6 +118,18 @@ object ReleaseCheck {
      * then its code analysis is missing or empty. An APK whose code was read always uses some Android API, so a
      * report with neither code findings nor Android API use is read as code that was not analysed: a gap.
      */
+    /** Each top-level section of a MobSF report and how many entries it holds (names and counts only), for the log. */
+    fun mobSfShape(report: String): String = runCatching {
+        Json.parse(report).requireObject().values.toSortedMap().entries.joinToString(", ") { (key, value) ->
+            val size = when (value) {
+                is JsonValue.Obj -> (value.value("findings") as? JsonValue.Obj)?.values?.size?.let { "findings=$it" } ?: value.values.size.toString()
+                is JsonValue.Arr -> value.values.size.toString()
+                else -> "-"
+            }
+            "$key:$size"
+        }
+    }.getOrElse { "unreadable" }
+
     fun mobSfCodeGap(report: String): String? {
         val root = runCatching { Json.parse(report).requireObject() }.getOrNull()
             ?: return "MobSF's report could not be read, so it is unknown whether the APK's code was analysed"
