@@ -64,7 +64,7 @@ object ReleaseVerdicts {
      * misses checks this app's verdict relies on (secrets on one line, Semgrep's skipped files, unscanned APKs), so
      * its Ready is never taken at its word.
      */
-    const val MIN_ENGINE_VERSION = "1.13.0"
+    const val MIN_ENGINE_VERSION = "1.14.0"
 
     /** The oldest a result can be and still read Ready: the caller workflow checks weekly, plus a day. */
     const val MAX_READY_AGE_DAYS = 8L
