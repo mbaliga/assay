@@ -256,10 +256,11 @@ object CachedResultCodec {
     }
 
     private fun entry(e: AcceptedRiskEntry) = JSONObject().put("fingerprint", e.fingerprint).put("reason", e.reason)
-        .put("acceptedBy", e.acceptedBy).put("acceptedAt", e.acceptedAt).put("expires", e.expires)
+        .put("acceptedBy", e.acceptedBy).put("acceptedAt", e.acceptedAt).put("expires", e.expires).put("notASecret", e.notASecret)
 
     private fun entry(o: JSONObject) = AcceptedRiskEntry(
         o.getString("fingerprint"), o.getString("reason"), o.getString("acceptedBy"), o.getString("acceptedAt"), o.getString("expires"),
+        o.optBoolean("notASecret", false),
     )
 
     private fun entries(m: Map<String, AcceptedRiskEntry>) = JSONArray().also { a -> m.values.forEach { a.put(entry(it)) } }

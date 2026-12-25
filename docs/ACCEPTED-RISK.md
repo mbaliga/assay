@@ -30,10 +30,10 @@ Rules, enforced by the engine (`AcceptedRiskFile.parse`):
 
 ## What the engine does
 
-`assay audit` reads the file from the audited repository, matches fingerprints and writes `runs/<run-id>/accepted-risk.v1.json` beside the evidence. It lists `accepted` (live), `expired` (the finding counts as open again), `unmatched` (the finding is gone, so the entry can be deleted) and `refused`. A committed secret (a Gitleaks finding) is always refused: it must be rotated, not accepted. An entry dated in the future is refused. The audit prints a one-line summary.
+`assay audit` reads the file from the audited repository, matches fingerprints and writes `runs/<run-id>/accepted-risk.v1.json` beside the evidence. It lists `accepted` (live), `expired` (the finding counts as open again), `unmatched` (the finding is gone, so the entry can be deleted) and `refused`. A committed secret (a Gitleaks finding) is refused: it must be rotated, not accepted. The one exception is a low-confidence match (`generic-api-key`: a keyword next to a random-looking value) whose entry carries `"notASecret": true`, meaning a person says it is not a secret at all (a placeholder, a public identifier). That mark has a reason, a name and an expiry like any entry. A provider-format key (AWS, GitHub, Stripe, a private key and the rest) is refused even when marked, and `notASecret` on a non-secret finding is refused. An entry dated in the future is refused. The audit prints a one-line summary.
 
 ## On the phone
 
 Finding detail shows who accepted it, when, why and until when, and says the scanner still reports it. The findings list hides accepted risks by default with a visible count and a switch to show them; Home counts exclude them and say how many were not counted. An expired acceptance is shown as open again.
 
-"Accept this risk" (signed in, non-secret findings only) opens a pull request that adds the entry in your name, dated today, expiring after 30, 90, 180 or 365 days, with the reason you typed. It changes nothing until it is merged and the next audit runs.
+"Accept this risk" (signed in, non-secret findings), or "Mark as not a secret" (low-confidence secret matches only), opens a pull request that adds the entry in your name, dated today, expiring after 30, 90, 180 or 365 days, with the reason you typed. It changes nothing until it is merged and the next audit runs.

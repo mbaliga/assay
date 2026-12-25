@@ -7,7 +7,7 @@ nothing in this document creates a finding.
 | Verdict | Meaning |
 |---|---|
 | Ready | Every pass ran completely and nothing is SEV1 or SEV2. |
-| Not ready | At least one SEV1 or SEV2 finding (a committed live secret is always SEV1). |
+| Not ready | At least one SEV1 or SEV2 finding. Every secret blocks: a provider-format key is SEV1, a low-confidence match (`generic-api-key`) SEV2 until a person marks it not a secret (docs/ACCEPTED-RISK.md). |
 | Not checked | A pass did not run completely (PARTIAL or FAILED). A check that could not run never reads as ready. |
 
 A finding with a live acceptance in the app's `.assay-accepted-risk.json` (docs/ACCEPTED-RISK.md)

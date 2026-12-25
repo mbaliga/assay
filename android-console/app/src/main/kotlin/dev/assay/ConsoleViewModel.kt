@@ -497,11 +497,12 @@ class ConsoleViewModel(
         val snapshot = (state.findings as? FindingsLoad.Ready)?.snapshot ?: return
         val finding = snapshot.findings.firstOrNull { it.fingerprint == fingerprint } ?: return
         val problem = when {
-            finding.isSecret -> "A committed secret cannot be accepted: rotate it."
-            ui.account == null -> "Check your token in Settings first, so the acceptance can name you."
+            finding.isSecret && !finding.canBeMarkedNotASecret -> "This matches a provider's own key format, so it cannot be accepted: rotate it."
+            ui.account == null -> "Check your token in Settings first, so the decision can name you."
             else -> null
         }
-        mutateView { it.copy(detail = fingerprint, acceptDraft = if (problem == null) AcceptDraft() else null, message = problem?.let { m -> UiMessage(m, true) }) }
+        val draft = AcceptDraft(notASecret = finding.isSecret)
+        mutateView { it.copy(detail = fingerprint, acceptDraft = if (problem == null) draft else null, message = problem?.let { m -> UiMessage(m, true) }) }
     }
 
     fun setAcceptReason(reason: String) = mutateView { v -> v.acceptDraft?.let { v.copy(acceptDraft = it.copy(reason = reason.take(500))) } ?: v }
@@ -955,20 +956,25 @@ class ConsoleViewModel(
         val state = ui.targets.firstOrNull { it.target.key == view.key } ?: return
         val finding = (state.findings as? FindingsLoad.Ready)?.snapshot?.findings?.firstOrNull { it.fingerprint == fingerprint }
         val login = ui.account
-        if (finding == null || finding.isSecret || login == null) {
+        // A secret finding can only be marked "not a secret", and only a low-confidence match; the draft must say so.
+        val allowed = finding != null && if (finding.isSecret) finding.canBeMarkedNotASecret && draft.notASecret else !draft.notASecret
+        if (finding == null || !allowed || login == null) {
             mutateView { it.copy(acceptDraft = null) }
             return
         }
         val start = today()
-        val entry = AcceptedRiskEntry(fingerprint, draft.reason.trim(), "human:$login", start.toString(), start.plusDays(draft.days.toLong()).toString())
+        val entry = AcceptedRiskEntry(
+            fingerprint, draft.reason.trim(), "human:$login", start.toString(), start.plusDays(draft.days.toLong()).toString(), notASecret = draft.notASecret,
+        )
         mutateView { it.copy(busy = true, message = null) }
         viewModelScope.launch(io) {
             try {
                 val url = client.proposeFileChange(
                     state.target.repo, AcceptedRiskEdit.FILE, "assay/accept-${fingerprint.take(8)}",
-                    "Accept risk for finding ${fingerprint.take(16)}",
-                    "Accept risk: ${finding.ruleId} in ${finding.file}",
-                    "Records that ${entry.acceptedBy} accepted finding `${fingerprint.take(16)}` (${finding.scanner}, ${finding.ruleId}) until ${entry.expires}.\n\n" +
+                    if (entry.notASecret) "Mark finding ${fingerprint.take(16)} as not a secret" else "Accept risk for finding ${fingerprint.take(16)}",
+                    if (entry.notASecret) "Not a secret: ${finding.ruleId} in ${finding.file}" else "Accept risk: ${finding.ruleId} in ${finding.file}",
+                    (if (entry.notASecret) "Records that ${entry.acceptedBy} says the ${finding.ruleId} match in ${finding.file} is not a secret, until ${entry.expires}.\n\n"
+                    else "Records that ${entry.acceptedBy} accepted finding `${fingerprint.take(16)}` (${finding.scanner}, ${finding.ruleId}) until ${entry.expires}.\n\n") +
                         "Reason: ${entry.reason}\n\nMerging this does not hide the finding from the scanners. The next audit marks it as an accepted risk, and the acceptance expires on its own.",
                 ) { existing -> AcceptedRiskEdit.addEntry(existing, entry) }
                 mutateView { it.copy(acceptDraft = null, message = UiMessage("Pull request opened. Merge it to record the acceptance; the next audit will show it.", false, url)) }

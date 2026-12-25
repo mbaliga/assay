@@ -4,8 +4,8 @@
 Usage: fleet_summary.py DIR [--json]
 
 DIR holds one folder per artifact (fleet-source-<app>, fleet-apk-<app>), each the .assay/ tree
-the audit wrote. An app is NOT READY when any pass has a SEV1/SEV2 finding (Gitleaks floors a
-committed live secret to SEV1) that is not a live accepted risk (runs/<id>/accepted-risk.v1.json); it is NOT CHECKED when a pass is missing or not COMPLETE, because a
+the audit wrote. An app is NOT READY when any pass has a SEV1/SEV2 finding (Gitleaks floors every
+secret to SEV1, or SEV2 for a low-confidence match) that is not a live accepted risk (runs/<id>/accepted-risk.v1.json); it is NOT CHECKED when a pass is missing or not COMPLETE, because a
 release check that could not run must never read as ready (a Gradle app whose dependencies OSV could
 not see is PARTIAL, so NOT CHECKED). The engine marks a MobSF finding that only a debug APK raises
 (assay.expectedInDebugBuild, SEV4) when the release build could not be made; it is listed, not

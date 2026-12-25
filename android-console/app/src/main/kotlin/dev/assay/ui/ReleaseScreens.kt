@@ -277,7 +277,7 @@ private fun ReleaseBody(result: ReleaseCheckResult, onOpenFinding: ((String) -> 
 
     SectionTitle("Accepted risks (${result.accepted.size})")
     if (result.accepted.isEmpty()) {
-        Muted("None. To accept one, open a finding and choose Accept this risk: it opens a pull request that records who, why and until when. A committed secret can never be accepted; rotate it.")
+        Muted("None. To accept one, open a finding and choose Accept this risk: it opens a pull request that records who, why and until when. A secret that matches a provider's key format can never be accepted; rotate it. A low-confidence secret match can be marked not a secret, with a reason.")
     } else {
         Muted("Still reported by the scanner, not blocking until the acceptance expires.")
         result.accepted.forEach { item ->
@@ -293,7 +293,10 @@ private fun ReleaseBody(result: ReleaseCheckResult, onOpenFinding: ((String) -> 
                     Text(item.finding.ruleId, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                 }
                 Mono("${item.finding.file}:${item.finding.startLine}", Modifier.padding(top = 4.dp))
-                Text("Accepted by ${item.entry.acceptedBy} on ${item.entry.acceptedAt}, until ${item.entry.expires}.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+                Text(
+                    if (item.entry.notASecret) "Marked not a secret by ${item.entry.acceptedBy} on ${item.entry.acceptedAt}, until ${item.entry.expires}."
+                    else "Accepted by ${item.entry.acceptedBy} on ${item.entry.acceptedAt}, until ${item.entry.expires}.",
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
                 Muted("Why: ${item.entry.reason}")
             }
         }
@@ -332,7 +335,12 @@ private fun FindingItem(f: AuditFinding, onOpen: ((String) -> Unit)?) {
         }
         Text(f.message, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
         Mono("${f.scanner} · ${f.file}:${f.startLine}", Modifier.padding(top = 2.dp))
-        if (f.isSecret) Muted("A committed secret: rotate it. It can never be accepted.")
+        if (f.isSecret) {
+            Muted(
+                if (f.canBeMarkedNotASecret) "A possible secret: rotate it, or open it and mark it not a secret with a reason."
+                else "A committed secret: rotate it. It can never be accepted.",
+            )
+        }
         f.releaseNotes().forEach { Muted(it) }
     }
     Hairline()

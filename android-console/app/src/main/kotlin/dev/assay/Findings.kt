@@ -28,6 +28,13 @@ data class AuditFinding(
 ) {
     val isSecret: Boolean get() = scanner == SCANNER_GITLEAKS
 
+    /**
+     * A low-confidence secret match (a keyword plus a random-looking value). A person may mark it "not a secret"
+     * with a reason; every provider-format key (AWS, GitHub, Stripe, private keys, ...) must be rotated instead.
+     * Mirrors the engine's SeverityPolicy.LOW_CONFIDENCE_SECRET_RULES.
+     */
+    val canBeMarkedNotASecret: Boolean get() = isSecret && ruleId in LOW_CONFIDENCE_SECRET_RULES
+
     /** `release` or `debug`: which APK MobSF scanned. Null for other scanners or older runs. */
     val apkVariant: String? get() = properties[PROP_APK_VARIANT]
 
@@ -64,6 +71,7 @@ data class AuditFinding(
 
     companion object {
         const val SCANNER_GITLEAKS = "Gitleaks"
+        val LOW_CONFIDENCE_SECRET_RULES = setOf("generic-api-key")
         const val SCANNER_MOBSF = "MobSF"
         val SCANNERS = listOf("Gitleaks", "Semgrep", "OSV-Scanner", "MobSF")
         val SEVERITIES = listOf("SEV1", "SEV2", "SEV3", "SEV4")
@@ -336,7 +344,8 @@ data class FindingsFilter(
 )
 
 /** The reason and period being typed into the "accept this risk" dialog. */
-data class AcceptDraft(val reason: String = "", val days: Int = 90) {
+/** [notASecret]: the person is marking a low-confidence secret match as not a secret, rather than accepting a risk. */
+data class AcceptDraft(val reason: String = "", val days: Int = 90, val notASecret: Boolean = false) {
     val valid: Boolean get() = reason.trim().length in 10..500 && days in AcceptDraft.PERIODS
 
     companion object {
@@ -400,7 +409,15 @@ sealed interface ExplanationState {
 }
 
 /** One accepted-risk entry, as the engine evaluated it. Display only: the console never writes this file's meaning. */
-data class AcceptedRiskEntry(val fingerprint: String, val reason: String, val acceptedBy: String, val acceptedAt: String, val expires: String)
+data class AcceptedRiskEntry(
+    val fingerprint: String,
+    val reason: String,
+    val acceptedBy: String,
+    val acceptedAt: String,
+    val expires: String,
+    /** The person marked a low-confidence secret match as not a secret at all. The only way a secret finding is accepted. */
+    val notASecret: Boolean = false,
+)
 
 /** The engine's `accepted-risk.v1.json` for a run. Findings are never altered by it. */
 data class AcceptedRiskReport(
@@ -448,7 +465,7 @@ data class AcceptedRiskReport(
                 val at = o.getString("acceptedAt")
                 val expires = o.getString("expires")
                 require(DATE.matches(at) && DATE.matches(expires)) { "invalid date" }
-                out[fp] = AcceptedRiskEntry(fp, o.getString("reason").take(500), o.getString("acceptedBy").take(64), at, expires)
+                out[fp] = AcceptedRiskEntry(fp, o.getString("reason").take(500), o.getString("acceptedBy").take(64), at, expires, o.optBoolean("notASecret", false))
             }
             return out
         }
@@ -481,6 +498,7 @@ object AcceptedRiskEdit {
         val kept = items.filter { it.optString("fingerprint") != entry.fingerprint }
         val added = JSONObject().put("fingerprint", entry.fingerprint).put("reason", entry.reason.trim())
             .put("acceptedBy", entry.acceptedBy).put("acceptedAt", entry.acceptedAt).put("expires", entry.expires)
+        if (entry.notASecret) added.put("notASecret", true)
         val sorted = (kept + added).sortedBy { it.optString("fingerprint") }
         val array = JSONArray()
         sorted.forEach { array.put(it) }

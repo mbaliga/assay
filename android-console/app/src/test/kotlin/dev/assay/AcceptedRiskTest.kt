@@ -82,4 +82,15 @@ class AcceptedRiskTest {
         assertTrue(AcceptDraft("Only loads bundled pages").valid)
         assertFalse(AcceptDraft("Only loads bundled pages", days = 500).valid)
     }
+
+    @Test
+    fun `a not-a-secret mark round-trips through the accepted-risk file and report`() {
+        val e = AcceptedRiskEntry("c".repeat(64), "public sample value from the docs", "human:octocat", "2026-12-01", "2027-03-01", notASecret = true)
+        val text = AcceptedRiskEdit.addEntry(null, e)
+        assertTrue(text.contains("\"notASecret\": true"))
+        val plain = AcceptedRiskEdit.addEntry(null, e.copy(notASecret = false))
+        assertFalse(plain.contains("notASecret"))
+        val report = """{"schemaVersion":"1.0.0","source":{"present":true},"accepted":[{"fingerprint":"${"c".repeat(64)}","reason":"public sample value from the docs","acceptedBy":"human:octocat","acceptedAt":"2026-12-01","expires":"2027-03-01","notASecret":true}],"expired":[]}"""
+        assertTrue(AcceptedRiskReport.parse(report).accepted.values.single().notASecret)
+    }
 }

@@ -63,13 +63,16 @@ object ReleaseVerdicts {
     fun of(snapshot: FindingsSnapshot): ReleaseCheckResult {
         val index = snapshot.index
         val accepted = snapshot.findings.mapNotNull { f ->
-            // A committed secret can never be accepted; the engine refuses it, and so does this.
-            if (f.isSecret) null else snapshot.acceptanceFor(f)?.let { AcceptedItem(f, it) }
+            // A secret is accepted only when a person marked a low-confidence match "not a secret"; a provider-format
+            // key never is. The engine refuses the rest, and so does this.
+            snapshot.acceptanceFor(f)?.takeIf { !f.isSecret || (f.canBeMarkedNotASecret && it.notASecret) }?.let { AcceptedItem(f, it) }
         }
         val acceptedPrints = accepted.mapTo(HashSet()) { it.finding.fingerprint }
         val open = snapshot.findings.filter { it.fingerprint !in acceptedPrints }
-        val blocking = open.filter { it.severity in BLOCKING }.sortedWith(WORST_FIRST)
-        val toReview = open.filter { it.severity !in BLOCKING }.sortedWith(WORST_FIRST)
+        // A secret blocks whatever severity it carries: runs from before the engine floored Gitleaks at SEV1/SEV2
+        // published secrets as SEV3, and an unaccepted secret must never let a build read as ready.
+        val blocking = open.filter { it.severity in BLOCKING || it.isSecret }.sortedWith(WORST_FIRST)
+        val toReview = open.filter { it.severity !in BLOCKING && !it.isSecret }.sortedWith(WORST_FIRST)
         val complete = index.completeness == "COMPLETE"
         val gaps = if (complete) emptyList() else explanationLines(index.explanation)
         val verdict = when {

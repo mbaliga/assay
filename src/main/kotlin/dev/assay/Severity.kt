@@ -3,6 +3,16 @@ package dev.assay
 object SeverityPolicy {
     const val VERSION = "sev-map-v1"
 
+    /**
+     * Gitleaks rules that match on a keyword plus entropy rather than a provider's own key shape. Their matches are
+     * still treated as secrets (SEV2, blocking) until a person marks one "not a secret" in the accepted-risk file.
+     * Every other Gitleaks rule is provider-specific (AWS, GitHub, Stripe, private keys, ...) and is floored at SEV1.
+     */
+    val LOW_CONFIDENCE_SECRET_RULES: Set<String> = setOf("generic-api-key")
+
+    fun isLowConfidenceSecret(finding: Finding): Boolean =
+        finding.scanner == Scanner.GITLEAKS && finding.ruleId in LOW_CONFIDENCE_SECRET_RULES
+
     fun map(finding: Finding): Severity {
         val generic = finding.securitySeverity?.let {
             when {
@@ -18,10 +28,12 @@ object SeverityPolicy {
             SarifLevel.NOTE, SarifLevel.NONE -> Severity.SEV4
         }
 
+        // Every Gitleaks match is a secret in the scanned tree and blocks a release. Gitleaks' SARIF carries no level
+        // (and, in dir mode, no commit), so without this floor a real key would read as SEV3 and not block.
         val floor = when {
-            finding.scanner == Scanner.GITLEAKS &&
-                (finding.properties["assay.ruleClass"] == "committed-live-secret" ||
-                    !finding.properties["commit"].isNullOrBlank()) -> Severity.SEV1
+            finding.scanner == Scanner.GITLEAKS && isLowConfidenceSecret(finding) &&
+                finding.properties["assay.ruleClass"] != "committed-live-secret" -> Severity.SEV2
+            finding.scanner == Scanner.GITLEAKS -> Severity.SEV1
             finding.scanner == Scanner.OSV &&
                 finding.properties["cisaKev"].equals("true", ignoreCase = true) -> Severity.SEV1
             finding.scanner == Scanner.MOBSF &&

@@ -109,5 +109,44 @@ fun main() {
         check(bad.required("accepted").requireArray().values.isEmpty())
     }
 
+    // Real-shaped Gitleaks 8.30.1 SARIF from `gitleaks dir`: no level on the result or rule, and the
+    // commit fields in partialFingerprints are empty because dir mode reads the tree, not history.
+    fun gitleaksSarif(rule: String, file: String) = """{"${'$'}schema":"https://json.schemastore.org/sarif-2.1.0.json","version":"2.1.0","runs":[{"tool":{"driver":{"name":"gitleaks","semanticVersion":"v8.30.1","informationUri":"https://github.com/gitleaks/gitleaks","rules":[{"id":"$rule","shortDescription":{"text":"$rule"}}]}},"results":[{"message":{"text":"$rule has detected secret for file $file."},"ruleId":"$rule","locations":[{"physicalLocation":{"artifactLocation":{"uri":"$file"},"region":{"startLine":7,"startColumn":18,"endLine":7,"endColumn":58,"snippet":{"text":"REDACTED"}}}}],"partialFingerprints":{"commitSha":"","email":"","author":"","date":"","commitMessage":""},"properties":{"tags":[]}}]}]}"""
+
+    test("a secret in real Gitleaks dir-mode output blocks: a provider key is SEV1, a low-confidence match SEV2") {
+        val aws = Sarif.decode(Scanner.GITLEAKS, gitleaksSarif("aws-access-token", "app/src/main/Keys.kt")).single()
+        check(aws.severity == Severity.SEV1) { "a provider-format key must be SEV1, was ${aws.severity}" }
+        val generic = Sarif.decode(Scanner.GITLEAKS, gitleaksSarif("generic-api-key", "app/src/main/Config.kt")).single()
+        check(generic.severity == Severity.SEV2) { "a low-confidence secret must still block (SEV2), was ${generic.severity}" }
+        check(SeverityPolicy.isLowConfidenceSecret(generic) && !SeverityPolicy.isLowConfidenceSecret(aws))
+    }
+
+    test("only a low-confidence secret can be marked not a secret, and that mark still expires") {
+        val generic = Sarif.decode(Scanner.GITLEAKS, gitleaksSarif("generic-api-key", "app/src/main/Config.kt")).single()
+        val aws = Sarif.decode(Scanner.GITLEAKS, gitleaksSarif("aws-access-token", "app/src/main/Keys.kt")).single()
+        val osv = finding(Scanner.OSV, "GHSA-2", "9".repeat(64))
+        fun marked(fp: String, exp: String = "2027-03-01") = entry(fp, exp = exp, reason = "Public sample value from the vendor docs").replace("}", ",\"notASecret\":true}")
+        val parsed = AcceptedRiskFile.parse(file(marked(generic.fingerprint), marked(aws.fingerprint), marked(osv.fingerprint)))
+        check(parsed.all { it.notASecret })
+        val result = AcceptedRisk.evaluate(parsed, listOf(generic, aws, osv), today)
+        check(result.accepted.map { it.fingerprint } == listOf(generic.fingerprint)) { "only the low-confidence match is accepted" }
+        val refused = result.refused.associate { it.first.fingerprint to it.second }
+        check(refused[aws.fingerprint]!!.contains("rotate")) { "a provider key stays refused even when marked not a secret" }
+        check(refused[osv.fingerprint]!!.contains("secret-scanner")) { "notASecret is refused on a non-secret finding" }
+        // Without the mark, a low-confidence secret is still refused: accepting a risk is not the same as saying it is not a secret.
+        val plain = AcceptedRisk.evaluate(AcceptedRiskFile.parse(file(entry(generic.fingerprint))), listOf(generic), today)
+        check(plain.accepted.isEmpty() && plain.refused.single().second.contains("rotated"))
+        // The mark expires like any acceptance.
+        val old = AcceptedRisk.evaluate(AcceptedRiskFile.parse(file(marked(generic.fingerprint, exp = "2026-12-02"))), listOf(generic), today)
+        check(old.expired.size == 1 && old.accepted.isEmpty())
+        // It round-trips through the file and the published report; an unmarked entry is written without the field.
+        val text = AcceptedRiskFile.encode(parsed)
+        check(AcceptedRiskFile.parse(text) == parsed.sortedBy { it.fingerprint })
+        check(!AcceptedRiskFile.encode(AcceptedRiskFile.parse(file(entry(fpA)))).contains("notASecret"))
+        val report = AcceptedRisk.report(AcceptedRiskSource.Loaded(parsed, "1".repeat(64)), result, today)
+        check(report.contains("\"notASecret\": true") || report.contains("\"notASecret\":true"))
+        rejects(file(entry(fpA).replace("}", ",\"notASecret\":\"yes\"}")), "true or false")
+    }
+
     println("$passed accepted-risk assertions passed")
 }

@@ -69,6 +69,38 @@ class ReleaseVerdictTest {
     }
 
     @Test
+    fun `a secret blocks whatever severity it was published with, so an older SEV3 secret is not ready`() {
+        // Runs from before the engine floored Gitleaks published a secret as SEV3 (Gitleaks' SARIF has no level).
+        val secret = AuditFinding("%064x".format(7), "Gitleaks", "aws-access-token", "SEV3", "aws-access-token has detected secret", "app/Keys.kt", 7, 7, "REDACTED")
+        val r = ReleaseVerdicts.of(snapshot(listOf(secret, f(1, "SEV4"))))
+        assertEquals(Verdict.NOT_READY, r.verdict)
+        assertEquals(listOf(secret.fingerprint), r.blocking.map { it.fingerprint })
+        assertTrue(r.toReview.none { it.isSecret })
+    }
+
+    @Test
+    fun `only a low-confidence secret marked not a secret stops blocking`() {
+        val generic = AuditFinding("%064x".format(8), "Gitleaks", "generic-api-key", "SEV2", "generic-api-key has detected secret", "app/Config.kt", 8, 8, "REDACTED")
+        val aws = AuditFinding("%064x".format(9), "Gitleaks", "aws-access-token", "SEV1", "aws-access-token has detected secret", "app/Keys.kt", 9, 9, "REDACTED")
+        assertTrue(generic.canBeMarkedNotASecret)
+        assertFalse(aws.canBeMarkedNotASecret)
+        fun with(entries: List<AcceptedRiskEntry>, findings: List<AuditFinding>) = snapshot(findings).copy(
+            risk = AcceptedRiskReport(entries.associateBy { it.fingerprint }, emptyMap(), null, present = true),
+        )
+        fun mark(f: AuditFinding, notASecret: Boolean) =
+            AcceptedRiskEntry(f.fingerprint, "public sample value from the docs", "human:octocat", "2026-12-01", "2027-03-01", notASecret)
+
+        val marked = ReleaseVerdicts.of(with(listOf(mark(generic, true)), listOf(generic)))
+        assertEquals(Verdict.READY, marked.verdict)
+        assertEquals(listOf(generic.fingerprint), marked.accepted.map { it.finding.fingerprint })
+
+        // A plain acceptance (without notASecret) of a secret is ignored.
+        assertEquals(Verdict.NOT_READY, ReleaseVerdicts.of(with(listOf(mark(generic, false)), listOf(generic))).verdict)
+        // A provider-format key stays blocking even when marked.
+        assertEquals(Verdict.NOT_READY, ReleaseVerdicts.of(with(listOf(mark(aws, true)), listOf(aws))).verdict)
+    }
+
+    @Test
     fun `a partial run is never ready, says what was not checked, and blocking still wins`() {
         val explanation = "osv: Gradle dependencies of :app releaseRuntimeClasspath could not be resolved, so they were not checked; mobsf failed: MobSF did not become ready"
         val partial = ReleaseVerdicts.of(snapshot(listOf(f(1, "SEV3")), "PARTIAL", explanation))
