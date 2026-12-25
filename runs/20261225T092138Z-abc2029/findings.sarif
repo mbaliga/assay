@@ -2729,6 +2729,142 @@
           "ruleId": "assay.android.gradle.signing-password-committed"
         },
         {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureJava.java"
+                },
+                "region": {
+                  "endLine": 18,
+                  "snippet": {
+                    "text": "        HttpsURLConnection.setDefaultHostnameVerifier((host, session) -> true);"
+                  },
+                  "startLine": 18
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "The hostname verifier accepts every host, so TLS can be intercepted."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "bb276d56116f66e8d23476e831dd9f8e10cf7124bd4192da9a098d3f59e216aa"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.java.hostname-verifier-always-true",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.java.hostname-verifier-always-true"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureJava.java"
+                },
+                "region": {
+                  "endLine": 13,
+                  "snippet": {
+                    "text": "        public void checkServerTrusted(X509Certificate[] chain, String auth) {}"
+                  },
+                  "startLine": 13
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "checkServerTrusted accepts every certificate, so TLS can be intercepted."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "d2966ebc3d678302f3b1dd43d1d36f8467acc112b47fa16c8f01d3177f21a880"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.java.trust-all-certificates",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.java.trust-all-certificates"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureJava.java"
+                },
+                "region": {
+                  "endLine": 20,
+                  "snippet": {
+                    "text": "        Cipher.getInstance(\"AES/ECB/PKCS5Padding\");"
+                  },
+                  "startLine": 20
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "ECB mode, DES or RC4 do not protect data; use AES/GCM."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "a38c2749d55c3448dcd3a0ad4c28f9fd560e1a064327c6224d0ed1655bc8cb61"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.java.weak-cipher",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.java.weak-cipher"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureJava.java"
+                },
+                "region": {
+                  "endLine": 19,
+                  "snippet": {
+                    "text": "        web.getSettings().setAllowUniversalAccessFromFileURLs(true);"
+                  },
+                  "startLine": 19
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "WebView lets file:// pages read other files or any origin; a loaded page can read app data."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "976ccee0f8185c7db1db83df35d699fcb29861d9388e45d04163a36f55937295"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.java.webview-file-url-access",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.java.webview-file-url-access"
+        },
+        {
           "level": "note",
           "locations": [
             {
@@ -4602,6 +4738,50 @@
               },
               "shortDescription": {
                 "text": "A signing password is written into the build file; anyone with the repository can sign as you. Read it from an environment variable or a file outside the repository."
+              }
+            },
+            {
+              "id": "assay.android.java.hostname-verifier-always-true",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "The hostname verifier accepts every host, so TLS can be intercepted."
+              }
+            },
+            {
+              "id": "assay.android.java.trust-all-certificates",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "checkServerTrusted accepts every certificate, so TLS can be intercepted."
+              }
+            },
+            {
+              "id": "assay.android.java.weak-cipher",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "ECB mode, DES or RC4 do not protect data; use AES/GCM."
+              }
+            },
+            {
+              "id": "assay.android.java.webview-file-url-access",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "WebView lets file:// pages read other files or any origin; a loaded page can read app data."
               }
             },
             {
