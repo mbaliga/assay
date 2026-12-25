@@ -1,0 +1,54 @@
+// Deliberately insecure Kotlin in the forms Android Studio generates and current code uses: nullable
+// parameters, safe calls, scope functions and expression bodies. Not part of the build. Each line marked
+// "finding" must be reported (sample-e2e.yml); the lines marked "fine" must not.
+package dev.assaysample
+
+import android.app.Activity
+import android.net.http.SslError
+import android.webkit.SslErrorHandler
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import java.security.cert.X509Certificate
+import javax.net.ssl.X509TrustManager
+
+class NullableSsl : WebViewClient() {
+    override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) { handler?.proceed() } // finding
+}
+
+class ExpressionSsl : WebViewClient() {
+    override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) = handler.proceed() // finding
+}
+
+class CancelSsl : WebViewClient() {
+    override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) { handler?.cancel() } // fine
+}
+
+fun idiomaticWebView(w: WebView?) {
+    w?.addJavascriptInterface(Any(), "bridge") // finding
+    w?.settings?.apply { allowUniversalAccessFromFileURLs = true } // finding
+    with(w!!.settings) { allowFileAccessFromFileURLs = true } // finding
+    w.settings.allowUniversalAccessFromFileURLs = false // fine
+}
+
+object ExpressionTrustManager : X509TrustManager {
+    override fun checkClientTrusted(chain: Array<X509Certificate>?, authType: String?) = Unit
+    override fun checkServerTrusted(chain: Array<X509Certificate>?, authType: String?) = Unit // finding
+    override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
+}
+
+class DelegatingTrustManager(private val delegate: X509TrustManager) : X509TrustManager {
+    override fun checkClientTrusted(chain: Array<X509Certificate>?, authType: String?) = delegate.checkClientTrusted(chain, authType)
+    override fun checkServerTrusted(chain: Array<X509Certificate>?, authType: String?) = delegate.checkServerTrusted(chain, authType) // fine
+    override fun getAcceptedIssuers(): Array<X509Certificate> = delegate.acceptedIssuers
+}
+
+class DeepLinkActivity : Activity() {
+    fun open(w: WebView) {
+        intent.data?.let { w.loadUrl(it.toString()) } // finding
+    }
+
+    fun openExtra(w: WebView) {
+        val target = intent.getStringExtra("url") ?: return
+        w.loadUrl(target) // finding (reported on the val line above)
+    }
+}

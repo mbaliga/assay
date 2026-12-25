@@ -1,0 +1,8 @@
+name: Probe nested middle (temporary)
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  middle:
+    uses: $/.github/workflows/probe-nested-leaf.yml
