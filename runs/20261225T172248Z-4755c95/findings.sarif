@@ -3252,11 +3252,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 60,
+                  "endLine": 61,
                   "snippet": {
                     "text": "val objectVerifier = object : HostnameVerifier { override fun verify(hostname: String?, session: SSLSession?) = true } // finding"
                   },
-                  "startLine": 60
+                  "startLine": 61
                 }
               }
             }
@@ -3265,7 +3265,7 @@
             "text": "The hostname verifier accepts every host, so TLS can be intercepted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "b27482ee602d0f9a0bfbc5e6bef5f67aac918630512da1c83676a61824863108"
+            "assayFingerprint/v1": "1c40d10cc2b8326cfe9053fb36ac358217ffab856851185399e8113526cbd974"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3286,11 +3286,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 65,
+                  "endLine": 66,
                   "snippet": {
                     "text": "    override fun verify(hostname: String?, session: SSLSession?): Boolean { // finding\n        return true\n    }"
                   },
-                  "startLine": 63
+                  "startLine": 64
                 }
               }
             }
@@ -3299,7 +3299,7 @@
             "text": "The hostname verifier accepts every host, so TLS can be intercepted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "fb78f8dfac7e70af7555c9f6d37b33463f66f831dd02aa6c85df907b739b3b80"
+            "assayFingerprint/v1": "1f67b656f2fdae09904becab4aaf3669b41a8777270eb428fed42a2b8b29330a"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3320,11 +3320,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 69,
+                  "endLine": 70,
                   "snippet": {
                     "text": "    override fun verify(hostname: String, session: SSLSession): Boolean = true // finding"
                   },
-                  "startLine": 69
+                  "startLine": 70
                 }
               }
             }
@@ -3333,7 +3333,7 @@
             "text": "The hostname verifier accepts every host, so TLS can be intercepted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "5dc366c5cd40a640fb5dfee07aa07b6a395e94f679c7be0a57e6374c988be66c"
+            "assayFingerprint/v1": "8f6ce7b4331c854fad9256153f1b6bf56eb53def5824843ebe4ebda17099dd70"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3487,6 +3487,40 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
+                  "uri": "kotlin-fixture/IdiomaticKotlin.kt"
+                },
+                "region": {
+                  "endLine": 100,
+                  "snippet": {
+                    "text": "    PendingIntent.getActivity(ctx, 1, open, PendingIntent.FLAG_MUTABLE) // finding"
+                  },
+                  "startLine": 100
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A mutable PendingIntent wraps an implicit Intent; the app that receives it can redirect it to your private components. Use an explicit Intent or FLAG_IMMUTABLE."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "4a402adba2188f838fc2739215900c444404cc881283120b7e08f402900c49f2"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.pending-intent-mutable-implicit",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.pending-intent-mutable-implicit"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
                   "uri": "kotlin-fixture/InsecureReleaseKotlin.kt"
                 },
                 "region": {
@@ -3558,11 +3592,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 39,
+                  "endLine": 40,
                   "snippet": {
                     "text": "    override fun checkServerTrusted(chain: Array<X509Certificate>?, authType: String?) = Unit // finding"
                   },
-                  "startLine": 39
+                  "startLine": 40
                 }
               }
             }
@@ -3571,7 +3605,7 @@
             "text": "checkServerTrusted accepts every certificate, so TLS can be intercepted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "aa381244b67f86c442a1729ac377c5e1f41aa252807f0c21392879bedf53b8a4"
+            "assayFingerprint/v1": "1ed974219f4c43ae6a1e0f5cbb9e18397e1a13a23f43cbc428c92bfaec4a6bab"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3660,11 +3694,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 32,
+                  "endLine": 33,
                   "snippet": {
                     "text": "    w?.settings?.apply { allowUniversalAccessFromFileURLs = true } // finding"
                   },
-                  "startLine": 32
+                  "startLine": 33
                 }
               }
             }
@@ -3673,7 +3707,7 @@
             "text": "WebView lets file:// pages read other files or any origin; a loaded page can read app data."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "839a5bf49c7a3949a0784894143e610e08ddb341c2c1f0aee295c0921021fb16"
+            "assayFingerprint/v1": "ad12b7f9b7d2de6d6e28281b7572142ee7e643406ab763c9993458baca778b7b"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3694,11 +3728,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 33,
+                  "endLine": 34,
                   "snippet": {
                     "text": "    with(w!!.settings) { allowFileAccessFromFileURLs = true } // finding"
                   },
-                  "startLine": 33
+                  "startLine": 34
                 }
               }
             }
@@ -3707,7 +3741,7 @@
             "text": "WebView lets file:// pages read other files or any origin; a loaded page can read app data."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "d1f2c8d6e4d64c3bf1e6422d95dde7c0dfd773ae1a25c4104e2b8a3ab1293a9e"
+            "assayFingerprint/v1": "44598b1025e876554cbacdda5e86a02c80683f092e96794e749649834191e972"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3796,11 +3830,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 31,
+                  "endLine": 32,
                   "snippet": {
                     "text": "    w?.addJavascriptInterface(Any(), \"bridge\") // finding"
                   },
-                  "startLine": 31
+                  "startLine": 32
                 }
               }
             }
@@ -3809,7 +3843,7 @@
             "text": "addJavascriptInterface exposes native methods to web content."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "96f8f709c0ea67820a73de35f8d44586525ae14c73cfdd716e325189e407907e"
+            "assayFingerprint/v1": "029bb6f15b13d70d329514173bdc27b39dd59ded0b8b588ebad5c51f6d08a231"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3864,11 +3898,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 94,
+                  "endLine": 95,
                   "snippet": {
                     "text": "    web.loadUrl(launch.data.toString()) // finding"
                   },
-                  "startLine": 94
+                  "startLine": 95
                 }
               }
             }
@@ -3877,7 +3911,7 @@
             "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "deb3270969eb5efb180a85446e551966a67ef452c3bc3fec97cd5ec4dc7e728a"
+            "assayFingerprint/v1": "47eed8f79a3c46f3d2a4e397831ea4f14328c7b4827e8a236669ff17d8209432"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3932,11 +3966,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 51,
+                  "endLine": 52,
                   "snippet": {
                     "text": "        intent.data?.let { w.loadUrl(it.toString()) } // finding"
                   },
-                  "startLine": 51
+                  "startLine": 52
                 }
               }
             }
@@ -3945,7 +3979,7 @@
             "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "010fae6b461cab8bcf88bcf9a9797bb2c4dacd653046d1454ce0d97b86948d25"
+            "assayFingerprint/v1": "3c92d0272899e30c7c58cc5b700a2f28c7ece53e4037a905cdba2ae0bc2f90db"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3966,11 +4000,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 56,
+                  "endLine": 57,
                   "snippet": {
                     "text": "        val target = intent.getStringExtra(\"url\") ?: return\n        w.loadUrl(target) // finding (reported on the val line above)"
                   },
-                  "startLine": 55
+                  "startLine": 56
                 }
               }
             }
@@ -3979,7 +4013,7 @@
             "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "c25254d641baa91bc10c644ab953fcc141c0919deb91856dbbaad7a399a385e7"
+            "assayFingerprint/v1": "cc289c8c4e3139084ad2f444cb23388c38d8d6b40083b5899a5bc334a04da1f2"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4000,11 +4034,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 83,
+                  "endLine": 84,
                   "snippet": {
                     "text": "    fun query() { intent.data?.getQueryParameter(\"url\")?.let { web.loadUrl(it) } } // finding"
                   },
-                  "startLine": 83
+                  "startLine": 84
                 }
               }
             }
@@ -4013,7 +4047,7 @@
             "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "f5afc16fd96371d8cd91757c4b7dad808c980fc0fcbbf82e884029fdf131e493"
+            "assayFingerprint/v1": "9cc80f6ea9a0451ae86c934b5c396211eda742a55ca664cb924a16195d6d6a8e"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4034,11 +4068,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 86,
+                  "endLine": 87,
                   "snippet": {
                     "text": "        val url = intent.data?.getQueryParameter(\"url\") ?: return // finding\n        web.loadUrl(url)"
                   },
-                  "startLine": 85
+                  "startLine": 86
                 }
               }
             }
@@ -4047,41 +4081,7 @@
             "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "44c9947943162aa006926f1fa155de4a9dd2ef1bf89b31d85d9e952474db8ecb"
-          },
-          "properties": {
-            "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV2",
-            "originatingScanner": "semgrep",
-            "precision": "very-high",
-            "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
-            "scannerName": "Semgrep"
-          },
-          "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom"
-        },
-        {
-          "level": "error",
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": {
-                  "uri": "kotlin-fixture/IdiomaticKotlin.kt"
-                },
-                "region": {
-                  "endLine": 88,
-                  "snippet": {
-                    "text": "    fun nullableIntent() { intent?.data?.let { web.loadUrl(it.toString()) } } // finding"
-                  },
-                  "startLine": 88
-                }
-              }
-            }
-          ],
-          "message": {
-            "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
-          },
-          "partialFingerprints": {
-            "assayFingerprint/v1": "11ed50d1513ed74ed51cb2abdb9acf20a7a793e0dc8be007c7116b8ea22ec724"
+            "assayFingerprint/v1": "fc7ec91a344677d5e10a77e46b6351c09c8a06e4876b9b76d839c9700b0bb35b"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4104,7 +4104,7 @@
                 "region": {
                   "endLine": 89,
                   "snippet": {
-                    "text": "    fun asString() { intent.data?.toString()?.let { web.loadUrl(it) } } // finding"
+                    "text": "    fun nullableIntent() { intent?.data?.let { web.loadUrl(it.toString()) } } // finding"
                   },
                   "startLine": 89
                 }
@@ -4115,7 +4115,7 @@
             "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "3957299d33d763575cb414c883d193d7091943aead31d34270fad05f645323ab"
+            "assayFingerprint/v1": "cd34dff07c872564e3806025d5081dba24d8e6511fa2eeeffeacb23b4e867992"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4136,11 +4136,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 94,
+                  "endLine": 90,
                   "snippet": {
-                    "text": "    web.loadUrl(launch.data.toString()) // finding"
+                    "text": "    fun asString() { intent.data?.toString()?.let { web.loadUrl(it) } } // finding"
                   },
-                  "startLine": 94
+                  "startLine": 90
                 }
               }
             }
@@ -4149,7 +4149,41 @@
             "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "ec6d3fcd3ebd79f15714d4fbf18a70e32574d34bb4c73e7868ba56f30cd52b5a"
+            "assayFingerprint/v1": "0ee41a41d89c0409287d75ff9e0cbbd1edd571361d8ecb2bc49cda4da5c22cab"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/IdiomaticKotlin.kt"
+                },
+                "region": {
+                  "endLine": 95,
+                  "snippet": {
+                    "text": "    web.loadUrl(launch.data.toString()) // finding"
+                  },
+                  "startLine": 95
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "d241deaf685359685f39140d38a8ba586ce8eb70e550a00ca1f3dc15befe7f1a"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4204,11 +4238,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 19,
+                  "endLine": 20,
                   "snippet": {
                     "text": "    override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) { handler?.proceed() } // finding"
                   },
-                  "startLine": 19
+                  "startLine": 20
                 }
               }
             }
@@ -4217,7 +4251,7 @@
             "text": "onReceivedSslError calls proceed(), so the WebView accepts any certificate and TLS can be intercepted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "e7dfd11456b33e328a2526551efeed6abbc28f84f3d047ef9caeb453ec1bccd9"
+            "assayFingerprint/v1": "40ac82f5f97ec5045a0d736c885739c45c050da30f27191eabf8968f66e6ac54"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4238,11 +4272,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 23,
+                  "endLine": 24,
                   "snippet": {
                     "text": "    override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) = handler.proceed() // finding"
                   },
-                  "startLine": 23
+                  "startLine": 24
                 }
               }
             }
@@ -4251,7 +4285,7 @@
             "text": "onReceivedSslError calls proceed(), so the WebView accepts any certificate and TLS can be intercepted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "b3ed4e3dcd4fb46d51221f8c244b66247db00aec6e81d1813c07263820627f1a"
+            "assayFingerprint/v1": "94a23ccf82b480c7a23b6fa95cdfad153a3adf91df80632eeb6c7df2ae0223ff"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4306,11 +4340,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 77,
+                  "endLine": 78,
                   "snippet": {
                     "text": "    fun open() = getSharedPreferences(\"p\", MODE_WORLD_READABLE) // finding"
                   },
-                  "startLine": 77
+                  "startLine": 78
                 }
               }
             }
@@ -4319,7 +4353,7 @@
             "text": "World-readable or world-writable files can be read or changed by any app."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "5c1d6599544ed01fc369fc0d1e999d4267b6483c0d8dbd36a08f6d90750e90d6"
+            "assayFingerprint/v1": "753d8fa4b0deff52a159cdcfbff4b237cec1c0511799ca9e85f3f96efd11eea2"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
