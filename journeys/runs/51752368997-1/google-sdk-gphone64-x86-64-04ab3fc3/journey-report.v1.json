@@ -1,0 +1,219 @@
+{
+  "app": {
+    "apkSha256": "bfbc57abdd792d8ecb7a500884e36dd2bcac05f04e07e6cc70c7a091068ddc07",
+    "appId": "dev.assayjourney",
+    "sourceCommit": "e92e87ef0857534e064a72ab9ec0756f7fc9d326"
+  },
+  "device": {
+    "androidRelease": "14",
+    "densityDpi": 420,
+    "deviceKey": "google-sdk-gphone64-x86-64-04ab3fc3",
+    "kind": "emulator",
+    "manufacturer": "Google",
+    "model": "sdk_gphone64_x86_64",
+    "screenHeightPx": 2400,
+    "screenWidthPx": 1080,
+    "sdkInt": 34
+  },
+  "finishedAt": "2026-12-25T08:12:11.134233921Z",
+  "journeys": [
+    {
+      "durationMs": 50959,
+      "exitCode": 1,
+      "failure": {
+        "message": "Assertion is false: \"Checkout\" is visible",
+        "screenshot": "checkout-broken-on-purpose/screenshots/01-step-009-assertCondition-Checkout.png",
+        "step": "assertCondition {\"condition\":{\"visible\":{\"optional\":false,\"textRegex\":\"Checkout\"}}}",
+        "stepIndex": 9
+      },
+      "file": "checkout-broken-on-purpose.yaml",
+      "id": "checkout-broken-on-purpose",
+      "result": "FAILED",
+      "screenshots": [
+        {
+          "heightPx": 2400,
+          "path": "checkout-broken-on-purpose/screenshots/01-step-009-assertCondition-Checkout.png",
+          "playStoreIssues": [
+            "aspect ratio 2400:1080 is longer than 2:1"
+          ],
+          "playStoreReady": false,
+          "sha256": "d0e5d99b2d10bc9de449871ee4198bc6cb95efd3320fcfb4ff91e16e0d8c0ef7",
+          "source": "failure",
+          "widthPx": 1080
+        }
+      ],
+      "steps": [
+        {
+          "index": 1,
+          "label": "defineVariables MAESTRO_API_URL, MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED, MAESTRO_CLI_NO_ANALYTICS, MAESTRO_DEVICE_UDID, MAESTRO_DISABLE_UPDATE_CHECK, MAESTR",
+          "status": "COMPLETED"
+        },
+        {
+          "index": 2,
+          "label": "applyConfiguration {\"config\":{\"appId\":\"dev.assayjourney\"}}",
+          "status": "COMPLETED"
+        },
+        {
+          "index": 3,
+          "label": "runFlow {\"commands\":[{\"applyConfigurationCommand\":{\"config\":{\"appId\":\"dev.assayjourney\"},\"optional\":false}},{\"launchAppCommand\":{\"appId\":\"dev.assayjourney\",\"cle",
+          "status": "COMPLETED"
+        },
+        {
+          "index": 4,
+          "label": "applyConfiguration {\"config\":{\"appId\":\"dev.assayjourney\"}}",
+          "status": "COMPLETED"
+        },
+        {
+          "index": 5,
+          "label": "launchApp {\"appId\":\"dev.assayjourney\",\"clearState\":true}",
+          "status": "COMPLETED"
+        },
+        {
+          "index": 6,
+          "label": "waitForAnimationToEnd {\"timeout\":\"5000\"}",
+          "status": "COMPLETED"
+        },
+        {
+          "index": 7,
+          "label": "runFlow {\"commands\":[{\"launchAppCommand\":{\"appId\":\"dev.assayjourney\",\"optional\":false}},{\"assertConditionCommand\":{\"condition\":{\"visible\":{\"optional\":false,\"tex",
+          "status": "SKIPPED"
+        },
+        {
+          "index": 8,
+          "label": "assertCondition {\"condition\":{\"visible\":{\"optional\":false,\"textRegex\":\"Welcome\"}}}",
+          "status": "COMPLETED"
+        },
+        {
+          "index": 9,
+          "label": "assertCondition {\"condition\":{\"visible\":{\"optional\":false,\"textRegex\":\"Checkout\"}}}",
+          "status": "FAILED"
+        }
+      ],
+      "stepsDisagreeWithExitCode": false
+    },
+    {
+      "durationMs": 41486,
+      "exitCode": 0,
+      "failure": null,
+      "file": "greet.yaml",
+      "id": "greet",
+      "result": "PASSED",
+      "screenshots": [
+        {
+          "heightPx": 2400,
+          "path": "greet/screenshots/01-welcome.png",
+          "playStoreIssues": [
+            "aspect ratio 2400:1080 is longer than 2:1"
+          ],
+          "playStoreReady": false,
+          "sha256": "73f78ed21299115d591077d22dc7d11d01c718e8d9d288cd7ebe8bde0a2fb12c",
+          "source": "takeScreenshot",
+          "widthPx": 1080
+        },
+        {
+          "heightPx": 2400,
+          "path": "greet/screenshots/02-greeted.png",
+          "playStoreIssues": [
+            "aspect ratio 2400:1080 is longer than 2:1"
+          ],
+          "playStoreReady": false,
+          "sha256": "08df95fd50d93e58df6f0125a5cbd3d7586aa3a67988ac3bc577be4e42503399",
+          "source": "takeScreenshot",
+          "widthPx": 1080
+        }
+      ],
+      "steps": [
+        {
+          "index": 1,
+          "label": "defineVariables MAESTRO_API_URL, MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED, MAESTRO_CLI_NO_ANALYTICS, MAESTRO_DEVICE_UDID, MAESTRO_DISABLE_UPDATE_CHECK, MAESTR",
+          "status": "COMPLETED"
+        },
+        {
+          "index": 2,
+          "label": "applyConfiguration {\"config\":{\"appId\":\"dev.assayjourney\"}}",
+          "status": "COMPLETED"
+        },
+        {
+          "index": 3,
+          "label": "runFlow {\"commands\":[{\"applyConfigurationCommand\":{\"config\":{\"appId\":\"dev.assayjourney\"},\"optional\":false}},{\"launchAppCommand\":{\"appId\":\"dev.assayjourney\",\"cle",
+          "status": "COMPLETED"
+        },
+        {
+          "index": 4,
+          "label": "applyConfiguration {\"config\":{\"appId\":\"dev.assayjourney\"}}",
+          "status": "COMPLETED"
+        },
+        {
+          "index": 5,
+          "label": "launchApp {\"appId\":\"dev.assayjourney\",\"clearState\":true}",
+          "status": "COMPLETED"
+        },
+        {
+          "index": 6,
+          "label": "waitForAnimationToEnd {\"timeout\":\"5000\"}",
+          "status": "COMPLETED"
+        },
+        {
+          "index": 7,
+          "label": "runFlow {\"commands\":[{\"launchAppCommand\":{\"appId\":\"dev.assayjourney\",\"optional\":false}},{\"assertConditionCommand\":{\"condition\":{\"visible\":{\"optional\":false,\"tex",
+          "status": "SKIPPED"
+        },
+        {
+          "index": 8,
+          "label": "assertCondition {\"condition\":{\"visible\":{\"optional\":false,\"textRegex\":\"Welcome\"}}}",
+          "status": "COMPLETED"
+        },
+        {
+          "index": 9,
+          "label": "takeScreenshot {\"path\":\"welcome\"}",
+          "status": "COMPLETED"
+        },
+        {
+          "index": 10,
+          "label": "tapOnElement {\"longPress\":false,\"retryIfNoChange\":false,\"selector\":{\"optional\":false,\"textRegex\":\"Your name\"},\"waitUntilVisible\":false}",
+          "status": "COMPLETED"
+        },
+        {
+          "index": 11,
+          "label": "inputText {\"text\":\"Ada\"}",
+          "status": "COMPLETED"
+        },
+        {
+          "index": 12,
+          "label": "hideKeyboard",
+          "status": "COMPLETED"
+        },
+        {
+          "index": 13,
+          "label": "tapOnElement {\"longPress\":false,\"retryIfNoChange\":false,\"selector\":{\"optional\":false,\"textRegex\":\"Continue\"},\"waitUntilVisible\":false}",
+          "status": "COMPLETED"
+        },
+        {
+          "index": 14,
+          "label": "assertCondition {\"condition\":{\"visible\":{\"optional\":false,\"textRegex\":\"Hello, Ada\"}}}",
+          "status": "COMPLETED"
+        },
+        {
+          "index": 15,
+          "label": "takeScreenshot {\"path\":\"greeted\"}",
+          "status": "COMPLETED"
+        }
+      ],
+      "stepsDisagreeWithExitCode": false
+    }
+  ],
+  "kind": "assay-journeys",
+  "outcome": "SOME_FAILED",
+  "runId": "51752368997-1",
+  "schemaVersion": "1.0.0",
+  "startedAt": "2026-12-25T08:10:33.068930922Z",
+  "summary": {
+    "errored": 0,
+    "failed": 1,
+    "passed": 1
+  },
+  "tool": {
+    "name": "maestro",
+    "version": "2.13.0"
+  }
+}
