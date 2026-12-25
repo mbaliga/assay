@@ -38,7 +38,7 @@ class AiAssistant(private val provider: ModelProvider) {
     fun proposePatch(input: AiFindingInput, fileContents: String): PatchProposal {
         val completion = provider.complete(
             SYSTEM,
-            "TASK: patch\n${describe(input)}\nFile ${input.file}:\n```\n${fileContents.take(MAX_FILE)}\n```\nReply with one unified diff in a ```diff block, then one sentence of rationale.",
+            "TASK: patch\n${describe(input)}\nFile ${input.file}:\n```\n${Redaction.sanitize(fileContents).take(MAX_FILE)}\n```\nReply with one unified diff in a ```diff block, then one sentence of rationale.",
             2048,
         )
         val diff = fenced(completion.text, "diff") ?: throw AiException("The model did not return a diff block")

@@ -324,11 +324,14 @@ fun FindingDetailScreen(
     } else {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             AssayButton("Create issue", onClick = { actions.requestIssue(finding.fingerprint) }, enabled = !view.busy, secondary = true)
-            AssayButton("Propose a fix", onClick = { actions.askPropose(finding.fingerprint) }, enabled = !view.busy, secondary = true)
+            if (!finding.isCredential) {
+                AssayButton("Propose a fix", onClick = { actions.askPropose(finding.fingerprint) }, enabled = !view.busy, secondary = true)
+            }
             if (snapshot.acceptanceFor(finding) == null) {
                 AssayButton("Accept this risk", onClick = { actions.askAccept(finding.fingerprint) }, enabled = !view.busy, secondary = true)
             }
         }
+        if (finding.isCredential) Muted("This finding is about a password or key, so it is never sent to a model for a fix.", Modifier.padding(top = 6.dp))
         if (view.busy) Muted("Working with GitHub…", Modifier.padding(top = 6.dp))
     }
 

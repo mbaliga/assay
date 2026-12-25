@@ -485,8 +485,8 @@ class ConsoleViewModel(
         val view = ui.findingsView ?: return
         val state = ui.targets.firstOrNull { it.target.key == view.key } ?: return
         val finding = (state.findings as? FindingsLoad.Ready)?.snapshot?.findings?.firstOrNull { it.fingerprint == fingerprint } ?: return
-        if (finding.isSecret) {
-            mutateView { it.copy(message = UiMessage("Secret findings are never sent to a model.", true)) }
+        if (finding.isCredential) {
+            mutateView { it.copy(message = UiMessage("Findings about a password or key are never sent to a model.", true)) }
             return
         }
         mutateView { it.copy(proposeAsk = true, detail = fingerprint, message = null) }
@@ -911,7 +911,7 @@ class ConsoleViewModel(
         val fingerprint = view.detail ?: return
         val state = ui.targets.firstOrNull { it.target.key == view.key } ?: return
         val finding = (state.findings as? FindingsLoad.Ready)?.snapshot?.findings?.firstOrNull { it.fingerprint == fingerprint }
-        if (finding == null || finding.isSecret) {
+        if (finding == null || finding.isCredential) {
             mutateView { it.copy(proposeAsk = false) }
             return
         }

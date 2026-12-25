@@ -215,5 +215,39 @@ fun main() {
         check(failing.written == 0 && failing.failed == 3)
     }
 
+    test("a password or key finding is never sent to a model, and a file is redacted before any patch request") {
+        listOf(
+            "assay.android.gradle.signing-password-committed", "assay.android.gradle-properties-signing-password",
+            "assay.backend.service-role-jwt", "assay.backend.service-account-key-file", "assay.backend.admin-key-in-client",
+            "android_hardcoded_secret", "some-api-key-rule",
+        ).forEach { rule ->
+            check(fails { AiFindingInput.of("b".repeat(64), Scanner.SEMGREP, rule, Severity.SEV2, "m", "app/build.gradle", 3, "x") }) { "$rule was sent" }
+        }
+        check(fails { AiFindingInput.of("b".repeat(64), Scanner.MOBSF, "hardcoded_api_key", Severity.SEV2, "m", "AndroidManifest.xml", 1, "x") })
+        val scripted = Scripted("```diff\n--- a/app/src/Web.kt\n+++ b/app/src/Web.kt\n@@ -1 +1 @@\n-a\n+b\n```\nBecause.")
+        val file = "val pw = 1\nstorePassword \"a1!\"\nKEYSTORE_PASSWORD=p@ss\nSTORE_PASS=hunter2\nval key = \"AIzaSyA1234567890abcdefghijklmnopqrstuv\"\nkeyPass: 'x9#'\n"
+        runCatching { AiAssistant(scripted).proposePatch(input(), file) }
+        listOf("a1!", "p@ss", "hunter2", "AIzaSyA1234567890abcdefghijklmnopqrstuv", "x9#").forEach {
+            check(!scripted.lastUser.contains(it)) { "$it reached the model: ${scripted.lastUser}" }
+        }
+    }
+
+    test("redaction catches short and symbol passwords, STORE_PASS, Groovy calls and Google keys, and leaves ordinary words") {
+        val text = "storePassword \"a1!\" KEYSTORE_PASSWORD=p@ss STORE_PASS=hunter2 keyPass='x9#' dbPassword: s3cr3t " +
+            "clientSecret=abc AIzaSyA1234567890abcdefghijklmnopqrstuv sk_live_abcdefghij1234 github_pat_11ABCDEFGHIJKLMNOPQRST_xyz"
+        val safe = Redaction.sanitize(text)
+        listOf("a1!", "p@ss", "hunter2", "x9#", "s3cr3t", "AIzaSy", "sk_live_", "github_pat_11").forEach {
+            check(!safe.contains(it)) { "$it was not redacted: $safe" }
+        }
+        check(!Redaction.containsSecret(safe)) { safe }
+        check(Redaction.sanitize(safe) == safe) { "sanitizing twice changes nothing" }
+        val ordinary = "val bypass = true; compass: Compass; passengers = 4"
+        check(Redaction.sanitize(ordinary) == ordinary) { Redaction.sanitize(ordinary) }
+        // Bounded matching: a long run of key-like text is handled quickly.
+        val started = System.nanoTime()
+        Redaction.sanitize("a_".repeat(50_000) + "password")
+        check(System.nanoTime() - started < 2_000_000_000L) { "redaction is too slow on long input" }
+    }
+
     println("$passed AI assertions passed")
 }

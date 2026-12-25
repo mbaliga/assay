@@ -139,6 +139,17 @@ class ReleaseVerdictTest {
     }
 
     @Test
+    fun `password and key findings are marked as credentials, so they are never offered to a model`() {
+        fun finding(scanner: String, rule: String) = AuditFinding("%064x".format(11), scanner, rule, "SEV2", "m", "app/build.gradle", 1, 1, "")
+        assertTrue(finding("Gitleaks", "generic-api-key").isCredential)
+        assertTrue(finding("Semgrep", "assay.android.gradle.signing-password-committed").isCredential)
+        assertTrue(finding("Semgrep", "assay.backend.service-account-key-file").isCredential)
+        assertTrue(finding("MobSF", "android_hardcoded_secret").isCredential)
+        assertFalse(finding("Semgrep", "assay.android.webview-javascript-enabled").isCredential)
+        assertFalse(finding("OSV-Scanner", "GHSA-1234").isCredential)
+    }
+
+    @Test
     fun `a partial run is never ready, says what was not checked, and blocking still wins`() {
         val explanation = "osv: Gradle dependencies of :app releaseRuntimeClasspath could not be resolved, so they were not checked; mobsf failed: MobSF did not become ready"
         val partial = ReleaseVerdicts.of(snapshot(listOf(f(1, "SEV3")), "PARTIAL", explanation))

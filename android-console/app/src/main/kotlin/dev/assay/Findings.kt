@@ -35,6 +35,12 @@ data class AuditFinding(
      */
     val canBeMarkedNotASecret: Boolean get() = isSecret && ruleId in LOW_CONFIDENCE_SECRET_RULES
 
+    /**
+     * A finding whose evidence is a password or key: every secret, Assay's committed-password and admin-key rules, and
+     * any rule whose id names one. It is never sent to a model. Mirrors the engine's CredentialRules.
+     */
+    val isCredential: Boolean get() = isSecret || ruleId in CREDENTIAL_RULES || CREDENTIAL_NAMED.containsMatchIn(ruleId)
+
     /** `release` or `debug`: which APK MobSF scanned. Null for other scanners or older runs. */
     val apkVariant: String? get() = properties[PROP_APK_VARIANT]
 
@@ -72,6 +78,15 @@ data class AuditFinding(
     companion object {
         const val SCANNER_GITLEAKS = "Gitleaks"
         val LOW_CONFIDENCE_SECRET_RULES = setOf("generic-api-key")
+        val CREDENTIAL_RULES = setOf(
+            "assay.android.gradle.signing-password-committed",
+            "assay.android.gradle.groovy-signing-password-committed",
+            "assay.android.gradle-properties-signing-password",
+            "assay.backend.service-role-jwt",
+            "assay.backend.service-account-key-file",
+            "assay.backend.admin-key-in-client",
+        )
+        private val CREDENTIAL_NAMED = Regex("(?i)(secret|password|passwd|credential|api[_.-]?key|private[_.-]?key|token|hardcoded)")
         const val SCANNER_MOBSF = "MobSF"
         val SCANNERS = listOf("Gitleaks", "Semgrep", "OSV-Scanner", "MobSF")
         val SEVERITIES = listOf("SEV1", "SEV2", "SEV3", "SEV4")
