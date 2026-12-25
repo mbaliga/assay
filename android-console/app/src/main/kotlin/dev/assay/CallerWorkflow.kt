@@ -17,22 +17,27 @@ object CallerWorkflow {
         require(assayRef.matches(Regex("[A-Za-z0-9._/-]{1,100}")) && !assayRef.contains("..")) { "Invalid ref" }
         require(runsOn.matches(Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,63}"))) { "Invalid runner label" }
         require(settings.apk.matches(APK_PATTERN) && !settings.apk.contains("..")) { "Invalid APK pattern" }
+        require(settings.gradleDir.matches(DIR_PATTERN) && !settings.gradleDir.contains("..")) { "Invalid Gradle folder" }
         return TEMPLATE.replace("@@REF@@", assayRef).replace("@@RUNS_ON@@", runsOn)
             .replace("@@APK@@", settings.apk).replace("@@EPHEMERAL@@", settings.ephemeralRunner.toString())
+            .replace("@@GRADLE_DIR@@", settings.gradleDir)
             .replace("§", "$")
     }
 
     /** Choices a person makes by editing the installed workflow, kept when the app updates it. */
-    data class Settings(val apk: String = "", val ephemeralRunner: Boolean = false)
+    data class Settings(val apk: String = "", val ephemeralRunner: Boolean = false, val gradleDir: String = "")
 
     private val APK_PATTERN = Regex("[A-Za-z0-9._/*-]{0,200}")
+    private val DIR_PATTERN = Regex("[A-Za-z0-9._/-]{0,200}")
 
     /** The [Settings] an installed caller holds; the defaults for any it does not hold or that are not valid. */
     fun settingsIn(text: String): Settings {
         val apk = Regex("""(?m)^\s+apk:\s*'([^'\n]*)'\s*$""").find(text)?.groupValues?.get(1)
             ?.takeIf { it.matches(APK_PATTERN) && !it.contains("..") }.orEmpty()
         val ephemeral = Regex("""(?m)^\s+ephemeral_runner:\s*(true|false)\s*$""").find(text)?.groupValues?.get(1) == "true"
-        return Settings(apk, ephemeral)
+        val gradleDir = Regex("""(?m)^\s+gradle_dir:\s*'([^'\n]*)'\s*$""").find(text)?.groupValues?.get(1)
+            ?.takeIf { it.matches(DIR_PATTERN) && !it.contains("..") }.orEmpty()
+        return Settings(apk, ephemeral, gradleDir)
     }
 
     /** The runner label an existing caller defaults to, so an update keeps a self-hosted runner. Null: none found. */
@@ -104,6 +109,10 @@ jobs:
       # as a path pattern such as 'app/build/outputs/apk/prod/release/*.apk'. Empty: the app module's, and
       # the others are reported as not checked. Kept when the Assay app updates this file.
       apk: '@@APK@@'
+      # The folder of the Gradle build when it is not at the root of the repository. Empty: the root, or the
+      # android/ folder when only that holds one (React Native, Flutter, Capacitor). The whole repository is
+      # still scanned. Kept when the Assay app updates this file.
+      gradle_dir: '@@GRADLE_DIR@@'
   decide:
     if: §{{ inputs.decision == 'approve' || inputs.decision == 'reject' }}
     permissions:

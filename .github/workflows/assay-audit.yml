@@ -29,6 +29,10 @@ on:
         description: Subdirectory of the checkout to scan.
         type: string
         default: '.'
+      gradle_dir:
+        description: 'Folder of the Gradle build, relative to target_dir. Empty: target_dir itself, or android/ when only that holds a Gradle build (React Native, Flutter, Capacitor). Everything under target_dir is still scanned.'
+        type: string
+        default: ''
       output_branch:
         description: Branch that receives the ratified .assay/ tree.
         type: string
@@ -132,6 +136,7 @@ jobs:
     env:
       INPUT_EPHEMERAL_RUNNER: ${{ inputs.ephemeral_runner }}
       INPUT_TARGET_DIR: ${{ inputs.target_dir }}
+      INPUT_GRADLE_DIR: ${{ inputs.gradle_dir }}
       INPUT_APK_VARIANT: ${{ inputs.apk_variant }}
       INPUT_RUNS_ON: ${{ inputs.runs_on }}
     steps:
@@ -140,6 +145,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$INPUT_TARGET_DIR" =~ ^[A-Za-z0-9._/-]+$ && "$INPUT_TARGET_DIR" != *..* ]] || { echo "invalid target_dir"; exit 1; }
+          [[ -z "$INPUT_GRADLE_DIR" || ( "$INPUT_GRADLE_DIR" =~ ^[A-Za-z0-9._/-]+$ && "$INPUT_GRADLE_DIR" != *..* ) ]] || { echo "invalid gradle_dir"; exit 1; }
           [[ "$INPUT_APK_VARIANT" =~ ^(release|debug)$ ]] || { echo "invalid apk_variant"; exit 1; }
           [[ "$INPUT_RUNS_ON" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ ]] || { echo "invalid runs_on"; exit 1; }
 
@@ -173,6 +179,20 @@ jobs:
           submodules: ${{ inputs.submodules && 'recursive' || 'false' }}
           persist-credentials: false
 
+      # The folder the Gradle build runs in: gradle_dir, else target_dir, else its android/ folder when only that
+      # holds a Gradle build (React Native, Flutter, Capacitor). The audit job finds it the same way.
+      - name: Find the Gradle build
+        id: gradle
+        shell: bash
+        working-directory: target/${{ inputs.target_dir }}
+        run: |
+          set -euo pipefail
+          is_gradle() { [[ -f "$1/settings.gradle" || -f "$1/settings.gradle.kts" || -f "$1/build.gradle" || -f "$1/build.gradle.kts" ]]; }
+          dir="${INPUT_GRADLE_DIR:-.}"
+          if [[ -z "$INPUT_GRADLE_DIR" ]] && ! is_gradle . && is_gradle android; then dir=android; fi
+          echo "Gradle build: $dir"
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+
       # Only for the Gradle init scripts under rules/gradle; nothing here is built or run as Assay.
       - name: Check out Assay
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -202,7 +222,7 @@ jobs:
       - name: Resolve Gradle dependencies for OSV
         if: steps.gate.outputs.build == 'true' && inputs.resolve_dependencies && contains(inputs.scanners, 'osv')
         shell: bash
-        working-directory: target/${{ inputs.target_dir }}
+        working-directory: target/${{ inputs.target_dir }}/${{ steps.gradle.outputs.dir }}
         run: |
           set -uo pipefail
           REPORT="$RUNNER_TEMP/assay-handoff/lock-report.tsv"
@@ -213,7 +233,7 @@ jobs:
           fi
           # Resolved even when lockfiles are committed: Gradle's own list of the modules that ship (the
           # report's module lines) is what the audit checks coverage against, and a committed lockfile may be
-          # older than the build.
+          # older than the build. The audit job keeps a committed lockfile and only adds to it.
           if [[ ! -f gradlew ]]; then
             echo "::warning::No Gradle wrapper; dependencies cannot be resolved and will be reported as not checked."
             exit 0
@@ -235,7 +255,7 @@ jobs:
       - name: Build the target APK
         if: steps.gate.outputs.build == 'true' && inputs.build_apk
         shell: bash
-        working-directory: target/${{ inputs.target_dir }}
+        working-directory: target/${{ inputs.target_dir }}/${{ steps.gradle.outputs.dir }}
         run: |
           set -uo pipefail
           chmod +x ./gradlew
@@ -308,6 +328,7 @@ jobs:
     env:
       INPUT_SOURCE_REF: ${{ inputs.source_ref }}
       INPUT_SOURCE_REPOSITORY: ${{ inputs.source_repository }}
+      INPUT_GRADLE_DIR: ${{ inputs.gradle_dir }}
       INPUT_TARGET_DIR: ${{ inputs.target_dir }}
       INPUT_OUTPUT_BRANCH: ${{ inputs.output_branch }}
       INPUT_SCANNERS: ${{ inputs.scanners }}
@@ -328,6 +349,7 @@ jobs:
           [[ "$INPUT_SCANNERS" =~ ^(gitleaks|semgrep|osv|mobsf)(,(gitleaks|semgrep|osv|mobsf))*$ ]] || { echo "invalid scanners"; exit 1; }
           [[ "$INPUT_OUTPUT_BRANCH" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$ && "$INPUT_OUTPUT_BRANCH" != *..* ]] || { echo "invalid output_branch"; exit 1; }
           [[ "$INPUT_TARGET_DIR" =~ ^[A-Za-z0-9._/-]+$ && "$INPUT_TARGET_DIR" != *..* ]] || { echo "invalid target_dir"; exit 1; }
+          [[ -z "$INPUT_GRADLE_DIR" || ( "$INPUT_GRADLE_DIR" =~ ^[A-Za-z0-9._/-]+$ && "$INPUT_GRADLE_DIR" != *..* ) ]] || { echo "invalid gradle_dir"; exit 1; }
           [[ "$INPUT_SEMGREP_CONFIG" =~ ^[A-Za-z0-9._/-]+$ && "$INPUT_SEMGREP_CONFIG" != *..* ]] || { echo "invalid semgrep_config"; exit 1; }
           [[ "$INPUT_GITLEAKS_CONFIG" =~ ^[A-Za-z0-9._/-]*$ && "$INPUT_GITLEAKS_CONFIG" != *..* ]] || { echo "invalid gitleaks_config"; exit 1; }
           [[ "$INPUT_APK_VARIANT" =~ ^(release|debug)$ ]] || { echo "invalid apk_variant"; exit 1; }
@@ -455,7 +477,7 @@ jobs:
           H="$RUNNER_TEMP/assay-handoff"
           if [[ ! -d "$H" ]]; then echo "::warning::The build job handed over no files."; exit 0; fi
           ROOT="$(realpath "$GITHUB_WORKSPACE/target")"
-          taken=0
+          taken=0; merged=0
           while IFS= read -r -d '' f; do
             rel="${f#"$H/tree/"}"
             [[ "$rel" != *..* && "$rel" != /* && "$rel" != .git/* ]] || continue
@@ -463,9 +485,22 @@ jobs:
             [[ -d "$dir" ]] || { echo "Skipped $rel (not in this checkout)"; continue; }
             dest="$(realpath -m "$ROOT/$rel")"
             [[ "$dest" == "$ROOT/"* ]] || { echo "Skipped $rel (leads outside the checkout)"; continue; }
-            cp "$f" "$dest"; taken=$((taken + 1))
+            if [[ -f "$dest" && ! -L "$dest" ]]; then
+              # A committed lockfile is kept as it is. The build's resolution is only added to it, so OSV checks
+              # every dependency in either and the build can never take a reviewed entry away.
+              if ! cmp -s "$f" "$dest"; then
+                added="$(grep -v -e '^#' -e '^empty=' -e '^[[:space:]]*$' "$f" | grep -vxF -f "$dest" || true)"
+                if [[ -n "$added" ]]; then
+                  printf '%s\n' "$added" >> "$dest"
+                  echo "::warning::$(printf '%s\n' "$added" | wc -l) dependency line(s) the build resolved are not in the committed ${rel}; both are checked."
+                fi
+              fi
+              merged=$((merged + 1))
+            else
+              cp "$f" "$dest"; taken=$((taken + 1))
+            fi
           done < <(find "$H/tree" -type f -name gradle.lockfile -print0 2>/dev/null)
-          echo "Took $taken lockfile(s)."
+          echo "Took $taken lockfile(s); kept $merged committed lockfile(s), with what the build resolved added."
           if [[ -f "$H/lock-report.tsv" ]]; then echo "ASSAY_GRADLE_LOCK_REPORT=$H/lock-report.tsv" >> "$GITHUB_ENV"; fi
           if [[ -f "$H/not-built" ]]; then echo "ASSAY_TARGET_NOT_BUILT=self-hosted-not-ephemeral" >> "$GITHUB_ENV"; fi
           if [[ -f "$H/apk-variant" ]]; then
@@ -560,6 +595,11 @@ jobs:
             --tool-lock "$RUNNER_TEMP/assay-tool-lock.json" --tools "$RUNNER_TEMP/assay-tools"
             --scanners "$INPUT_SCANNERS" --semgrep-config "$GITHUB_WORKSPACE/assay-engine/$INPUT_SEMGREP_CONFIG"
             --work-dir "$WORK" --ai "$INPUT_AI" --online)
+          # The Gradle build's folder, found as the build job found it.
+          is_gradle() { [[ -f "$1/settings.gradle" || -f "$1/settings.gradle.kts" || -f "$1/build.gradle" || -f "$1/build.gradle.kts" ]]; }
+          GRADLE_DIR="${INPUT_GRADLE_DIR:-.}"
+          if [[ -z "$INPUT_GRADLE_DIR" ]] && ! is_gradle "$SCAN_DIR" && is_gradle "$SCAN_DIR/android"; then GRADLE_DIR=android; fi
+          [[ "$GRADLE_DIR" == "." ]] || ARGS+=(--gradle-dir "$GRADLE_DIR")
           if [[ -n "$INPUT_GITLEAKS_CONFIG" && "$INPUT_SCANNERS" == *gitleaks* ]]; then
             ARGS+=(--gitleaks-config "$GITHUB_WORKSPACE/assay-engine/$INPUT_GITLEAKS_CONFIG")
           fi
@@ -573,7 +613,7 @@ jobs:
             # The APKs the build job handed over, at their paths in the target. scripts/select-apk.sh picks the one
             # MobSF scans (the app module's, universal with ABI splits) and lists every other folder's APK, whatever
             # its name, so another app module or flavour is never left out of "not checked".
-            APK_ROOT="$RUNNER_TEMP/assay-handoff/tree/$INPUT_TARGET_DIR"
+            APK_ROOT="$RUNNER_TEMP/assay-handoff/tree/$INPUT_TARGET_DIR/$GRADLE_DIR"
             SEL="$RUNNER_TEMP/assay-apk-select"
             bash "$GITHUB_WORKSPACE/assay-engine/scripts/select-apk.sh" "$APK_ROOT" "$VARIANT" "$INPUT_APK" "$SEL"
             APK=""; NOT_SCANNED="$(cat "$SEL/not-scanned")"

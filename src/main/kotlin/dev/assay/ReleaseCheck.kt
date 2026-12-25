@@ -141,9 +141,26 @@ object ReleaseCheck {
 
     fun isGradleBuild(repo: Path): Boolean = GRADLE_BUILD_FILES.any { repo.resolve(it).isRegularFile() }
 
-    /** True when OSV-Scanner has a Gradle inventory it can read somewhere in the repository. */
+    /**
+     * The folder of the Gradle build: [gradleDir] when given; otherwise the repository root when it is a Gradle build,
+     * or android/ when only that is (React Native, Flutter, Capacitor). The workflow finds it the same way.
+     */
+    fun gradleRoot(repo: Path, gradleDir: String?): Path {
+        if (!gradleDir.isNullOrBlank() && gradleDir != ".") {
+            val dir = repo.resolve(gradleDir).normalize()
+            require(dir.startsWith(repo.normalize())) { "the Gradle folder must be inside the repository" }
+            return dir
+        }
+        if (isGradleBuild(repo)) return repo
+        return listOf("android").map(repo::resolve).firstOrNull { isGradleBuild(it) } ?: repo
+    }
+
+    /**
+     * True when a gradle.lockfile is somewhere in the repository. Gradle's verification metadata does not count: it
+     * can cover a whole group by a trusted key and list none of its versions, so it says nothing about which
+     * dependencies ship. OSV-Scanner still reads it, as an extra.
+     */
     fun hasGradleLockfile(repo: Path): Boolean {
-        if (repo.resolve("gradle/verification-metadata.xml").isRegularFile()) return true
         var found = false
         Files.walkFileTree(
             repo,
@@ -219,11 +236,10 @@ object ReleaseCheck {
         if (!isGradleBuild(repo)) return emptyList()
         val gaps = mutableListOf<String>()
         // Coverage is judged per module (strict review M1): one module's lockfile says nothing about another's
-        // dependencies. Gradle's verification metadata is project-wide, so it covers every module.
+        // dependencies. Gradle's verification metadata never counts as coverage (see hasGradleLockfile).
         val reportLines = lockReport?.let { runCatching { Files.readAllLines(it) }.getOrNull() }?.filter { it.isNotBlank() }
         val gradleModules = reportLines?.mapNotNull { MODULE_LINE.matchEntire(it) }.orEmpty()
         val missing = when {
-            repo.resolve("gradle/verification-metadata.xml").isRegularFile() -> emptyList()
             // Gradle's own view of what ships, from the lockfile step; the settings-file reading is the fallback.
             gradleModules.isNotEmpty() -> gradleModules.filter { m ->
                 val dir = repo.resolve(m.groupValues[2]).normalize()

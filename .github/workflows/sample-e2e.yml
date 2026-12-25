@@ -161,6 +161,11 @@ jobs:
           mobsf = [r for r in results if r['properties']['scannerName'] == 'MobSF']
           variants = {r['properties'].get('assay.apkVariant') for r in mobsf}
           assert variants == {'release'}, variants
+          # Real MobSF 4.5.1 report: every finding keeps its own rule name (code_analysis puts the rule in the key
+          # and the files beside the metadata), and no code finding is left without a file.
+          assert not any(r['ruleId'] in ('metadata', 'findings', 'summary', 'mobsf-finding') for r in mobsf), sorted({r['ruleId'] for r in mobsf})
+          assert not any(uri(r).startswith('mobsf/code_analysis') for r in mobsf), sorted({uri(r) for r in mobsf})
+          print('mobsf rules:', sorted({(r['properties'].get('mobsf.section'), r['ruleId']) for r in mobsf}))
           debuggable = [r for r in mobsf if r['ruleId'] == 'app_is_debuggable']
           assert debuggable, sorted({r['ruleId'] for r in mobsf})
           assert all('assay.expectedInDebugBuild' not in r['properties'] for r in debuggable), debuggable

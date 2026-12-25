@@ -52,6 +52,8 @@ data class AuditConfig(
     val gradleLockReport: Path? = null,
     /** Why the workflow did not run the target's build (no APK, no resolved lockfiles); null when it ran or was not asked for. */
     val targetNotBuilt: String? = null,
+    /** The folder of the Gradle build, relative to the repository; null: the root, or android/ (see ReleaseCheck.gradleRoot). */
+    val gradleDir: String? = null,
 )
 
 data class AuditResult(
@@ -130,7 +132,8 @@ class AuditRunner(
             "build: the target was not built because $it, so its APK and resolved dependencies were not checked " +
                 "(build on GitHub's runners, or on a self-hosted runner that takes one job, with ephemeral_runner: true)"
         }) + (if (successes.any { it.scanner == Scanner.OSV }) {
-            ReleaseCheck.gradleGaps(config.repo.toAbsolutePath().normalize(), config.gradleLockReport).map { "osv: $it" }
+            val repo = config.repo.toAbsolutePath().normalize()
+            ReleaseCheck.gradleGaps(ReleaseCheck.gradleRoot(repo, config.gradleDir), config.gradleLockReport).map { "osv: $it" }
         } else {
             emptyList()
         }) + (if (successes.any { it.scanner == Scanner.MOBSF }) {
@@ -508,6 +511,11 @@ object AuditCli {
             remoteName = options.optional("--remote-name") ?: "origin",
             fonebrewProjectHint = options.optional("--fonebrew-project-hint"),
             gradleLockReport = options.optional("--gradle-lock-report")?.let(Path::of),
+            gradleDir = options.optional("--gradle-dir")?.takeIf { it.isNotBlank() && it != "." }?.also {
+                if (!it.matches(Regex("[A-Za-z0-9._/-]{1,200}")) || it.split('/').any { part -> part == ".." } || it.startsWith("/")) {
+                    throw AuditConfigException("--gradle-dir takes a folder inside the repository")
+                }
+            },
             targetNotBuilt = options.optional("--target-not-built")?.also {
                 if (!it.matches(Regex("[A-Za-z0-9 ,.'()-]{1,200}"))) throw AuditConfigException("--target-not-built takes a short plain reason")
             },

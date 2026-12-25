@@ -40,6 +40,28 @@ fun main() {
         check(out.all { it.properties[ReleaseCheck.APK_VARIANT] == "debug" })
     }
 
+    test("MobSF 4.x code, file and binary sections keep their rule names and files") {
+        val report = """{"code_analysis":{"findings":{"android_webview_ignore_ssl":{"files":{"com/example/net/Web.java":"41,58","com/example/net/Other.java":"7"},
+              "metadata":{"cvss":7.4,"cwe":"CWE-295","description":"WebView ignores SSL Certificate errors","severity":"high","masvs":"MSTG-NETWORK-3"}}},
+              "summary":{"high":1,"warning":0,"info":0,"secure":0,"suppressed":0}},
+            "file_analysis":[{"finding":"Certificate/Key Files Hardcoded inside the App.","files":[{"file_path":"assets/upload.jks"},{"file_path":"res/raw/pin.cer"}]}],
+            "binary_analysis":[{"name":"lib/arm64-v8a/libx.so","nx":{"is_nx":false,"severity":"high","description":"The binary does not have NX bit set"}}],
+            "certificate_analysis":{"certificate_findings":[["high","Application is signed with a debug certificate","Signed Application"]]}}"""
+        val found = MobSfAdapter.normalize(report, base)
+        val code = found.filter { it.ruleId == "android_webview_ignore_ssl" }
+        check(code.map { it.location.file to it.location.startLine }.toSet() == setOf("com/example/net/Web.java" to 41, "com/example/net/Other.java" to 7)) { code.map { it.location }.toString() }
+        check(code.all { it.severity == Severity.SEV2 })
+        check(found.none { it.ruleId == "metadata" || it.ruleId == "findings" || it.ruleId == "summary" }) { found.map { it.ruleId }.toString() }
+        val keystore = found.single { it.location.file == "mobsf/apk/assets/upload.jks" }
+        check(keystore.ruleId == "mobsf_file_private_key_or_keystore" && keystore.severity == Severity.SEV2) { "${keystore.ruleId} ${keystore.severity}" }
+        val pin = found.single { it.location.file == "mobsf/apk/res/raw/pin.cer" }
+        check(pin.ruleId == "mobsf_file_certificate" && pin.severity == Severity.SEV4) { "${pin.ruleId} ${pin.severity}" }
+        val nx = found.single { it.ruleId == "nx" }
+        check(nx.location.file == "mobsf/apk/lib/arm64-v8a/libx.so") { nx.location.file }
+        // Certificate findings describe Assay's throwaway signing key, not the app's, so they are not read.
+        check(found.none { it.message.contains("debug certificate") })
+    }
+
     test("a release APK never marks app_is_debuggable as expected: there it blocks") {
         val out = ReleaseCheck.annotateApkVariant(debuggable, "release")
         val debug = out.single { it.ruleId == "app_is_debuggable" }
@@ -80,7 +102,7 @@ fun main() {
     }
 
     // ---- Gradle coverage -----------------------------------------------------------------------------------------
-    test("a Gradle build without a lockfile is a coverage gap; a lockfile or verification metadata closes it") {
+    test("a Gradle build without a lockfile is a coverage gap; a lockfile closes it; verification metadata alone does not") {
         val plain = Files.createDirectories(base.resolve("plain"))
         Files.writeString(plain.resolve("package.json"), "{}")
         check(ReleaseCheck.gradleGaps(plain, null).isEmpty()) { "not a Gradle build" }
@@ -97,8 +119,28 @@ fun main() {
 
         val verified = Files.createDirectories(base.resolve("verified/gradle"))
         Files.writeString(verified.parent.resolve("build.gradle"), "")
-        Files.writeString(verified.resolve("verification-metadata.xml"), "<verification-metadata/>")
+        // Verification metadata alone is not coverage: it can trust a whole group by key and list no versions.
+        Files.writeString(verified.resolve("verification-metadata.xml"), "<verification-metadata><configuration><trusted-keys><trusted-key id=\"0123456789ABCDEF\" group=\"com.example\"/></trusted-keys></configuration><components/></verification-metadata>")
+        val metadataOnly = ReleaseCheck.gradleGaps(verified.parent, null)
+        check(metadataOnly.size == 1 && metadataOnly.single().contains("not checked")) { "verification metadata alone is not coverage: $metadataOnly" }
+        Files.writeString(verified.parent.resolve("gradle.lockfile"), "com.example:vuln:1.0=runtimeClasspath\nempty=\n")
         check(ReleaseCheck.gradleGaps(verified.parent, null).isEmpty())
+    }
+
+    test("a Gradle build under android/ (React Native, Flutter) is found, and its missing lockfile is a gap") {
+        val rn = Files.createDirectories(base.resolve("rn"))
+        Files.writeString(rn.resolve("package.json"), "{}")
+        Files.createDirectories(rn.resolve("android/app"))
+        Files.writeString(rn.resolve("android/settings.gradle"), "include ':app'\n")
+        Files.writeString(rn.resolve("android/app/build.gradle"), "apply plugin: 'com.android.application'\n")
+        val root = ReleaseCheck.gradleRoot(rn, null)
+        check(root == rn.resolve("android")) { root.toString() }
+        check(ReleaseCheck.gradleGaps(root, null).single().contains("not checked"))
+        Files.writeString(rn.resolve("android/app/gradle.lockfile"), "a:b:1=releaseRuntimeClasspath\nempty=\n")
+        check(ReleaseCheck.gradleGaps(root, null).isEmpty())
+        check(ReleaseCheck.gradleRoot(rn, "android") == rn.resolve("android") && ReleaseCheck.gradleRoot(rn, ".") == rn.resolve("android"))
+        val plain = Files.createDirectories(base.resolve("plain"))
+        check(ReleaseCheck.gradleRoot(plain, null) == plain)
     }
 
     test("lockfile coverage is judged per module: one module's lockfile does not cover another's dependencies") {

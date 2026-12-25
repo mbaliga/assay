@@ -68,11 +68,12 @@ class ReleaseVerdictTest {
         assertEquals(CallerWorkflow.HOSTED_RUNNER, CallerWorkflow.runnerLabelIn(CallerWorkflow.render("a".repeat(40))))
         assertEquals(null, CallerWorkflow.runnerLabelIn("name: x\n"))
         // The APK a flavoured app ships and a declared ephemeral runner survive an update.
-        val chosen = CallerWorkflow.Settings(apk = "app/build/outputs/apk/prod/release/*.apk", ephemeralRunner = true)
+        val chosen = CallerWorkflow.Settings(apk = "app/build/outputs/apk/prod/release/*.apk", ephemeralRunner = true, gradleDir = "mobile/android")
         val installed = CallerWorkflow.render("a".repeat(40), "my-runner", chosen)
         assertEquals(chosen, CallerWorkflow.settingsIn(installed))
         assertEquals(CallerWorkflow.Settings(), CallerWorkflow.settingsIn(CallerWorkflow.render("a".repeat(40))))
         assertEquals(CallerWorkflow.Settings(), CallerWorkflow.settingsIn("      apk: '../../etc'\n"))
+        assertEquals(CallerWorkflow.Settings(), CallerWorkflow.settingsIn("      gradle_dir: '../x'\n"))
     }
 
     @Test

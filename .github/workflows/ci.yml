@@ -49,6 +49,36 @@ jobs:
   # A proposed fix's test is untrusted. This runs a test that tries to forge its own result through
   # scripts/prove-isolated.sh, the way prove.yml runs it, and checks that what was recorded is what the test
   # really returned (strict review round 2, M5).
+  engine-pin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: The app pins the engine it requires, and nothing the engine runs changed after that commit
+        run: |
+          set -euo pipefail
+          VM=android-console/app/src/main/kotlin/dev/assay/ConsoleViewModel.kt
+          RV=android-console/app/src/main/kotlin/dev/assay/ReleaseVerdict.kt
+          REF="$(sed -n 's/.*const val ASSAY_REF = "\([0-9a-f]\{40\}\)".*/\1/p' "$VM")"
+          MIN="$(sed -n 's/.*MIN_ENGINE_VERSION = "\([0-9.]*\)".*/\1/p' "$RV")"
+          [[ -n "$REF" && -n "$MIN" ]] || { echo "::error::ASSAY_REF or MIN_ENGINE_VERSION not found"; exit 1; }
+          git cat-file -e "$REF^{commit}" || { echo "::error::ASSAY_REF $REF is not a commit of this repository"; exit 1; }
+          PINNED="$(git show "$REF:src/main/kotlin/dev/assay/Audit.kt" | sed -n 's/.*const val TOOL_VERSION = "\([0-9.]*\)".*/\1/p')"
+          HEAD_VERSION="$(sed -n 's/.*const val TOOL_VERSION = "\([0-9.]*\)".*/\1/p' src/main/kotlin/dev/assay/Audit.kt)"
+          echo "pinned $REF: engine $PINNED; app requires $MIN; this commit's engine $HEAD_VERSION"
+          [[ "$PINNED" == "$MIN" && "$HEAD_VERSION" == "$MIN" ]] || { echo "::error::the pinned engine ($PINNED), this engine ($HEAD_VERSION) and MIN_ENGINE_VERSION ($MIN) must match"; exit 1; }
+          # Everything a caller pinned to ASSAY_REF runs: the engine, its rules and build, and the reusable workflows.
+          ENGINE=(src/main rules gradle build.gradle.kts settings.gradle.kts scripts
+            .github/workflows/assay-audit.yml .github/workflows/prove.yml .github/workflows/assay-propose.yml .github/workflows/assay-decide.yml)
+          if ! git diff --quiet "$REF" HEAD -- "${ENGINE[@]}"; then
+            git diff --stat "$REF" HEAD -- "${ENGINE[@]}"
+            echo "::error::engine files changed after the pinned commit $REF: raise TOOL_VERSION, then pin the new commit in ASSAY_REF and MIN_ENGINE_VERSION"
+            exit 1
+          fi
+
   apk-selection:
     runs-on: ubuntu-latest
     timeout-minutes: 5

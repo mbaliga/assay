@@ -27,11 +27,22 @@ scan their files as part of this app.
 
 **APK pass** (MobSF) on the **release** APK.
 
+### Where the Gradle build is
+
+The whole repository is always scanned. The build runs at the repository root, or in `android/` when
+only that folder holds a Gradle build (React Native, Flutter, Capacitor). For any other layout (a
+monorepo with the app in `mobile/`, say), set `gradle_dir` in `.github/workflows/assay.yml`; the Assay
+app keeps it when it updates the file. Don't use `target_dir` for this: it narrows what is scanned. The build
+job has Java and the Android SDK only. A build that also needs Node or the Flutter SDK fails there, and
+the result says the APK and dependencies were not checked.
+
 ### Dependencies without a lockfile
 
-OSV-Scanner reads Gradle dependencies only from `gradle.lockfile` (or
-`gradle/verification-metadata.xml`). Most apps commit neither, so before this change their Android
-dependencies were never checked.
+OSV-Scanner reads Gradle dependencies from `gradle.lockfile` files. Most apps commit none, so their
+Android dependencies would never be checked. A `gradle/verification-metadata.xml` is read too, but it
+does not count as coverage on its own: it can trust a whole group by its signing key and list none of
+the versions that ship. A Gradle build whose modules have no lockfile reads Not checked even when that
+file is committed.
 
 With `resolve_dependencies: true` the reusable audit runs the target's build in a separate `build`
 job, together with the APK build. That job has a token with no permissions, no secrets, no Assay CLI
@@ -52,7 +63,8 @@ and dynamic-feature modules are resolved: their graphs already hold every librar
 so each advisory is reported once, not once per module.
 
 - The lockfiles exist only in that job's workspace. They are never committed or pushed.
-- A repository that commits lockfiles is used as it is.
+- A committed lockfile is kept as it is, and what the build resolved is added to it, so a dependency in
+  either is checked. The build can add entries but never remove a committed one.
 - Every configuration is reported as resolved, unresolved or failed. **Unresolved or failed
   configurations make the run PARTIAL**, and the explanation names them.
 - A Gradle build with no lockfile at all (the step was off, or it wrote nothing) is also PARTIAL:
@@ -182,7 +194,8 @@ so rather than calling its results tamper-proof:
   and the APK come from running the app's Gradle build, in a job of its own with no token. If the
   build itself is compromised (a malicious Gradle plugin, for example), it could hand over lockfiles
   or an APK that leave the compromise out. Assay checks only where those files may go, not what
-  they say. Committing `gradle.lockfile` files and reviewing changes to them is the stronger check.
+  they say. A committed `gradle.lockfile` is kept, and the build can only add to it, so committing
+lockfiles and reviewing changes to them is the stronger check: what you reviewed is always checked.
 
 Jars and AARs added as files (`files("libs/x.jar")`, `fileTree(...)`) are in no lockfile, so no
 advisory check reads them. When the lockfile step finds them on a shipping classpath, the run is
