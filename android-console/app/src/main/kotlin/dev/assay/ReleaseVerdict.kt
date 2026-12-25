@@ -64,7 +64,7 @@ object ReleaseVerdicts {
      * misses checks this app's verdict relies on (secrets on one line, Semgrep's skipped files, unscanned APKs), so
      * its Ready is never taken at its word.
      */
-    const val MIN_ENGINE_VERSION = "1.2.0"
+    const val MIN_ENGINE_VERSION = "1.3.0"
 
     fun engineIsCurrent(version: String?): Boolean {
         fun parts(v: String): List<Int>? {
