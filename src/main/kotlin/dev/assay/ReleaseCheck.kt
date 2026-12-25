@@ -61,7 +61,12 @@ object ReleaseCheck {
     /**
      * Semgrep reports, in its SARIF, the checks it could not finish (a rule that timed out on a file, a file it ran out
      * of memory on) and still exits as if the scan were complete. Those files were not fully checked, so they are a gap.
-     * A syntax error is not: Semgrep still checks the parts of the file it could parse.
+     *
+     * A syntax error is a gap too when Semgrep skipped more than the one line it quotes. Semgrep quotes the text it
+     * could not parse; when that text runs over several lines (newer Kotlin syntax such as a multi-dollar string can
+     * make its parser skip the rest of the file), the code in it was never checked. A one-line skip, or a lexical
+     * error whose extent Semgrep does not say, is treated the same way only when it spans more than that line; an
+     * error message Assay cannot read is a gap.
      */
     fun semgrepGap(rawSarif: String?, root: Path): String? {
         val runs = rawSarif?.let { raw -> runCatching { Json.parse(raw).requireObject().value("runs") as? JsonValue.Arr }.getOrNull() }
@@ -69,25 +74,41 @@ object ReleaseCheck {
         val invocations = runs.values.mapNotNull { (it as? JsonValue.Obj)?.value("invocations") as? JsonValue.Arr }.flatMap { it.values }
             .mapNotNull { it as? JsonValue.Obj }
         val failed = invocations.any { it.boolOrNull("executionSuccessful") == false }
-        val unfinished = invocations.flatMap { (it.value("toolExecutionNotifications") as? JsonValue.Arr)?.values.orEmpty() }
+        val notes = invocations.flatMap { (it.value("toolExecutionNotifications") as? JsonValue.Arr)?.values.orEmpty() }
             .mapNotNull { it as? JsonValue.Obj }
-            .filter { n ->
-                val id = (n.value("descriptor") as? JsonValue.Obj)?.stringOrNull("id").orEmpty()
-                !id.equals("Syntax error", ignoreCase = true) && !id.equals("Lexical error", ignoreCase = true)
-            }
-        if (unfinished.isEmpty() && !failed) return null
+            .map { n -> ((n.value("descriptor") as? JsonValue.Obj)?.stringOrNull("id").orEmpty()) to ((n.value("message") as? JsonValue.Obj)?.stringOrNull("text").orEmpty()) }
         val prefix = root.toAbsolutePath().normalize().toString().trimEnd('/') + "/"
-        val files = unfinished.mapNotNull { n ->
-            val text = (n.value("message") as? JsonValue.Obj)?.stringOrNull("text").orEmpty()
-            SEMGREP_FILE.find(text)?.groupValues?.get(1)?.removePrefix(prefix)
-        }.distinct()
-        val shown = files.take(3).joinToString(", ")
-        val more = if (files.size > 3) " and ${files.size - 3} more" else ""
-        return when {
-            files.isNotEmpty() -> "Semgrep could not finish checking $shown$more (it timed out or ran out of memory), so ${if (files.size == 1) "that file was" else "those files were"} not fully checked"
-            else -> "Semgrep reported that it could not finish part of the scan, so some files were not fully checked"
+        val parse = notes.filter { (id, _) -> id.equals("Syntax error", ignoreCase = true) || id.equals("Lexical error", ignoreCase = true) }
+        val skipped = parse.mapNotNull { (_, text) -> skippedRegion(text) }.map { it.removePrefix(prefix) }.distinct()
+        val unfinished = notes.filterNot { it in parse }
+        val unfinishedFiles = unfinished.mapNotNull { (_, text) -> SEMGREP_FILE.find(text)?.groupValues?.get(1)?.removePrefix(prefix) }.distinct()
+        fun list(files: List<String>) = files.take(3).joinToString(", ") + if (files.size > 3) " and ${files.size - 3} more" else ""
+        val parts = buildList {
+            if (unfinishedFiles.isNotEmpty()) {
+                add("Semgrep could not finish checking ${list(unfinishedFiles)} (it timed out or ran out of memory), so ${if (unfinishedFiles.size == 1) "that file was" else "those files were"} not fully checked")
+            } else if (unfinished.isNotEmpty() || failed) {
+                add("Semgrep reported that it could not finish part of the scan, so some files were not fully checked")
+            }
+            if (skipped.isNotEmpty()) {
+                add("Semgrep could not read part of ${list(skipped)} (syntax it does not know) and skipped more than one line, so the code it skipped was not checked")
+            }
         }
+        return parts.takeIf { it.isNotEmpty() }?.joinToString("; ")
     }
+
+    /**
+     * The file of a Semgrep parse error that skipped more than the one line it names, or null when the skip stayed on
+     * one line. Semgrep writes "Syntax error at line FILE:LINE:\n `TEXT` was unexpected"; TEXT is what it skipped.
+     * A message in another shape is read as a skip of unknown size, so its file (or "a file") is returned.
+     */
+    private fun skippedRegion(text: String): String? {
+        val match = SEMGREP_PARSE.find(text) ?: return SEMGREP_PARSE_FILE.find(text)?.groupValues?.get(1) ?: "a file"
+        val skippedText = match.groupValues[2]
+        return match.groupValues[1].takeIf { skippedText.trimEnd().contains('\n') }
+    }
+
+    private val SEMGREP_PARSE = Regex("""^(?:Syntax|Lexical) error at line (.+?):\d+:\s*\n\s*`([\s\S]*)` was unexpected\s*$""")
+    private val SEMGREP_PARSE_FILE = Regex("""at line (\S+?):\d+""")
 
     private val SEMGREP_FILE = Regex(""" on (\S+?):(?:\s|$)""")
 

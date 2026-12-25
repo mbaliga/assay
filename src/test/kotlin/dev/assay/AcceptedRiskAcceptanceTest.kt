@@ -121,6 +121,15 @@ fun main() {
         check(SeverityPolicy.isLowConfidenceSecret(generic) && !SeverityPolicy.isLowConfidenceSecret(aws))
     }
 
+    test("a committed keystore, which Gitleaks reports by file name on line 0, is read as a SEV1 secret on line 1") {
+        val sarif = gitleaksSarif("assay-committed-keystore", "release.jks")
+            .replace("\"startLine\":7,\"startColumn\":18,\"endLine\":7,\"endColumn\":58", "\"startLine\":0,\"startColumn\":0,\"endLine\":0,\"endColumn\":0")
+        check(sarif.contains("\"startLine\":0"))
+        val keystore = Sarif.decode(Scanner.GITLEAKS, sarif).single()
+        check(keystore.location.startLine == 1 && keystore.location.endLine == 1) { "line 0 is placed on line 1" }
+        check(keystore.severity == Severity.SEV1 && !SeverityPolicy.isLowConfidenceSecret(keystore))
+    }
+
     test("only a low-confidence secret can be marked not a secret, and that mark still expires") {
         val generic = Sarif.decode(Scanner.GITLEAKS, gitleaksSarif("generic-api-key", "app/src/main/Config.kt")).single()
         val aws = Sarif.decode(Scanner.GITLEAKS, gitleaksSarif("aws-access-token", "app/src/main/Keys.kt")).single()

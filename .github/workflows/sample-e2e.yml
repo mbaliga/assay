@@ -149,6 +149,13 @@ jobs:
           assert ('sidekiq-secret', 'kotlin-fixture/src/test/FakeCredentialsTest.kt') in leaks, leaks
           assert not any(rule == 'generic-api-key' and u.startswith('kotlin-fixture/src/test/') for rule, u in leaks), leaks
           assert ('generic-api-key', 'app/src/main/java/dev/assaysample/MainActivity.java') in leaks, leaks
+          # A committed signing keystore is reported by its name; the debug keystore and a test keystore are not.
+          assert ('assay-committed-keystore', 'kotlin-fixture/release.jks') in leaks, leaks
+          assert not any(rule == 'assay-committed-keystore' and u != 'kotlin-fixture/release.jks' for rule, u in leaks), leaks
+          # Its passwords in keystore.properties are reported; a properties file in a test source set is not.
+          props = {u for (rule, u, _) in sem_at if rule == 'assay.android.gradle-properties-signing-password'}
+          assert 'kotlin-fixture/keystore.properties' in props, props
+          assert not any('/src/test/' in u for u in props), props
           # MobSF scanned the release build, and the sample's hard-coded android:debuggable is reported
           # as a real (not expected) finding there.
           mobsf = [r for r in results if r['properties']['scannerName'] == 'MobSF']

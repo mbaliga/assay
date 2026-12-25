@@ -139,12 +139,18 @@ fun main() {
         check(gap != null && gap.contains("wear-release.apk was not checked")) { gap.toString() }
     }
 
-    test("a Semgrep check that did not finish is a gap; a syntax error is not") {
+    test("a Semgrep check that did not finish is a gap; so is a syntax error that skipped more than one line") {
         val root = base.resolve("sg-root")
         fun sarif(vararg notes: Pair<String, String>, ok: Boolean = true) = """{"runs":[{"results":[],"invocations":[{"executionSuccessful":$ok,""" +
             """"toolExecutionNotifications":[${notes.joinToString(",") { (id, text) -> """{"descriptor":{"id":"$id"},"level":"warning","message":{"text":"$text"}}""" }}]}]}]}"""
         check(ReleaseCheck.semgrepGap(sarif(), root) == null)
-        check(ReleaseCheck.semgrepGap(sarif("Syntax error" to "Syntax error at line $root/a.kt:2:\\n x"), root) == null)
+        // Real Semgrep 1.164.0 messages: a Kotlin 2.2 guard skips one line; a multi-dollar string skips the rest of the file.
+        val oneLine = "Syntax error at line $root/A.kt:4:\\n `is String if x.isNotEmpty() -> 1` was unexpected"
+        check(ReleaseCheck.semgrepGap(sarif("Syntax error" to oneLine), root) == null) { "a one-line skip is not a gap" }
+        val rest = "Syntax error at line $root/app/B.kt:2:\\n `val t = $$\\\"\\\"\\\"price\\\"\\\"\\\"\\nclass B { fun f(w: WebView) { w.addJavascriptInterface(Any(), \\\"a\\\") } }` was unexpected"
+        val skippedGap = ReleaseCheck.semgrepGap(sarif("Syntax error" to rest), root)
+        check(skippedGap != null && skippedGap.contains("app/B.kt") && skippedGap.contains("skipped") && !skippedGap.contains(root.toString())) { skippedGap.toString() }
+        check(ReleaseCheck.semgrepGap(sarif("Lexical error" to "Lexical error at line $root/C.kt:9: unrecognized symbol"), root)?.contains("C.kt") == true) { "a skip of unknown size is a gap" }
         val gap = ReleaseCheck.semgrepGap(sarif("Timeout" to "Timeout when running no-log on $root/src/Big.kt:\\n "), root)
         check(gap != null && gap.contains("src/Big.kt") && !gap.contains(root.toString())) { gap.toString() }
         check(ReleaseCheck.semgrepGap(sarif(ok = false), root) != null) { "an unsuccessful run is a gap" }

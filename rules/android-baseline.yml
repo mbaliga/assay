@@ -276,9 +276,10 @@ rules:
   - id: assay.android.gradle-properties-signing-password
     languages: [generic]
     severity: ERROR
-    message: gradle.properties in the repository holds a signing password; move it to ~/.gradle/gradle.properties or the CI secret store.
+    message: A properties file in the repository (gradle.properties, keystore.properties, key.properties, ...) holds a signing password; anyone with the repository can sign as you. Move it to ~/.gradle/gradle.properties or the CI secret store.
     paths:
-      include: ["gradle.properties"]
+      include: ["*.properties"]
+      exclude: ["**/src/test*/**", "**/src/androidTest*/**"]
     pattern-regex: (?im)^[ \t]*[\w.-]*(store|key|keystore|signing)[._-]?(pass|password|pwd)[ \t]*[=:][ \t]*(?!android[ \t]*$)\S+
     metadata:
       cwe: "CWE-798"

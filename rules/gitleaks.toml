@@ -41,3 +41,19 @@ id = "private-key"
 description = "Identified a Private Key, which may compromise cryptographic security and sensitive data encryption."
 regex = '''(?i)-----BEGIN[ A-Z0-9_-]{0,100}PRIVATE KEY(?: BLOCK)?-----[\s\S]{0,200}?[A-Za-z0-9+/]{40,}[\s\S-]*?KEY(?: BLOCK)?-----'''
 keywords = ["-----begin"]
+
+# A committed signing keystore lets anyone with the repository sign updates as the developer, and
+# its passwords are often weak enough to guess. Keystores are binary, so no content rule sees them;
+# this rule matches on the file name alone. The machine-generated debug keystore and keystores in
+# test source sets are left out: their passwords are public by design.
+[[rules]]
+id = "assay-committed-keystore"
+description = "A signing keystore file (.jks, .keystore, .p12, .pfx, .bks) is committed to the repository."
+path = '''(?i)\.(?:jks|keystore|p12|pfx|bks)$'''
+
+[[rules.allowlists]]
+description = "Assay: the generated debug keystore, and keystores in test source sets"
+paths = [
+    '''(?i)(?:^|/)debug\.keystore$''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+]

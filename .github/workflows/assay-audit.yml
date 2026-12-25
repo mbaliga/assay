@@ -569,30 +569,18 @@ jobs:
           if [[ "${ASSAY_TARGET_NOT_BUILT:-}" == "self-hosted-not-ephemeral" ]]; then ARGS+=(--target-not-built "the runner is self-hosted and not declared ephemeral"); fi
           if [[ "$INPUT_PUSH" == "true" ]]; then ARGS+=(--push); fi
           if [[ "$INPUT_SCANNERS" == *mobsf* ]]; then
-            # APKs land in build/outputs/apk/<variant>/ or, with product flavors,
-            # build/outputs/apk/<flavor>/<variant>/. Prefer the app module's, and with ABI splits
-            # the universal APK.
             VARIANT="${ASSAY_APK_VARIANT:-debug}"
-            # The APKs the build job handed over, at their paths in the target: build/outputs/apk/<variant>/ or,
-            # with product flavours, build/outputs/apk/<flavour>/<variant>/. One folder is one APK that ships
-            # (several files there are ABI splits: the universal one is taken). Each other folder is another
-            # app module or flavour: MobSF scans one, and the rest are reported as not checked.
+            # The APKs the build job handed over, at their paths in the target. scripts/select-apk.sh picks the one
+            # MobSF scans (the app module's, universal with ABI splits) and lists every other folder's APK, whatever
+            # its name, so another app module or flavour is never left out of "not checked".
             APK_ROOT="$RUNNER_TEMP/assay-handoff/tree/$INPUT_TARGET_DIR"
-            mapfile -t CANDIDATES < <(cd "$APK_ROOT" 2>/dev/null && find . -path '*/build/outputs/apk/*' -path "*/$VARIANT/*" -name '*.apk' -type f | sed 's#^\./##' | sort)
-            if [[ -n "$INPUT_APK" ]]; then
-              mapfile -t CANDIDATES < <(for c in "${CANDIDATES[@]}"; do [[ "$c" == $INPUT_APK ]] && echo "$c"; done)
-            fi
-            # One per folder, universal first; the app module's folder first.
-            mapfile -t PER_DIR < <(for c in "${CANDIDATES[@]}"; do
-                printf '%s\t%s\t%s\t%s\n' "$([[ "$c" == app/* ]] && echo 0 || echo 1)" "$(dirname "$c")" "$([[ "$c" == *universal* ]] && echo 0 || echo 1)" "$c"
-              done | sort -t $'\t' -k1,1n -k2,2 -k3,3n | awk -F '\t' '!seen[$2]++ { print $4 }')
-            APK=""; NOT_SCANNED=""
-            if (( ${#PER_DIR[@]} > 0 )); then
-              APK="$APK_ROOT/${PER_DIR[0]}"
-              NOT_SCANNED="$(printf '%s\n' "${PER_DIR[@]:1}" | grep -E '^[A-Za-z0-9._/-]+$' | paste -sd, - || true)"
-            fi
+            SEL="$RUNNER_TEMP/assay-apk-select"
+            bash "$GITHUB_WORKSPACE/assay-engine/scripts/select-apk.sh" "$APK_ROOT" "$VARIANT" "$INPUT_APK" "$SEL"
+            APK=""; NOT_SCANNED="$(cat "$SEL/not-scanned")"
+            if [[ -s "$SEL/apk" ]]; then APK="$APK_ROOT/$(cat "$SEL/apk")"; fi
+            SHOWN_APK="$(printf '%s' "${APK#"$APK_ROOT"/}" | LC_ALL=C tr -c 'A-Za-z0-9._/+ ()\133\135-' '?')"
             [[ -n "$APK" ]] || echo "::warning::No $VARIANT APK${INPUT_APK:+ matching $INPUT_APK} came from the build."
-            [[ -z "$APK" ]] || echo "APK for MobSF ($VARIANT): ${APK#"$APK_ROOT"/}"
+            [[ -z "$APK" ]] || echo "APK for MobSF ($VARIANT): $SHOWN_APK"
             [[ -z "$NOT_SCANNED" ]] || echo "::warning::Other $VARIANT APKs not scanned: $NOT_SCANNED (choose with the apk input)"
             ARGS+=(--mobsf-image "$MOBSF_IMAGE" --mobsf-base-uri http://127.0.0.1:8000/api/v1
               --mobsf-api-key-file "$RUNNER_TEMP/assay-mobsf-secrets/api-key")

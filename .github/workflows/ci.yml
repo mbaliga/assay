@@ -49,6 +49,33 @@ jobs:
   # A proposed fix's test is untrusted. This runs a test that tries to forge its own result through
   # scripts/prove-isolated.sh, the way prove.yml runs it, and checks that what was recorded is what the test
   # really returned (strict review round 2, M5).
+  apk-selection:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Every APK the audit does not scan is reported, whatever its file name
+        run: |
+          set -euo pipefail
+          T="$RUNNER_TEMP/apks"; A="$T/app/build/outputs/apk"
+          mkdir -p "$A/dev/release" "$A/prod/release" "$A/staging/release" "$T/wear/build/outputs/apk/release" "$T/x/build/outputs/apk/release"
+          touch "$A/dev/release/app-dev-arm64-release.apk" "$A/dev/release/app-dev-universal-release.apk" \
+            "$A/prod/release/app-prod-release.apk" "$A/staging/release/MyApp 2.1.0+15-staging.apk" \
+            "$T/wear/build/outputs/apk/release/wear-release+1.apk" "$T/x/build/outputs/apk/release/a,b::warning::x(1).apk"
+          bash scripts/select-apk.sh "$T" release "" "$RUNNER_TEMP/o"
+          [[ "$(cat "$RUNNER_TEMP/o/apk")" == app/build/outputs/apk/dev/release/app-dev-universal-release.apk ]]
+          NOT="$(cat "$RUNNER_TEMP/o/not-scanned")"; echo "not scanned: $NOT"
+          IFS=, read -r -a LIST <<< "$NOT"
+          (( ${#LIST[@]} == 4 ))
+          [[ "$NOT" == *"MyApp 2.1.0+15-staging.apk"* && "$NOT" == *"wear-release+1.apk"* && "$NOT" == *"app-prod-release.apk"* ]]
+          [[ "$NOT" == *"a?b??warning??x(1).apk"* && "$NOT" != *"::"* ]]
+          bash scripts/select-apk.sh "$T" release "*prod*" "$RUNNER_TEMP/p"
+          [[ "$(cat "$RUNNER_TEMP/p/apk")" == app/build/outputs/apk/prod/release/app-prod-release.apk && ! -s "$RUNNER_TEMP/p/not-scanned" ]]
+          bash scripts/select-apk.sh "$T/none" release "" "$RUNNER_TEMP/q"
+          [[ ! -s "$RUNNER_TEMP/q/apk" && ! -s "$RUNNER_TEMP/q/not-scanned" ]]
+
   proof-isolation:
     runs-on: ubuntu-latest
     timeout-minutes: 10

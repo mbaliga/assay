@@ -186,8 +186,10 @@ object Sarif {
         val uri = physical.required("artifactLocation").requireObject().string("uri")
         val file = normalizeArtifactUri(uri, sourceRoot)
         val region = physical.objectOrNull("region")
-        val startLine = region?.doubleOrNull("startLine")?.toInt() ?: 1
-        val endLine = region?.doubleOrNull("endLine")?.toInt() ?: startLine
+        // A rule that matches on the file's path alone (Gitleaks' committed-keystore rule) reports line 0: the finding
+        // is about the whole file, so it is placed on line 1 rather than refused.
+        val startLine = (region?.doubleOrNull("startLine")?.toInt() ?: 1).coerceAtLeast(1)
+        val endLine = (region?.doubleOrNull("endLine")?.toInt() ?: startLine).coerceAtLeast(startLine)
         return Location(file, startLine, endLine)
     }
 
