@@ -73,6 +73,14 @@
       "severity": "SEV3"
     },
     {
+      "findingFingerprint": "0d0fe09514a826617c7248e82f51f9592c9b04f390e4d213af97e30103b4d03c",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle.signing-password-committed",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
       "findingFingerprint": "0efa1bb98f9461ca893c8569caf7955660e7e598d85625ef2e563f2fbc0bc3c9",
       "lifecycle": "detected",
       "provingId": null,
@@ -86,7 +94,7 @@
       "provingId": null,
       "ruleId": "jwt",
       "scanner": "gitleaks",
-      "severity": "SEV3"
+      "severity": "SEV1"
     },
     {
       "findingFingerprint": "1212bf21e2007e2547991889eca80d02d56039706d32e5bd6c4a5a6d0d749780",
@@ -153,27 +161,11 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "24bd8e05f5eaf88bebf1cadc749f7efcdeee53b83b6c5921a92bdb9c2746caa8",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.gradle.groovy-signing-password-committed",
-      "scanner": "semgrep",
-      "severity": "SEV2"
-    },
-    {
       "findingFingerprint": "261609fd141b2a77f462154e615fd261a164faed76a78c9acb6010ee1f226a18",
       "lifecycle": "detected",
       "provingId": null,
       "ruleId": "CVE-2020-36182",
       "scanner": "osv",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "2621769a01c8079d2463338f7c92d9859c3d6bfcaf1fb79c5e69081f5ac12c60",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.backend.service-role-jwt",
-      "scanner": "semgrep",
       "severity": "SEV2"
     },
     {
@@ -233,6 +225,14 @@
       "severity": "SEV2"
     },
     {
+      "findingFingerprint": "36fc1a81441a94d1a8e8730e2b57c197f7695ab50503b5b56398e16f1df277f7",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle.groovy-signing-password-committed",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
       "findingFingerprint": "39dce3331591bec5c6ff6402501c4ee652156abb04ec203173c97da6cf5f15cc",
       "lifecycle": "detected",
       "provingId": null,
@@ -246,14 +246,6 @@
       "provingId": null,
       "ruleId": "CVE-2020-25649",
       "scanner": "osv",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "3b3a295181d358cefcbbbd6119faadd3dd8fd80902c2750d3d0637845529ddac",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.gradle.signing-password-committed",
-      "scanner": "semgrep",
       "severity": "SEV2"
     },
     {
@@ -329,6 +321,14 @@
       "severity": "SEV2"
     },
     {
+      "findingFingerprint": "55958da802ce503ee89b3178cd53d5fd7500ae7838a8951703e3fa8a7be80683",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.insecure-random-secret",
+      "scanner": "semgrep",
+      "severity": "SEV3"
+    },
+    {
       "findingFingerprint": "56a96067b380cf5de552e3f33c8f9f3150cc0d06da87179e113ea39148af0a5c",
       "lifecycle": "detected",
       "provingId": null,
@@ -377,10 +377,10 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "67b1f2e6480d4d9c55ed64b857260b9e6f248d39536a8d01a06c99147870075e",
+      "findingFingerprint": "6302f746387849717ffaf8761035f9dfe9a4a7eda0d524601f03eb63397f49d2",
       "lifecycle": "detected",
       "provingId": null,
-      "ruleId": "assay.android.gradle.groovy-signing-password-committed",
+      "ruleId": "assay.backend.service-role-jwt",
       "scanner": "semgrep",
       "severity": "SEV2"
     },
@@ -478,6 +478,14 @@
       "provingId": null,
       "ruleId": "CVE-2020-36179",
       "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "855df602702fb96580bf14e57c48f86c053eb00d6dafc3a19dedcd083bfc426e",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle.groovy-signing-password-committed",
+      "scanner": "semgrep",
       "severity": "SEV2"
     },
     {
@@ -585,6 +593,14 @@
       "severity": "SEV3"
     },
     {
+      "findingFingerprint": "a6ab1eb46b14f70ccb9c56af5403b0fdb05b6cc95f1cd2d7cae52859c38f96e8",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle.signing-password-committed",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
       "findingFingerprint": "a94342543319f1094e7e87391bee069358b78ec34e2acd9add0e3deeb91e61fa",
       "lifecycle": "detected",
       "provingId": null,
@@ -614,14 +630,6 @@
       "provingId": null,
       "ruleId": "CVE-2020-14062",
       "scanner": "osv",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "b090e43b38c5701eef0f5dbc00e0f1f1c1863a62a2b984f8ef38d16b13e363f2",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.gradle.signing-password-committed",
-      "scanner": "semgrep",
       "severity": "SEV2"
     },
     {
@@ -678,7 +686,7 @@
       "provingId": null,
       "ruleId": "sidekiq-secret",
       "scanner": "gitleaks",
-      "severity": "SEV3"
+      "severity": "SEV1"
     },
     {
       "findingFingerprint": "c8e2e04c1e46ee7de4443576c84b9056ce4e27c3e3c977f7bbf6340465d69a5f",
@@ -686,7 +694,7 @@
       "provingId": null,
       "ruleId": "generic-api-key",
       "scanner": "gitleaks",
-      "severity": "SEV3"
+      "severity": "SEV2"
     },
     {
       "findingFingerprint": "d194651887488bd066862d8364d384e64a53909405ae89ccae39cd33631f2a26",
@@ -750,14 +758,6 @@
       "provingId": null,
       "ruleId": "app_allowbackup",
       "scanner": "mobsf",
-      "severity": "SEV3"
-    },
-    {
-      "findingFingerprint": "e32767cde43f391d793f24929a68dd209fc0adb06052941e7084afab747198cc",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.kotlin.insecure-random-secret",
-      "scanner": "semgrep",
       "severity": "SEV3"
     },
     {

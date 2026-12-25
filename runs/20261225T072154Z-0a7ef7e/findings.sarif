@@ -29,7 +29,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "gitleaks",
             "ruleId": "generic-api-key",
             "scannerName": "Gitleaks"
@@ -62,7 +62,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV1",
             "originatingScanner": "gitleaks",
             "ruleId": "jwt",
             "scannerName": "Gitleaks"
@@ -95,7 +95,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV1",
             "originatingScanner": "gitleaks",
             "ruleId": "sidekiq-secret",
             "scannerName": "Gitleaks"
@@ -2501,7 +2501,7 @@
                 "region": {
                   "endLine": 6,
                   "snippet": {
-                    "text": "            storePassword 'hunter2-upload-store'"
+                    "text": "            storePassword [REDACTED]"
                   },
                   "startLine": 6
                 }
@@ -2512,7 +2512,7 @@
             "text": "A signing password is written into the build file; anyone with the repository can sign as you. Read it from an environment variable or a file outside the repository."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "24bd8e05f5eaf88bebf1cadc749f7efcdeee53b83b6c5921a92bdb9c2746caa8"
+            "assayFingerprint/v1": "855df602702fb96580bf14e57c48f86c053eb00d6dafc3a19dedcd083bfc426e"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -2535,7 +2535,7 @@
                 "region": {
                   "endLine": 8,
                   "snippet": {
-                    "text": "            keyPassword 'hunter2-upload-key'"
+                    "text": "            keyPassword [REDACTED]"
                   },
                   "startLine": 8
                 }
@@ -2546,7 +2546,7 @@
             "text": "A signing password is written into the build file; anyone with the repository can sign as you. Read it from an environment variable or a file outside the repository."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "67b1f2e6480d4d9c55ed64b857260b9e6f248d39536a8d01a06c99147870075e"
+            "assayFingerprint/v1": "36fc1a81441a94d1a8e8730e2b57c197f7695ab50503b5b56398e16f1df277f7"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -2671,7 +2671,7 @@
                 "region": {
                   "endLine": 7,
                   "snippet": {
-                    "text": "            storePassword=[REDACTED]\""
+                    "text": "            storePassword=[REDACTED]"
                   },
                   "startLine": 7
                 }
@@ -2682,7 +2682,7 @@
             "text": "A signing password is written into the build file; anyone with the repository can sign as you. Read it from an environment variable or a file outside the repository."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "b090e43b38c5701eef0f5dbc00e0f1f1c1863a62a2b984f8ef38d16b13e363f2"
+            "assayFingerprint/v1": "0d0fe09514a826617c7248e82f51f9592c9b04f390e4d213af97e30103b4d03c"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -2705,7 +2705,7 @@
                 "region": {
                   "endLine": 9,
                   "snippet": {
-                    "text": "            keyPassword=[REDACTED]\""
+                    "text": "            keyPassword=[REDACTED]"
                   },
                   "startLine": 9
                 }
@@ -2716,7 +2716,7 @@
             "text": "A signing password is written into the build file; anyone with the repository can sign as you. Read it from an environment variable or a file outside the repository."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "3b3a295181d358cefcbbbd6119faadd3dd8fd80902c2750d3d0637845529ddac"
+            "assayFingerprint/v1": "a6ab1eb46b14f70ccb9c56af5403b0fdb05b6cc95f1cd2d7cae52859c38f96e8"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -2841,7 +2841,7 @@
                 "region": {
                   "endLine": 45,
                   "snippet": {
-                    "text": "        val token=[REDACTED]().toString(16)"
+                    "text": "        val token=[REDACTED]).toString(16)"
                   },
                   "startLine": 45
                 }
@@ -2852,7 +2852,7 @@
             "text": "A token, nonce, key or password comes from a predictable random generator; use java.security.SecureRandom."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "e32767cde43f391d793f24929a68dd209fc0adb06052941e7084afab747198cc"
+            "assayFingerprint/v1": "55958da802ce503ee89b3178cd53d5fd7500ae7838a8951703e3fa8a7be80683"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3725,7 +3725,7 @@
                 "region": {
                   "endLine": 23,
                   "snippet": {
-                    "text": "    private val supabaseKey = \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJvbGUiOiJzZXJ2aWNlX3JvbGUifQ.ZmFrZS1zaWduYXR1cmUtbm90LWEta2V5\""
+                    "text": "    private val supabaseKey = \"[REDACTED]\""
                   },
                   "startLine": 23
                 }
@@ -3736,7 +3736,7 @@
             "text": "A Supabase service_role key (a JWT whose role is service_role) is in the app. It bypasses every row-level security policy; anyone who unpacks the APK gets full database access. Ship only the anon key."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "2621769a01c8079d2463338f7c92d9859c3d6bfcaf1fb79c5e69081f5ac12c60"
+            "assayFingerprint/v1": "6302f746387849717ffaf8761035f9dfe9a4a7eda0d524601f03eb63397f49d2"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
