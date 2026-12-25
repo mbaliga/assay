@@ -285,6 +285,16 @@ class ReleaseVerdictTest {
 
         val sameCommit = failedRun.copy(headSha = sha, conclusion = "failure")
         assertEquals(Verdict.READY, ReleaseVerdicts.forTarget(TargetState(target, findings = ready, latestRun = sameCommit), today = testDay).verdict)
+
+        // Run a check, then Refresh: the newer run finished on another commit, and its results are not read yet.
+        val newerElsewhere = failedRun.copy(conclusion = "success")
+        val r3 = ReleaseVerdicts.forTarget(TargetState(target, findings = ready, latestRun = newerElsewhere), today = testDay)
+        assertEquals(Verdict.NOT_CHECKED, r3.verdict)
+        assertEquals(NextStep.LOAD, r3.nextStep)
+        assertTrue(r3.reason.contains("run #13"))
+        // An older successful run on another commit (before this result was published) changes nothing.
+        val olderElsewhere = newerElsewhere.copy(createdAt = "2026-01-01T00:00:00Z")
+        assertEquals(Verdict.READY, ReleaseVerdicts.forTarget(TargetState(target, findings = ready, latestRun = olderElsewhere), today = testDay).verdict)
     }
 
     @Test

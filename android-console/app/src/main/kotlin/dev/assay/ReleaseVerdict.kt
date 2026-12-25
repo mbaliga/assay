@@ -280,6 +280,22 @@ object ReleaseVerdicts {
                 base
             }
         }
+        // A newer check finished on another commit (run, then Refresh): the results on this phone are for the older one,
+        // and the newer run may have found something. Ready waits until its results are read.
+        if (base.sourceCommit != null && run.status == "completed" && run.conclusion == "success" &&
+            !run.headSha.equals(base.sourceCommit, ignoreCase = true) && base.verdict == Verdict.READY
+        ) {
+            val newer = runCatching { java.time.Instant.parse(run.createdAt) > java.time.Instant.parse(base.finishedAt ?: "") }.getOrDefault(true)
+            if (newer) {
+                return base.copy(
+                    verdict = Verdict.NOT_CHECKED,
+                    reason = "A newer check (run #${run.runNumber}) finished for commit ${run.headSha.take(7)}, and its results have not been read on this phone yet. " +
+                        "Load them before you ship. The result shown here, for commit ${base.sourceCommit.take(7)}, read: Ready.",
+                    notChecked = listOf("the results of run #${run.runNumber} have not been read") + base.notChecked,
+                    nextStep = NextStep.LOAD,
+                )
+            }
+        }
         return when (run.status) {
             "queued", "waiting", "requested", "pending", "in_progress" ->
                 base.copy(runNote = "A new check is running (run #${run.runNumber}). This is the last published result.")

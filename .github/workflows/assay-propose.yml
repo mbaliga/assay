@@ -147,7 +147,9 @@ jobs:
           set -euo pipefail
           B64="$(printf 'x-access-token:%s' "$GH_TOKEN_VALUE" | base64 -w0)"
           echo "::add-mask::$B64"
-          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.${SERVER_URL}/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $B64"
+          # No global or system git config and no hooks: nothing an earlier job left on a reused runner sees the token.
+          export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+          export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0="http.${SERVER_URL}/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $B64" GIT_CONFIG_KEY_1=core.hooksPath GIT_CONFIG_VALUE_1=/dev/null
           if git ls-remote --exit-code --heads "$REMOTE_URL" "$INPUT_BRANCH" >/dev/null 2>&1; then
             git clone --quiet --branch "$INPUT_BRANCH" --single-branch "$REMOTE_URL" cand
           else
@@ -200,7 +202,9 @@ jobs:
           [[ "$ID" =~ ^cand1-[0-9a-f]{20}$ ]] || { echo "invalid candidate id"; exit 1; }
           B64="$(printf 'x-access-token:%s' "$GH_TOKEN_VALUE" | base64 -w0)"
           echo "::add-mask::$B64"
-          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.${SERVER_URL}/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $B64"
+          # No global or system git config and no hooks: nothing an earlier job left on a reused runner sees the token.
+          export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+          export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0="http.${SERVER_URL}/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $B64" GIT_CONFIG_KEY_1=core.hooksPath GIT_CONFIG_VALUE_1=/dev/null
           git -C target push origin "assay/fix/$ID"
           assay-engine/build/install/assay/bin/assay console-snapshot --bus bus --expected-source-commit "${{ steps.src.outputs.commit }}" \
             --candidates cand/candidates --output cand/console.json

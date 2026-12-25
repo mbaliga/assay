@@ -108,6 +108,13 @@ object PatchValidator {
     fun validate(diff: String) {
         if (diff.length > MAX_BYTES) throw AiException("The patch is larger than 64 KB")
         if (diff.contains('\u0000') || diff.contains("GIT binary patch")) throw AiException("The patch is not plain text")
+        // Git quotes a path with unusual characters ("a/x\303\251.kt"); such a header would slip past the checks below
+        // and still apply, so a quoted path, or a tab or backslash in one, is refused.
+        if (diff.lineSequence().any { line ->
+                (line.startsWith("+++ ") || line.startsWith("--- ") || line.startsWith("diff --git ") || MOVE_LINE.containsMatchIn(line)) &&
+                    (line.contains('"') || line.contains('\\'))
+            }
+        ) throw AiException("The patch names a path in quotes or with escapes, which is not allowed")
         val headerPaths = diff.lineSequence().filter { it.startsWith("+++ ") || it.startsWith("--- ") }
             .map { it.drop(4).substringBefore('\t').trim() }
         // A rename or copy names its paths on lines of their own, and a diff --git line names both sides.

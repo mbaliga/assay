@@ -131,7 +131,9 @@ jobs:
           # The token reaches only this step, and only git.
           B64="$(printf 'x-access-token:%s' "$GH_TOKEN_VALUE" | base64 -w0)"
           echo "::add-mask::$B64"
-          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.${SERVER_URL}/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $B64"
+          # No global or system git config and no hooks: nothing an earlier job left on a reused runner sees the token.
+          export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+          export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0="http.${SERVER_URL}/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $B64" GIT_CONFIG_KEY_1=core.hooksPath GIT_CONFIG_VALUE_1=/dev/null
           unset GH_TOKEN_VALUE
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

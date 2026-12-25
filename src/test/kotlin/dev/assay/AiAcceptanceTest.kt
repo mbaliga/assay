@@ -184,6 +184,8 @@ fun main() {
             "gradle/verification-metadata.xml", "gradle.properties", ".gitmodules", ".assay/index.json", "app/.github/x.yml",
         ).forEach { bad(goodDiff.replace("app/src/Web.kt", it)) }
         bad("diff --git a/app/src/Web.kt b/app/src/Web.kt\nrename from app/src/Web.kt\nrename to .assay-accepted-risk.json\n" + goodDiff)
+        bad("--- \"a/.assay-accepted-risk.json\"\n+++ \"b/.assay-accepted-risk.json\"\n@@ -1,1 +1,1 @@\n-a\n+b\n")
+        bad(goodDiff.replace("b/app/src/Web.kt", "\"b/settings.gradle.kts\""))
         PatchValidator.validate(goodDiff.replace("app/src/Web.kt", "app/build.gradle.kts"))
         val proposal = AiAssistant(Scripted("```diff\n$goodDiff```\nDisable JavaScript.")).proposePatch(input(), "settings.javaScriptEnabled = true")
         check(proposal.unifiedDiff.contains("javaScriptEnabled = false") && proposal.rationale.startsWith("Disable"))
