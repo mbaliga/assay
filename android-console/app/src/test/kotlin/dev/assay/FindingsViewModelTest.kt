@@ -289,7 +289,7 @@ class FindingsViewModelTest {
     fun `an older workflow that cannot propose is explained`() = runTest(dispatcher) {
         serve(isPrivate = false); dispatchStatus = 422
         val vm = viewModel()
-        val finding = vm.loaded().findings.first { it.scanner == "OSV-Scanner" }
+        val finding = vm.loaded().findings.first { it.scanner == "Semgrep" }
         vm.openFindings(target.key)
         vm.askPropose(finding.fingerprint); vm.confirmPropose(); advanceUntilIdle()
         assertTrue(vm.ui.findingsView!!.message!!.let { it.isError && it.text.contains("older Assay workflow") })
