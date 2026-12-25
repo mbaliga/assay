@@ -4099,6 +4099,40 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
+                  "uri": "kotlin-fixture/IdiomaticKotlin.kt"
+                },
+                "region": {
+                  "endLine": 75,
+                  "snippet": {
+                    "text": "    fun open() = getSharedPreferences(\"p\", MODE_WORLD_READABLE) // finding"
+                  },
+                  "startLine": 75
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "World-readable or world-writable files can be read or changed by any app."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "39a74cc7fc81c29ff42b2d5aa74f9acfc436269ef01a8b9b87d9c8adf894e000"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.world-readable-file",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.world-readable-file"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
                   "uri": "kotlin-fixture/InsecureKotlin.kt"
                 },
                 "region": {
