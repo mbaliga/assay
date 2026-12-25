@@ -3249,6 +3249,108 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
+                  "uri": "kotlin-fixture/IdiomaticKotlin.kt"
+                },
+                "region": {
+                  "endLine": 58,
+                  "snippet": {
+                    "text": "val objectVerifier = object : HostnameVerifier { override fun verify(hostname: String?, session: SSLSession?) = true } // finding"
+                  },
+                  "startLine": 58
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "The hostname verifier accepts every host, so TLS can be intercepted."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "5b73c68630c4d86640eb13eab0aea95c2bfd3626767cd99b12e06e70356d8060"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.hostname-verifier-always-true",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.hostname-verifier-always-true"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/IdiomaticKotlin.kt"
+                },
+                "region": {
+                  "endLine": 63,
+                  "snippet": {
+                    "text": "    override fun verify(hostname: String?, session: SSLSession?): Boolean { // finding\n        return true\n    }"
+                  },
+                  "startLine": 61
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "The hostname verifier accepts every host, so TLS can be intercepted."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "e904f40d9ea55dd1299f07b4e7d3c80cd11c7e38e3a2b3cd86149ecd861c813e"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.hostname-verifier-always-true",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.hostname-verifier-always-true"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/IdiomaticKotlin.kt"
+                },
+                "region": {
+                  "endLine": 67,
+                  "snippet": {
+                    "text": "    override fun verify(hostname: String, session: SSLSession): Boolean = true // finding"
+                  },
+                  "startLine": 67
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "The hostname verifier accepts every host, so TLS can be intercepted."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "8ceb66044aa84353511ee8423adec8125c5f8d1e408e42862fad54a8fb6407a5"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.hostname-verifier-always-true",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.hostname-verifier-always-true"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
                   "uri": "kotlin-fixture/InsecureKotlin.kt"
                 },
                 "region": {
@@ -3456,11 +3558,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 35,
+                  "endLine": 37,
                   "snippet": {
                     "text": "    override fun checkServerTrusted(chain: Array<X509Certificate>?, authType: String?) = Unit // finding"
                   },
-                  "startLine": 35
+                  "startLine": 37
                 }
               }
             }
@@ -3469,7 +3571,7 @@
             "text": "checkServerTrusted accepts every certificate, so TLS can be intercepted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "61c9c5220bb02832b30fc06a81d57047f1ad44071e93cd1559923f2d0981bde6"
+            "assayFingerprint/v1": "abb428b7f7326188c0b52a317af848bacf3750a89861d9093406cf807f4690ad"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3558,11 +3660,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 28,
+                  "endLine": 30,
                   "snippet": {
                     "text": "    w?.settings?.apply { allowUniversalAccessFromFileURLs = true } // finding"
                   },
-                  "startLine": 28
+                  "startLine": 30
                 }
               }
             }
@@ -3571,7 +3673,7 @@
             "text": "WebView lets file:// pages read other files or any origin; a loaded page can read app data."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "e63d3737fe9ade2e6ad6b8209d9a2418b2eec39e4a2a6ddb740ba8e7b8bbace8"
+            "assayFingerprint/v1": "924530c325b13e2abf91d7fd696e20fcf323e3a3781cdae979ab4f5c7db9d6cd"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3592,11 +3694,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 29,
+                  "endLine": 31,
                   "snippet": {
                     "text": "    with(w!!.settings) { allowFileAccessFromFileURLs = true } // finding"
                   },
-                  "startLine": 29
+                  "startLine": 31
                 }
               }
             }
@@ -3605,7 +3707,7 @@
             "text": "WebView lets file:// pages read other files or any origin; a loaded page can read app data."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "c218aad851bd11c6d34a65209ae98eda4a25d46718534e1d4f5436996c7e76e9"
+            "assayFingerprint/v1": "a9880d76b01c03dd055460178ac9238bc34e28fa9f69aa93c082c16d720f0092"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3694,11 +3796,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 27,
+                  "endLine": 29,
                   "snippet": {
                     "text": "    w?.addJavascriptInterface(Any(), \"bridge\") // finding"
                   },
-                  "startLine": 27
+                  "startLine": 29
                 }
               }
             }
@@ -3707,7 +3809,7 @@
             "text": "addJavascriptInterface exposes native methods to web content."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "51ad9039d35e22041ec1eeeabeb12008dee90a4497389a93454b2998d48ac28e"
+            "assayFingerprint/v1": "658ba0f659a02fcd059bdf07e8b23ab2572a8109bf30a30c5fc87ebcdda7f332"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3796,11 +3898,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 47,
+                  "endLine": 49,
                   "snippet": {
                     "text": "        intent.data?.let { w.loadUrl(it.toString()) } // finding"
                   },
-                  "startLine": 47
+                  "startLine": 49
                 }
               }
             }
@@ -3809,7 +3911,7 @@
             "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "62e5e4187088bc9ee730a285b282936525811bdee02007e71bdb7e80dadc2d03"
+            "assayFingerprint/v1": "7d65cbc47440e313a362cc3e318798755cf78bcfe3ebdd9112db20342b266f9b"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3830,11 +3932,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 52,
+                  "endLine": 54,
                   "snippet": {
                     "text": "        val target = intent.getStringExtra(\"url\") ?: return\n        w.loadUrl(target) // finding (reported on the val line above)"
                   },
-                  "startLine": 51
+                  "startLine": 53
                 }
               }
             }
@@ -3843,7 +3945,7 @@
             "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "2f12b29dda7043675996e2c67584a350021ebd823412d0713bbf80d53ecbdcc2"
+            "assayFingerprint/v1": "ca252f772372f185b5f75d4110f76954b5685f5a4938882ce5596f359f228bc5"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3898,11 +4000,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 15,
+                  "endLine": 17,
                   "snippet": {
                     "text": "    override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) { handler?.proceed() } // finding"
                   },
-                  "startLine": 15
+                  "startLine": 17
                 }
               }
             }
@@ -3911,7 +4013,7 @@
             "text": "onReceivedSslError calls proceed(), so the WebView accepts any certificate and TLS can be intercepted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "c7975cd2f771679efdac9bb73b8f5da06138ddf55e291b533b6c26657032dc21"
+            "assayFingerprint/v1": "549caf26f2b991216e827ae4fc4e506eff1fd70bde284aed89f398d28155e3b6"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3932,11 +4034,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 19,
+                  "endLine": 21,
                   "snippet": {
                     "text": "    override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) = handler.proceed() // finding"
                   },
-                  "startLine": 19
+                  "startLine": 21
                 }
               }
             }
@@ -3945,7 +4047,7 @@
             "text": "onReceivedSslError calls proceed(), so the WebView accepts any certificate and TLS can be intercepted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "d72e5e5124120a5e034e6a2234c7040fd3954a23286c2e81270aae46a18df17e"
+            "assayFingerprint/v1": "badd40085b6088646987529167b04bfffafb82240a3ca5643a6e7ab207011408"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
