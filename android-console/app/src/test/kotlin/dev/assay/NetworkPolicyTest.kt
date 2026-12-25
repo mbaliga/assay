@@ -29,7 +29,7 @@ class NetworkPolicyTest {
             setOf(
                 "verifyToken", "checkWorkflow", "proposeWorkflow", "runAudit", "refresh", "loadCandidates",
                 "loadRepositories", "proposeSelected", "loadFindings", "loadFleet", "requestIssue", "confirmIssue", "loadExplanation", "loadCandidateDiff", "confirmDecision", "approveByHold", "openFixPr", "confirmPropose", "confirmAccept",
-                "runReleaseCheck", "loadHistory",
+                "runReleaseCheck", "loadHistory", "updateWorkflow",
             ),
             networkActions.toSet(),
         )
