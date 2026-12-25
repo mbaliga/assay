@@ -554,6 +554,28 @@ fun main() {
         check(!keyed.contains(hook) && !Redaction.containsSecret(keyed)) { keyed }
     }
 
+    test("MobSF: a provider key in its secrets list blocks; each exported provider is its own blocking finding") {
+        val stripe = "sk_" + "live_" + "Q".repeat(24)
+        val maps = "AIza" + "B".repeat(35)
+        val raw = """{"secrets":["\"stripe_key\" : \"$stripe\"","\"google_maps_key\" : \"$maps\"","\"app_secret_label\" : \"Secret\""],""" +
+            """"manifest_analysis":{"manifest_findings":[""" +
+            """{"rule":"explicitly_exported","severity":"warning","title":"<strong>Content Provider</strong> (a.One) is not Protected. <br>[android:exported=true]","description":"A Content Provider is found to be shared with other apps on the device."},""" +
+            """{"rule":"explicitly_exported","severity":"warning","title":"<strong>Content Provider</strong> (a.Two) is not Protected. <br>[android:exported=true]","description":"A Content Provider is found to be shared with other apps on the device."},""" +
+            """{"rule":"explicitly_exported","severity":"warning","title":"<strong>Activity</strong> (a.Share) is not Protected. <br>[android:exported=true]","description":"An Activity is found to be shared with other apps on the device."}""" +
+            """]},"code_analysis":{"findings":{}},"android_api":{"api_ipc":{}}}"""
+        val safe = MobSfReport.sanitize(raw)
+        check(!safe.contains(stripe) && !safe.contains(maps)) { "values are redacted" }
+        val findings = MobSfNormalizer.decode(safe, Path.of("/tmp"))
+        val secrets = findings.filter { it.ruleId == "mobsf_secret_in_apk" }
+        check(secrets.size == 1 && secrets[0].message.contains("Stripe")) { secrets.map { it.message } }
+        check(SeverityPolicy.map(secrets[0]).let { it == Severity.SEV1 || it == Severity.SEV2 }) { "a provider key in the APK blocks" }
+        val exported = findings.filter { it.ruleId == "explicitly_exported" }
+        check(exported.size == 3) { "one finding per component: ${exported.map { it.message }}" }
+        val providers = exported.filter { it.properties["assay.ruleClass"] == "exported-component-no-permission" }
+        check(providers.size == 2 && providers.all { "Content Provider" in it.message && SeverityPolicy.map(it) == Severity.SEV2 }) { providers.map { it.message } }
+        check(ReleaseCheck.mobSfManifestLines(safe).size == 3 && ReleaseCheck.mobSfManifestLines(safe)[0].contains("a.One"))
+    }
+
     test("every blocking code rule is one ReleaseCheck.BLOCKING_SUBJECTS was written for") {
         // A new blocking Kotlin, Java or JSON rule must have its subject added to BLOCKING_SUBJECTS, or a parse error
         // in a file holding only that subject would not be a gap. Update this list when you do.

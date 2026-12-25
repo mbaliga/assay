@@ -56,7 +56,7 @@ class ReleaseVerdictTest {
             assertEquals(Verdict.NOT_CHECKED, r.verdict)
             assertEquals(NextStep.UPDATE_WORKFLOW, r.nextStep)
         }
-        assertEquals(Verdict.READY, verdict(snapshot(emptyList(), toolVersion = "1.10.0")).verdict)
+        assertEquals(Verdict.READY, verdict(snapshot(emptyList(), toolVersion = "99.0.0")).verdict)
         assertEquals(Verdict.READY, verdict(snapshot(emptyList(), toolVersion = ReleaseVerdicts.MIN_ENGINE_VERSION)).verdict)
         // An older engine's blocking finding is still real.
         assertEquals(Verdict.NOT_READY, verdict(snapshot(listOf(f(1, "SEV1")), toolVersion = "1.1.0")).verdict)

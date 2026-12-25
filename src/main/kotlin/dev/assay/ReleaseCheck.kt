@@ -177,6 +177,16 @@ object ReleaseCheck {
         }
     }.getOrElse { emptyList() }
 
+    /** MobSF's manifest findings, one line each (rule, severity, title without markup), for the log. */
+    fun mobSfManifestLines(report: String): List<String> = runCatching {
+        val manifest = Json.parse(report).requireObject().value("manifest_analysis") as? JsonValue.Obj ?: return emptyList()
+        val entries = (manifest.value("manifest_findings") as? JsonValue.Arr)?.values.orEmpty().mapNotNull { it as? JsonValue.Obj }
+        entries.take(40).map { e ->
+            listOf("rule", "severity", "title").joinToString(" | ") { k -> e.stringOrNull(k).orEmpty() }
+                .replace(Regex("<[^>]{0,200}>"), " ").replace(Regex("\\s+"), " ").take(200)
+        }
+    }.getOrElse { emptyList() }
+
     fun mobSfCodeGap(report: String): String? {
         val root = runCatching { Json.parse(report).requireObject() }.getOrNull()
             ?: return "MobSF's report could not be read, so it is unknown whether the APK's code was analysed"

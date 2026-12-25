@@ -472,38 +472,66 @@ rules:
       - pattern: $W?.loadUrl(...)
     metadata:
       cwe: "CWE-939"
-  # Kotlin's ?: return and ?.let { } forms, which the taint rule above does not follow.
+  # Kotlin's ?: return and ?.let { } forms, which the taint rule above does not follow: the Activity's own intent
+  # (intent.data, intent?.data, chained calls such as intent.data?.getQueryParameter("url")), or an Intent passed to
+  # a helper function.
   - id: assay.android.kotlin.webview-loads-intent-data-idiom
     languages: [kotlin]
     severity: ERROR
     message: A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app.
-    patterns:
-      - pattern-either:
-          - pattern: |
-              val $V = $I.$M(...) ?: return
-              ...
-              $W.loadUrl(<... $V ...>)
-          - pattern: |
-              val $V = $I.$P ?: return
-              ...
-              $W.loadUrl(<... $V ...>)
-          - pattern: |
-              $I.$P?.let {
-                ...
-                $W.loadUrl(...)
-                ...
-              }
-          - pattern: |
-              $I.$M(...)?.let {
-                ...
-                $W.loadUrl(...)
-                ...
-              }
-          - pattern: $I.$P?.let($W::loadUrl)
-          - pattern: $I.$M(...)?.let($W::loadUrl)
-      - metavariable-regex:
-          metavariable: $I
-          regex: (?:^|\.)intent$
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: |
+                  $E?.let {
+                    ...
+                    $W.loadUrl(...)
+                    ...
+                  }
+              - pattern: |
+                  $E?.let { $X ->
+                    ...
+                    $W.loadUrl(...)
+                    ...
+                  }
+              - pattern: $E?.let($W::loadUrl)
+              - pattern: |
+                  val $V = $E ?: return
+                  ...
+                  $W.loadUrl(<... $V ...>)
+              - pattern: $W.loadUrl($E)
+          - metavariable-regex:
+              metavariable: $E
+              regex: (?:^|[^A-Za-z0-9_.])intent\??\.(?:data|dataString|getData|getStringExtra|getCharSequenceExtra|extras)\b
+      - patterns:
+          - pattern-inside: |
+              fun $F(..., $P: Intent, ...) { ... }
+          - pattern-either:
+              - pattern: |
+                  $E?.let {
+                    ...
+                    $W.loadUrl(...)
+                    ...
+                  }
+              - pattern: |
+                  $E?.let { $X ->
+                    ...
+                    $W.loadUrl(...)
+                    ...
+                  }
+              - pattern: $E?.let($W::loadUrl)
+              - pattern: |
+                  val $V = $E ?: return
+                  ...
+                  $W.loadUrl(<... $V ...>)
+              - pattern: $W.loadUrl($E)
+          - metavariable-pattern:
+              metavariable: $E
+              pattern-either:
+                - pattern: <... $P.data ...>
+                - pattern: <... $P.dataString ...>
+                - pattern: <... $P.getStringExtra(...) ...>
+                - pattern: <... $P.extras ...>
     metadata:
       cwe: "CWE-939"
   - id: assay.android.kotlin.webview-mixed-content

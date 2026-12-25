@@ -4,6 +4,8 @@
 package dev.assaysample
 
 import android.app.Activity
+import android.content.Intent
+import android.util.Log
 import android.net.http.SslError
 import android.webkit.SslErrorHandler
 import android.webkit.WebView
@@ -74,4 +76,20 @@ class PinnedHost(private val host: String) : HostnameVerifier {
 class Prefs : Activity() {
     fun open() = getSharedPreferences("p", MODE_WORLD_READABLE) // finding
     fun safe() = getSharedPreferences("p", MODE_PRIVATE) // fine
+}
+
+class DeepLinks : Activity() {
+    lateinit var web: WebView
+    fun query() { intent.data?.getQueryParameter("url")?.let { web.loadUrl(it) } } // finding
+    fun elvis() {
+        val url = intent.data?.getQueryParameter("url") ?: return // finding
+        web.loadUrl(url)
+    }
+    fun nullableIntent() { intent?.data?.let { web.loadUrl(it.toString()) } } // finding
+    fun asString() { intent.data?.toString()?.let { web.loadUrl(it) } } // finding
+    fun logOnly() { intent.data?.let { Log.d("link", it.toString()) } } // fine
+}
+
+fun openLink(web: WebView, launch: Intent) {
+    web.loadUrl(launch.data.toString()) // finding
 }

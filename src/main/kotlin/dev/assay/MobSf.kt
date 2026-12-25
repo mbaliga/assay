@@ -10,6 +10,7 @@ object MobSfNormalizer {
         "certificate_analysis",
         "network_security",
         "file_analysis",
+        MobSfReport.SECRET_KINDS_KEY,
     )
     private val findingSeverities = setOf("critical", "high", "warning", "medium", "low", "info")
 
@@ -38,6 +39,12 @@ object MobSfNormalizer {
         sink: MutableList<Finding>,
         inheritedFile: String? = null,
     ) {
+        if (section == MobSfReport.SECRET_KINDS_KEY) {
+            (value as? JsonValue.Arr)?.values?.mapNotNull { it.stringOrNull() }?.distinct()?.forEach { kind ->
+                sink += build("mobsf_secret_in_apk", "MobSF found $kind in the APK's strings", "high", "mobsf/apk/strings", 1, section)
+            }
+            return
+        }
         when (value) {
             is JsonValue.Obj -> {
                 // MobSF 4.x code_analysis: findings.<rule> = { files: { path: "lines" }, metadata: { severity, description } }.
@@ -126,7 +133,16 @@ object MobSfNormalizer {
             ?.lowercase()
             ?: return null
         if (severityLabel !in findingSeverities) return null
-        val message = listOf("description", "message", "title", "name")
+        // A manifest finding's title names the component (and differs per component); its description is shared by
+        // every component the rule matched. Both are kept, so two exported components stay two findings.
+        val message = (
+            if (section == "manifest_analysis") {
+                listOfNotNull(value.stringOrNull("title")?.let(::plainText), value.stringOrNull("description")?.let(::plainText))
+                    .filter { it.isNotBlank() }.distinct().joinToString(". ").takeIf { it.isNotBlank() }
+            } else {
+                null
+            }
+            ) ?: listOf("description", "message", "title", "name")
             .firstNotNullOfOrNull { value.stringOrNull(it) }
             ?.takeIf { it.isNotBlank() }
             ?: return null
@@ -162,7 +178,10 @@ object MobSfNormalizer {
             "mobsf.section" to section,
             "mobsf.severity" to severityLabel,
         )
-        if ("exported" in combined && "permission" in combined &&
+        // MobSF words this as "Content Provider (name) is not Protected. [android:exported=true]". Only a content provider
+        // blocks, as in Assay's own manifest rule: an exported activity or receiver is usually deliberate (a share
+        // target, a deep link) and stays a warning.
+        if ("exported" in combined && ("content provider" in combined || "provider" in ruleId.lowercase()) &&
             ("no permission" in combined || "without permission" in combined || "not protected" in combined)
         ) {
             properties["assay.ruleClass"] = "exported-component-no-permission"
@@ -182,6 +201,9 @@ object MobSfNormalizer {
             properties = properties,
         )
     }
+
+    private val TAG = Regex("<[^>]{0,200}>")
+    private fun plainText(text: String): String = TAG.replace(text, " ").replace(Regex("\\s+"), " ").trim()
 
     private fun firstFile(value: JsonValue.Obj, section: String, sourceRoot: Path): String? {
         return when (val files = value.value("files")) {
@@ -216,9 +238,40 @@ object MobSfNormalizer {
  * leave a report that no longer parses.
  */
 object MobSfReport {
+    /** Added by [sanitize]: the kinds of provider key found in MobSF's `secrets` list, before their values are redacted. */
+    const val SECRET_KINDS_KEY = "assay_secret_kinds"
+
+    // Keys that are secret wherever they appear. A Google API key (AIza...) is left out: Firebase and Maps put one in
+    // every APK on purpose, and it is restricted by package and signature, not kept secret. The rest of MobSF's
+    // `secrets` list (strings whose resource name sounds like a key) is too noisy to block on and is not read.
+    private val PROVIDER_KEYS = listOf(
+        "an AWS access key" to Regex("(?:AKIA|ASIA)[0-9A-Z]{16}"),
+        "a GitHub token" to Regex("gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}"),
+        "a GitLab token" to Regex("glpat-[A-Za-z0-9_-]{20,}"),
+        "an OpenAI or Anthropic key" to Regex("sk-(?:proj-|ant-)[A-Za-z0-9_-]{20,}"),
+        "a Stripe secret key" to Regex("(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{10,}"),
+        "a Slack token or webhook" to Regex("xox[baprs]-[A-Za-z0-9-]{10,}|https://hooks\\.slack\\.com/(?:services|workflows)/[A-Za-z0-9/_-]{20,}"),
+        "a SendGrid key" to Regex("SG\\.[A-Za-z0-9_-]{16,32}\\.[A-Za-z0-9_-]{16,64}"),
+        "a Telegram bot token" to Regex("\\b[0-9]{8,10}:AA[0-9A-Za-z_-]{33}\\b"),
+        "a Shopify token" to Regex("shp(?:at|ca|pa|ss)_[a-fA-F0-9]{32}"),
+        "a private key" to Regex("-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED |PGP )?PRIVATE KEY"),
+    )
+
+    fun secretKinds(root: JsonValue): List<String> {
+        val secrets = (root as? JsonValue.Obj)?.value("secrets") as? JsonValue.Arr ?: return emptyList()
+        val texts = secrets.values.mapNotNull { it.stringOrNull() }
+        return PROVIDER_KEYS.filter { (_, pattern) -> texts.any { pattern.containsMatchIn(it) } }.map { it.first }
+    }
+
     fun sanitize(raw: String): String {
         val strict = nonFiniteToNull(raw)
-        val parsed = Json.parse(strict)
+        val original = Json.parse(strict)
+        val kinds = secretKinds(original)
+        val parsed = if (original is JsonValue.Obj && kinds.isNotEmpty()) {
+            JsonValue.Obj(LinkedHashMap(original.values).also { it[SECRET_KINDS_KEY] = JsonValue.Arr(kinds.map { k -> JsonValue.Str(k) }.toMutableList()) })
+        } else {
+            original
+        }
         val redacted = Json.stringify(redact(parsed))
         if (!Redaction.containsSecret(redacted)) return redacted
         // A credential that only shows once the report is written out (split across a key and its value): redact the

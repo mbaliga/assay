@@ -22,7 +22,7 @@ summary's JSON.
 submodules (`submodules: true`), they are checked out to resolve dependencies and build, then left out
 of the scan (`scan_submodules: false`, the default): a submodule is a separate repository with its own
 audit. What it contributes to the app is still checked, because its runtime dependencies are in the
-app's lockfile and its compiled code is in the APK that MobSF scans. Set `scan_submodules: true` to
+app's lockfile and its compiled code is in the APK that MobSF scans (MobSF reads the APK's code rules, its manifest and the provider keys in its strings; Gitleaks and Assay's Semgrep rules do not see the submodule's source). Set `scan_submodules: true` to
 scan their files as part of this app. The workflow the Assay app installs has `submodules: false`; set it to `true` there
 (the app keeps it when it updates the file). The checkout uses the workflow's own token, so a private
 submodule in another repository can't be read: such an app reads Not checked.
