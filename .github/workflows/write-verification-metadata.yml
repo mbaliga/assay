@@ -26,6 +26,7 @@ jobs:
           rm -f gradle/verification-metadata.xml
           gradle --write-verification-metadata sha256 check installDist distTar --no-daemon -Dorg.gradle.internal.repository.max.retries=6 -Dorg.gradle.internal.repository.initial.backoff=2000
           gradle --write-verification-metadata sha256 installDist --no-daemon -I "$PWD/rules/gradle/assay-maven-mirror.init.gradle"
+          echo "ASSAY-METADATA-BEGIN"; base64 -w 0 gradle/verification-metadata.xml; echo; echo "ASSAY-METADATA-END"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: verification-metadata
