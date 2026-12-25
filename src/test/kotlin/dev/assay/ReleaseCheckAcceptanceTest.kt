@@ -115,6 +115,16 @@ fun main() {
         Files.writeString(repo.resolve("core/data/gradle.lockfile"), "empty=\n")
         Files.writeString(repo.resolve("features/main/gradle.lockfile"), "empty=\n")
         check(ReleaseCheck.gradleGaps(repo, null).isEmpty())
+        // With an application module, only it (and dynamic features) must carry a lockfile: its release classpath
+        // holds the libraries it ships, which is what the lockfile step locks.
+        val app = Files.createDirectories(base.resolve("app-build"))
+        Files.writeString(app.resolve("settings.gradle.kts"), "include(\":app\", \":lib\")\n")
+        Files.createDirectories(app.resolve("app")); Files.createDirectories(app.resolve("lib"))
+        Files.writeString(app.resolve("app/build.gradle.kts"), "plugins { alias(libs.plugins.android.application) }\n")
+        Files.writeString(app.resolve("lib/build.gradle.kts"), "plugins { id(\"com.android.library\") }\n")
+        check(ReleaseCheck.modulesWithoutLockfile(app) == listOf(":app"))
+        Files.writeString(app.resolve("app/gradle.lockfile"), "empty=\n")
+        check(ReleaseCheck.gradleGaps(app, null).isEmpty()) { "the library is covered through the app" }
         // A single-module build is the root project.
         val single = Files.createDirectories(base.resolve("single"))
         Files.writeString(single.resolve("build.gradle.kts"), "")

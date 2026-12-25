@@ -110,7 +110,8 @@ object ReleaseCheck {
     private val PROJECT_DIR = Regex("""project\(\s*["'](:[^"']+)["']\s*\)\.projectDir\s*=\s*(?:file|File)\(\s*["']([^"']+)["']""")
 
     /**
-     * The Gradle modules of [repo] (by path, ":" for the root) whose folder has no gradle.lockfile. Modules come from
+     * The shipping Gradle modules of [repo] (by path, ":" for the root) whose folder has no gradle.lockfile: the
+     * application modules when there are any, otherwise every module. Modules come from
      * the settings file's include lines (with any projectDir override); a build with no included module is the root
      * alone. A module whose folder is missing counts as not covered: nothing shows its dependencies were checked.
      */
@@ -125,11 +126,21 @@ object ReleaseCheck {
         val modules = if (included.isEmpty()) listOf(":" to repo) else included.map { path ->
             path to repo.resolve(overrides[path] ?: path.removePrefix(":").replace(':', '/')).normalize()
         }
-        return modules
-            .filter { (_, dir) -> dir.startsWith(repo) }
+        val inRepo = modules.filter { (_, dir) -> dir.startsWith(repo) }
+        // What ships is the application (and dynamic-feature) modules: their release runtime classpath holds every
+        // library module they use, which is what the lockfile step locks (rules/gradle/assay-lockfiles.init.gradle).
+        // A build with no application module is a library, and every module counts.
+        val shipping = inRepo.filter { (_, dir) -> isApplicationModule(dir) }.ifEmpty { inRepo }
+        return shipping
             .filterNot { (_, dir) -> dir.resolve("gradle.lockfile").isRegularFile() }
             .map { it.first }
     }
+
+    private val APPLICATION_PLUGIN = Regex("""com\.android\.application|com\.android\.dynamic-feature|plugins\.android\.application|plugins\.android\.dynamic[.-]?feature""")
+
+    private fun isApplicationModule(dir: Path): Boolean = listOf("build.gradle.kts", "build.gradle").map(dir::resolve)
+        .filter { it.isRegularFile() }
+        .any { file -> runCatching { APPLICATION_PLUGIN.containsMatchIn(Files.readString(file)) }.getOrDefault(false) }
 
     fun gradleGaps(repo: Path, lockReport: Path?): List<String> {
         if (!isGradleBuild(repo)) return emptyList()
