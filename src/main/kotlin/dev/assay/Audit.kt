@@ -122,11 +122,17 @@ class AuditRunner(
         val problems = outcomes.filter { it !is ScannerOutcome.Success }
         // A scanner that ran but could not see part of what ships (Gradle dependencies without a lockfile) is a gap:
         // the run is PARTIAL, never COMPLETE, and the explanation says what was not checked.
-        val coverageGaps = if (successes.any { it.scanner == Scanner.OSV }) {
+        val coverageGaps = (if (successes.any { it.scanner == Scanner.OSV }) {
             ReleaseCheck.gradleGaps(config.repo.toAbsolutePath().normalize(), config.gradleLockReport).map { "osv: $it" }
         } else {
             emptyList()
-        }
+        }) + (if (successes.any { it.scanner == Scanner.MOBSF }) {
+            // What ships is the release build. A debug APK (or one whose build was not stated) says nothing about it,
+            // so the run is PARTIAL and the release check reads Not checked, never Ready.
+            listOfNotNull(ReleaseCheck.apkGap(config.mobSf?.apkVariant)?.let { "mobsf: $it" })
+        } else {
+            emptyList()
+        })
         val completeness = when {
             successes.isEmpty() -> AssayCompletenessV1.FAILED
             problems.isNotEmpty() || coverageGaps.isNotEmpty() -> AssayCompletenessV1.PARTIAL

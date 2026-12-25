@@ -299,7 +299,7 @@ jobs:
                 -Pandroid.injected.signing.key.alias=assay -Pandroid.injected.signing.key.password="$PASS"; then
               variant=release
             else
-              echo "::warning::The release build failed; scanning the debug APK instead. MobSF's debuggable finding is then expected and marked so."
+              echo "::warning::The release build failed; scanning the debug APK instead. The release build is then not checked: the audit is PARTIAL and the release check reads Not checked."
             fi
             rm -f "$KS"
           fi

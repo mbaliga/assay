@@ -296,6 +296,27 @@ fun main() {
         check(release.string(ReleaseCheck.APK_VARIANT) == "release")
     }
 
+    test("assay audit: a debug APK (the release-build fallback) or an unstated one is PARTIAL with a gap; only release is COMPLETE") {
+        val report = Files.writeString(
+            base.resolve("mobsf-gap.json"),
+            """{"manifest_analysis":{"findings":[{"rule":"exported_activity","severity":"warning","description":"Activity is exported","file":"AndroidManifest.xml","line":1}]}}""",
+        )
+        val (repo, commit) = repoWith("apk-gap", mapOf("README.md" to "x\n"))
+        fun run(variant: String?, work: String) = audit(
+            repo, commit, work,
+            mobSf = MobSfAuditInput(image = "opensecurity/mobsf@sha256:" + "a".repeat(64), application = null, baseUri = null, apiKeyFile = null, reportFile = report, apkVariant = variant),
+            scanners = setOf(Scanner.MOBSF),
+        )
+        val debug = run("debug", "work-gap-debug")
+        check(debug.completeness == AssayCompletenessV1.PARTIAL) { "a debug APK must never read COMPLETE, was ${debug.completeness}" }
+        check(debug.coverageGaps.single().startsWith("mobsf: MobSF scanned the debug APK"))
+        check(debug.explanation!!.contains("release APK"))
+        val unstated = run(null, "work-gap-unstated")
+        check(unstated.completeness == AssayCompletenessV1.PARTIAL && unstated.coverageGaps.single().contains("not stated"))
+        val release = run("release", "work-gap-release")
+        check(release.completeness == AssayCompletenessV1.COMPLETE && release.coverageGaps.isEmpty())
+    }
+
     test("assay audit CLI rejects an unknown --apk-variant") {
         val (repo, commit) = repoWith("cli", mapOf("README.md" to "x\n"))
         val code = AuditCli.run(

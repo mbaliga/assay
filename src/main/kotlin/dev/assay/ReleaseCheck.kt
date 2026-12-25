@@ -46,6 +46,13 @@ object ReleaseCheck {
         }
     }
 
+    /** The coverage gap a MobSF pass leaves when it did not scan the release APK; null when it did. */
+    fun apkGap(variant: String?): String? = when (variant) {
+        "release" -> null
+        "debug" -> "MobSF scanned the debug APK, not the release APK, so the build that ships was not checked"
+        else -> "which APK MobSF scanned was not stated, so the release build was not shown to be checked (pass --apk-variant release)"
+    }
+
     // ---- Gradle dependency coverage ------------------------------------------------------------------------------
 
     private val GRADLE_BUILD_FILES = listOf("settings.gradle", "settings.gradle.kts", "build.gradle", "build.gradle.kts")

@@ -69,6 +69,10 @@ If the release build fails, the debug APK is scanned instead. Every MobSF findin
 `assay.severityReason`. It is never dropped. On a release APK the same finding is a real, blocking
 problem.
 
+A debug APK says nothing about the build that ships, so the audit then records a coverage gap
+(`mobsf: MobSF scanned the debug APK, not the release APK, ...`), the run is PARTIAL and the release
+check reads **Not checked**, never Ready. The same happens when MobSF ran without `--apk-variant`.
+
 ## Fewer false alarms, without hiding real secrets
 
 ### Gitleaks (`rules/gitleaks.toml`)
