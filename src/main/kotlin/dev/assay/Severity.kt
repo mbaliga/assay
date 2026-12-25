@@ -8,7 +8,9 @@ object SeverityPolicy {
      * still treated as secrets (SEV2, blocking) until a person marks one "not a secret" in the accepted-risk file.
      * Every other Gitleaks rule is provider-specific (AWS, GitHub, Stripe, private keys, ...) and is floored at SEV1.
      */
-    val LOW_CONFIDENCE_SECRET_RULES: Set<String> = setOf("generic-api-key", "assay-android-xml-secret-string")
+    val LOW_CONFIDENCE_SECRET_RULES: Set<String> = setOf(
+        "generic-api-key", "assay-android-xml-secret-string", "assay-android-buildconfig-secret", "assay-android-manifest-secret", "assay-android-manifest-secret-value-first", "assay-android-placeholder-secret", "assay-android-header-secret",
+    )
 
     fun isLowConfidenceSecret(finding: Finding): Boolean =
         finding.scanner == Scanner.GITLEAKS &&

@@ -145,6 +145,9 @@ jobs:
       ai: §{{ inputs.ai }}
       assay_ref: @@REF@@
       runs_on: §{{ inputs.runs_on || '@@RUNS_ON@@' }}
-    secrets: inherit
+      ephemeral_runner: @@EPHEMERAL@@
+    # Only the model key the proposal needs, never the repository's other secrets.
+    secrets:
+      ASSAY_MODEL_KEY: §{{ secrets.ASSAY_MODEL_KEY }}
 """.trimStart()
 }

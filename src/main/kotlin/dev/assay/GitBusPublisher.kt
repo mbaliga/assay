@@ -53,7 +53,7 @@ object RemoteBusCli {
 
 /**
  * Publishes a locally-staged tree to a branch of a Git remote via `commit-tree` + `push
- * --force-with-lease`, giving every publish a verifiable, tamper-evident, linear history without
+ * --force-with-lease`, giving every publish a linear history (consistent, not proof against anyone with write access) without
  * ever touching the caller's working tree or index.
  *
  * [branch] is the **output branch** the caller selects — per

@@ -50,6 +50,12 @@ object Redaction {
         return result
     }
 
+    /** What kind of credential [containsSecret] saw, by pattern only and never the value, for an error message. */
+    fun secretKinds(text: String): List<String> =
+        (assignment.findAll(text).filterNot { it.value.contains("[REDACTED") }.map { "a value assigned to ${it.groupValues[1].take(40)}" } +
+            groovyCall.findAll(text).map { "a value after ${it.groupValues[1].take(40)}" } +
+            standalone.filter { it.containsMatchIn(text) }.map { "a key shaped like ${it.pattern.take(24)}" }).distinct().take(3).toList()
+
     fun containsSecret(text: String): Boolean =
         assignment.findAll(text).any { !it.value.contains("[REDACTED") } || groovyCall.containsMatchIn(text) ||
             standalone.any { it.containsMatchIn(text) }

@@ -32,7 +32,7 @@ object ScanPipeline {
             .sortedBy { it.scanner.wireName }
         artifacts.forEach { artifact ->
             require(!Redaction.containsSecret(artifact.content)) {
-                "scanner artifact ${artifact.scanner.wireName} contains an unredacted secret"
+                "scanner artifact ${artifact.scanner.wireName} contains an unredacted secret (${Redaction.secretKinds(artifact.content).joinToString("; ")})"
             }
         }
         ScanBundle(sourceRepo, sourceCommit, artifacts)

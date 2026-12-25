@@ -37,6 +37,10 @@ on:
       runs_on:
         type: string
         default: ubuntu-latest
+      ephemeral_runner:
+        description: The self-hosted runner takes one job and is then destroyed. Proofs run the fix's own build, so on a self-hosted runner they run only when this is true.
+        type: boolean
+        default: false
     secrets:
       ASSAY_MODEL_KEY:
         required: false
@@ -228,6 +232,7 @@ jobs:
       test_digest: ${{ needs.propose.outputs.test_digest }}
       assay_ref: ${{ inputs.assay_ref }}
       runs_on: ${{ inputs.runs_on }}
+      ephemeral_runner: ${{ inputs.ephemeral_runner }}
 
   record:
     needs: [propose, prove]

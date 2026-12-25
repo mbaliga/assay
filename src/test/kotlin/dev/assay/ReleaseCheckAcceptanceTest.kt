@@ -543,6 +543,9 @@ fun main() {
         check(parsed.value("average_cvss") == JsonValue.Null) { safe }
         check(!safe.contains(key)) { "the key is redacted" }
         check(parsed.string("title") == "NaN in a string stays")
+        val hook = "https://hooks.slack.com/services/" + "T0000/B0000/" + "x".repeat(24)
+        val keyed = MobSfReport.sanitize("""{"urls":{"$hook":["a/B.java"]},"code_analysis":{"findings":{}}}""")
+        check(!keyed.contains(hook) && !Redaction.containsSecret(keyed)) { keyed }
     }
 
     test("assay audit CLI rejects an unknown --apk-variant") {

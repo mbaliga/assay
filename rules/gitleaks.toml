@@ -116,3 +116,67 @@ description = "Assay: test source sets (low-confidence rule only)"
 paths = [
     '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
 ]
+
+# The same boundary problem hides plain keys (no provider prefix) in the places Android apps put them:
+# buildConfigField, a manifest <meta-data> value, manifestPlaceholders and a request header. These rules
+# need a key-like name next to a random-looking value. Like generic-api-key they are low-confidence: the
+# match blocks until a person marks it "not a secret" with a reason.
+[[rules]]
+id = "assay-android-buildconfig-secret"
+description = "A buildConfigField named like a key, token, secret or password holding a random-looking value."
+regex = '''(?i)buildConfigField\s*\(?\s*["']String["']\s*,\s*["'][A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|AUTH)[A-Z0-9_]*["']\s*,\s*["']\\?["']([0-9A-Za-z_+/=.:-]{16,})\\?["']["']'''
+entropy = 3.0
+keywords = ["buildconfigfield"]
+[[rules.allowlists]]
+description = "Assay: test source sets (low-confidence rule only)"
+paths = [
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+]
+
+[[rules]]
+id = "assay-android-manifest-secret"
+description = "A manifest meta-data entry named like a key, token or secret holding a random-looking value."
+regex = '''(?i)<meta-data[^>]*android:name\s*=\s*"[^"]*(?:key|token|secret|password)[^"]*"[^>]*android:value\s*=\s*"([0-9A-Za-z_+/=.:-]{16,})"'''
+entropy = 3.0
+keywords = ["<meta-data"]
+[[rules.allowlists]]
+description = "Assay: test source sets (low-confidence rule only)"
+paths = [
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+]
+
+[[rules]]
+id = "assay-android-manifest-secret-value-first"
+description = "A manifest meta-data entry (value written before name) named like a key, token or secret."
+regex = '''(?i)<meta-data[^>]*android:value\s*=\s*"([0-9A-Za-z_+/=.:-]{16,})"[^>]*android:name\s*=\s*"[^"]*(?:key|token|secret|password)[^"]*"'''
+entropy = 3.0
+keywords = ["<meta-data"]
+[[rules.allowlists]]
+description = "Assay: test source sets (low-confidence rule only)"
+paths = [
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+]
+
+[[rules]]
+id = "assay-android-placeholder-secret"
+description = "A manifestPlaceholders entry named like a key, token or secret holding a random-looking value."
+regex = '''(?i)manifestPlaceholders[^\n]*?["'][A-Za-z0-9_.]*(?:key|token|secret)[A-Za-z0-9_.]*["']\s*\]?\s*(?:to|:|=|,)\s*["']([0-9A-Za-z_+/=.:-]{16,})["']'''
+entropy = 3.0
+keywords = ["manifestplaceholders"]
+[[rules.allowlists]]
+description = "Assay: test source sets (low-confidence rule only)"
+paths = [
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+]
+
+[[rules]]
+id = "assay-android-header-secret"
+description = "An API key or bearer token written into a request header."
+regex = '''(?i)["'](?:x-api-key|api-key|apikey|x-apikey|authorization|x-auth-token|x-access-token|x-client-secret)["']\s*(?:to|:|,|=)\s*["'](?:Bearer\s+|Basic\s+|Token\s+)?([0-9A-Za-z_+/=.:-]{16,})["']'''
+entropy = 3.0
+keywords = ["api-key", "apikey", "authorization", "auth-token", "access-token", "client-secret"]
+[[rules.allowlists]]
+description = "Assay: test source sets (low-confidence rule only)"
+paths = [
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+]

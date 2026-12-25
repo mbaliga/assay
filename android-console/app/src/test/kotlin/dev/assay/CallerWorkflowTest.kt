@@ -61,7 +61,7 @@ class CallerWorkflowTest {
         assertTrue(text.contains("if: \${{ !inputs.decision }}"))
         assertTrue(text.contains("if: \${{ inputs.decision == 'approve' || inputs.decision == 'reject' }}"))
         assertTrue(text.contains("if: \${{ inputs.decision == 'propose' }}") && text.contains("assay-propose.yml@$sha"))
-        assertTrue(text.contains("finding_fingerprint: \${{ inputs.finding }}") && text.contains("secrets: inherit"))
+        assertTrue(text.contains("finding_fingerprint: \${{ inputs.finding }}") && text.contains("ASSAY_MODEL_KEY: \${{ secrets.ASSAY_MODEL_KEY }}") && !text.contains("secrets: inherit"))
         assertTrue(text.contains("decision: \${{ inputs.decision }}"))
         // The actor is never an input: the workflow takes the triggering login itself.
         assertFalse(text.contains("actor:"))

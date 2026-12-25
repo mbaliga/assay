@@ -231,6 +231,11 @@ jobs:
           (d / 'app/src/main/res/values/keys.xml').write_text(xml)
           (d / 'app/build.gradle.kts').write_text(
               'android { defaultConfig {\n    buildConfigField("String", "STRIPE", "\\"' + keys['assay-android-stripe-live-key'] + '\\"")\n} }\n')
+          hexkey = lambda: ''.join(r.choice('0123456789abcdef') for _ in range(32))
+          (d / 'plain').mkdir()
+          (d / 'plain/build.gradle.kts').write_text('android { defaultConfig {\n    buildConfigField("String", "TMDB_API_KEY", "\\"' + hexkey() + '\\"")\n    manifestPlaceholders["mapsApiKey"] = "' + rnd(39) + '"\n} }\n')
+          (d / 'plain/AndroidManifest.xml').write_text('<manifest><application><meta-data android:name="com.example.API_KEY" android:value="' + hexkey() + '"/></application></manifest>\n')
+          (d / 'plain/Api.kt').write_text('val request = builder.addHeader("X-Api-Key", "' + hexkey() + '").build()\n')
           (d / 'app/src/test/res/values/keys.xml').write_text('<resources><string name="test_api_key">' + rnd(32) + '</string></resources>\n')
           (d / 'expected.txt').write_text('\n'.join(keys) + '\n')
           PY
@@ -245,6 +250,9 @@ jobs:
           assert ('assay-android-stripe-live-key', 'app/build.gradle.kts') in found, 'missing in buildConfigField'
           assert ('assay-android-xml-secret-string', 'app/src/main/res/values/keys.xml') in found, 'named string resource'
           assert not any(f.startswith('app/src/test/') and r == 'assay-android-xml-secret-string' for r, f in found), 'test resources'
+          for rule, f in (('assay-android-buildconfig-secret', 'plain/build.gradle.kts'), ('assay-android-placeholder-secret', 'plain/build.gradle.kts'),
+                          ('assay-android-manifest-secret', 'plain/AndroidManifest.xml'), ('assay-android-header-secret', 'plain/Api.kt')):
+              assert (rule, f) in found, ('plain key missed', rule, f)
           PY
 
       - name: A scanned repository cannot silence the scanners

@@ -445,6 +445,9 @@ object AuditCli {
                 println("  mobsf report: ${ReleaseCheck.mobSfShape(it.artifact.content)}")
                 ReleaseCheck.mobSfLogLines(it.artifact.content).forEach { line -> println("  mobsf log: $line") }
             }
+            config.workDir.toAbsolutePath().normalize().resolve("raw/${Scanner.SEMGREP.wireName}.sarif").takeIf { Files.isRegularFile(it) }?.let { raw ->
+                ReleaseCheck.semgrepParseErrors(Files.readString(raw), config.repo).forEach { println("  semgrep could not parse: $it") }
+            }
             result.coverageGaps.forEach { println("  not checked: $it") }
             result.explanation?.let { println("explanation: $it") }
             println("output: ${result.outputRoot}")

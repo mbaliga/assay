@@ -60,6 +60,10 @@ on:
       runs_on:
         type: string
         default: ubuntu-latest
+      ephemeral_runner:
+        description: The self-hosted runner takes one job and is then destroyed. Proofs run the fix's own build, so on a self-hosted runner they run only when this is true.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -107,6 +111,17 @@ jobs:
       INPUT_SOURCE: ${{ inputs.source_commit }}
       INPUT_FIX: ${{ inputs.fix_commit }}
     steps:
+      # The proof runs the fix's build and tests. A reused self-hosted runner would keep whatever that build leaves
+      # behind (an init script, a startup file in the test user's home) for the next candidate's proof.
+      - name: Refuse a reused self-hosted runner
+        env:
+          RUNNER_KIND: ${{ runner.environment }}
+          INPUT_EPHEMERAL_RUNNER: ${{ inputs.ephemeral_runner }}
+        run: |
+          if [[ "$RUNNER_KIND" != "github-hosted" && "$INPUT_EPHEMERAL_RUNNER" != "true" ]]; then
+            echo "::error::Proofs run only on GitHub's runners or on a self-hosted runner declared ephemeral (ephemeral_runner: true)."
+            exit 1
+          fi
       - name: Validate inputs
         run: |
           set -euo pipefail

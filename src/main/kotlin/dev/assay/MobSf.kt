@@ -219,13 +219,20 @@ object MobSfReport {
     fun sanitize(raw: String): String {
         val strict = nonFiniteToNull(raw)
         val parsed = Json.parse(strict)
-        return Json.stringify(redact(parsed))
+        val redacted = Json.stringify(redact(parsed))
+        if (!Redaction.containsSecret(redacted)) return redacted
+        // A credential that only shows once the report is written out (split across a key and its value): redact the
+        // written text as well, and keep it only if it still parses.
+        val whole = Redaction.sanitize(redacted)
+        Json.parse(whole)
+        return whole
     }
 
     private fun redact(value: JsonValue): JsonValue = when (value) {
         is JsonValue.Str -> JsonValue.Str(Redaction.sanitize(value.value))
         is JsonValue.Arr -> JsonValue.Arr(value.values.map(::redact).toMutableList())
-        is JsonValue.Obj -> JsonValue.Obj(LinkedHashMap(value.values.mapValues { (_, v) -> redact(v) }))
+        // Keys too: MobSF keys some maps by URL or string, and a webhook URL or a token can be one.
+        is JsonValue.Obj -> JsonValue.Obj(LinkedHashMap(value.values.entries.associate { (k, v) -> Redaction.sanitize(k) to redact(v) }))
         else -> value
     }
 

@@ -95,6 +95,30 @@ object ReleaseCheck {
         return parts.takeIf { it.isNotEmpty() }?.joinToString("; ")
     }
 
+    /**
+     * Each Semgrep parse error for the log: where it is, how many lines Semgrep quoted and the start of the quoted
+     * text (credentials redacted, cut short), so the syntax Semgrep does not know can be seen.
+     */
+    fun semgrepParseErrors(rawSarif: String, root: Path): List<String> = runCatching {
+        val prefix = root.toAbsolutePath().normalize().toString().trimEnd('/') + "/"
+        val runs = Json.parse(rawSarif).requireObject().value("runs") as? JsonValue.Arr ?: return emptyList()
+        runs.values.mapNotNull { (it as? JsonValue.Obj)?.value("invocations") as? JsonValue.Arr }.flatMap { it.values }
+            .mapNotNull { it as? JsonValue.Obj }
+            .flatMap { (it.value("toolExecutionNotifications") as? JsonValue.Arr)?.values.orEmpty() }
+            .mapNotNull { it as? JsonValue.Obj }
+            .filter { n -> (n.value("descriptor") as? JsonValue.Obj)?.stringOrNull("id").orEmpty().let { it.equals("Syntax error", true) || it.equals("Lexical error", true) } }
+            .map { n ->
+                val text = (n.value("message") as? JsonValue.Obj)?.stringOrNull("text").orEmpty()
+                val m = SEMGREP_PARSE.find(text)
+                if (m == null) Redaction.sanitize(text.replace(prefix, "")).replace(Regex("\\s+"), " ").take(160)
+                else {
+                    val quoted = m.groupValues[2]
+                    val where = Regex("""at line (.+?:\d+)""").find(text)?.groupValues?.get(1)?.removePrefix(prefix).orEmpty()
+                    "$where (${quoted.lines().size} line(s) quoted): " + Redaction.sanitize(quoted).replace(Regex("\\s+"), " ").take(120)
+                }
+            }
+    }.getOrElse { emptyList() }
+
     /** The file of a Semgrep parse error ("Syntax error at line FILE:LINE: ..."), or "a file" when it names none. */
     private fun skippedRegion(text: String): String =
         SEMGREP_PARSE.find(text)?.groupValues?.get(1) ?: SEMGREP_PARSE_FILE.find(text)?.groupValues?.get(1) ?: "a file"
