@@ -281,6 +281,14 @@
       "severity": "SEV3"
     },
     {
+      "findingFingerprint": "39a74cc7fc81c29ff42b2d5aa74f9acfc436269ef01a8b9b87d9c8adf894e000",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.world-readable-file",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
       "findingFingerprint": "39dce3331591bec5c6ff6402501c4ee652156abb04ec203173c97da6cf5f15cc",
       "lifecycle": "detected",
       "provingId": null,
