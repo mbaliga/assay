@@ -49,14 +49,6 @@
       "severity": "SEV3"
     },
     {
-      "findingFingerprint": "05636679f8bff918a569428057ba06bdbec343b2a1af1494b113eb58c2fc0c70",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.gradle.release-signed-with-debug-key",
-      "scanner": "semgrep",
-      "severity": "SEV3"
-    },
-    {
       "findingFingerprint": "06381c7126bafad1684453a44bd95d3ec6a968cf3314c2ba86f483f0d93b1ea7",
       "lifecycle": "detected",
       "provingId": null,
@@ -521,6 +513,14 @@
       "severity": "SEV3"
     },
     {
+      "findingFingerprint": "712afe56b0e2f763a69c28488c4aed68f3cebf857d714f24e560015f9751e9f6",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle.release-debuggable",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
       "findingFingerprint": "712f5433a5ec19e51f5056f11f56bbd9684c8ebcfb566d5d075c9d57f342d06c",
       "lifecycle": "detected",
       "provingId": null,
@@ -551,6 +551,14 @@
       "ruleId": "assay.android.gradle-properties-signing-password",
       "scanner": "semgrep",
       "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "78c3833fba2ec13bc376c0b3f1ba69c23d07f3dabffe4e0d2e2d754e25af9d3d",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle.release-signed-with-debug-key",
+      "scanner": "semgrep",
+      "severity": "SEV3"
     },
     {
       "findingFingerprint": "78d3c56b5f144a850a1e11c2a18ff1d26f078617c87472c16f84f0f9bd6bf9ba",
@@ -833,6 +841,14 @@
       "severity": "SEV2"
     },
     {
+      "findingFingerprint": "c954738dca1d881fa7d2a9d7a8d0b5db6ff979126d69fba8c29a85caa00553d1",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle.signing-password-fallback",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
       "findingFingerprint": "d194651887488bd066862d8364d384e64a53909405ae89ccae39cd33631f2a26",
       "lifecycle": "detected",
       "provingId": null,
@@ -855,6 +871,14 @@
       "ruleId": "CVE-2019-17531",
       "scanner": "osv",
       "severity": "SEV1"
+    },
+    {
+      "findingFingerprint": "d94239b597392c1812f9958a3739e9a1d82714695286b137f8367f9342377e34",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle.release-minify-disabled",
+      "scanner": "semgrep",
+      "severity": "SEV3"
     },
     {
       "findingFingerprint": "db7924712cb12674578e305ee30bb6589fd1fa68e2977430f8975517ca467efb",
@@ -985,14 +1009,6 @@
       "severity": "SEV1"
     },
     {
-      "findingFingerprint": "ed4dce4c22d05a030ed5e4bf3c3a8c4b0aafe23563652c6bf56241f5ef6e3715",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.gradle.release-debuggable",
-      "scanner": "semgrep",
-      "severity": "SEV2"
-    },
-    {
       "findingFingerprint": "edcc2b10d463da8ab6edd5ceee9a5e0bd262ef4184d0929ddb62be23f0c09bf5",
       "lifecycle": "detected",
       "provingId": null,
@@ -1039,14 +1055,6 @@
       "ruleId": "CVE-2020-11620",
       "scanner": "osv",
       "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "ff629a6072dd8a5cd28a42d5ba0b375eb535a7e3eb5b7ec745b919e22225fe4e",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.gradle.release-minify-disabled",
-      "scanner": "semgrep",
-      "severity": "SEV3"
     }
   ],
   "schemaVersion": "1.1.0"
