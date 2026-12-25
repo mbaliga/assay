@@ -1,27 +1,27 @@
 {
   "activeRuns": [],
-  "latestComplete": "20261225T085637Z-7b8d72c",
+  "latestComplete": "20261225T091428Z-4f7a7bb",
   "producer": {
     "app": "Assay",
     "runnerContract": "1.1.0"
   },
   "runs": [
     {
-      "createdAt": "2026-12-25T08:56:37.194311820Z",
-      "findingsRef": "runs/20261225T085637Z-7b8d72c/findings.sarif",
+      "createdAt": "2026-12-25T09:14:28.382748225Z",
+      "findingsRef": "runs/20261225T091428Z-4f7a7bb/findings.sarif",
       "gate": {
         "passed": false,
         "provingTestsPassed": 0,
         "provingTestsRequired": 111
       },
-      "manifestDigest": "ab5a2034b271a40f0eb767ed3b2502525311fb100ed868cdea3c9eedb6769ec1",
-      "manifestRef": "runs/20261225T085637Z-7b8d72c/manifest.sha256",
-      "path": "runs/20261225T085637Z-7b8d72c",
-      "runId": "20261225T085637Z-7b8d72c",
-      "runRef": "runs/20261225T085637Z-7b8d72c/run.json",
-      "sourceCommit": "7b8d72c206100b17b71ed7d94531ad77f496a828",
+      "manifestDigest": "24e9a5b5e8ff4a9d8c83b87ec84b034125710c21f213bdd29dd796d43300000e",
+      "manifestRef": "runs/20261225T091428Z-4f7a7bb/manifest.sha256",
+      "path": "runs/20261225T091428Z-4f7a7bb",
+      "runId": "20261225T091428Z-4f7a7bb",
+      "runRef": "runs/20261225T091428Z-4f7a7bb/run.json",
+      "sourceCommit": "4f7a7bbac305ec2065d408ed5eaf1ccc1e905aba",
       "status": "complete",
-      "statusRef": "runs/20261225T085637Z-7b8d72c/status.json",
+      "statusRef": "runs/20261225T091428Z-4f7a7bb/status.json",
       "summary": {
         "sev1": 14,
         "sev2": 69,
