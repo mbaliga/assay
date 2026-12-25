@@ -198,7 +198,11 @@ class ReleaseVerdictTest {
     fun `an acceptance that has expired since the run blocks again on its expiry day, without a new run`() {
         val accepted = f(1, "SEV2")
         val snap = snapshot(listOf(accepted), accepted = listOf(accepted)) // published as accepted, expires 2099-03-01
-        assertEquals(Verdict.READY, verdict(snap, java.time.LocalDate.of(2099, 2, 28)).verdict)
+        // The day before it expires the acceptance still holds (the result is old by then, so it reads Not checked, not
+        // Not ready).
+        val dayBefore = verdict(snap, java.time.LocalDate.of(2099, 2, 28))
+        assertEquals(Verdict.NOT_CHECKED, dayBefore.verdict)
+        assertEquals(1, dayBefore.accepted.size)
         val onExpiry = verdict(snap, java.time.LocalDate.of(2099, 3, 1))
         assertEquals(Verdict.NOT_READY, onExpiry.verdict)
         assertTrue(onExpiry.accepted.isEmpty())
