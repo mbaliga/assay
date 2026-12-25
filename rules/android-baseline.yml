@@ -87,6 +87,33 @@ rules:
       - pattern: HostnameVerifier { $H, $S -> true }
       - pattern: $C.setDefaultHostnameVerifier { $H, $S -> true }
       - pattern: $C.setHostnameVerifier { $H, $S -> true }
+      # An object or class implementing the interface, the form Android Studio completes and most guides show.
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  object : HostnameVerifier { ... }
+              - pattern-inside: |
+                  object : HostnameVerifier {
+                    ...
+                  }
+              - pattern-inside: |
+                  class $C: HostnameVerifier {
+                    ...
+                  }
+              - pattern-inside: |
+                  class $C(...): HostnameVerifier {
+                    ...
+                  }
+          - pattern-either:
+              - pattern: |
+                  override fun verify($H: $T1, $S: $T2): Boolean = true
+              - pattern: |
+                  override fun verify($H: $T1, $S: $T2) = true
+              - pattern: |
+                  override fun verify($H: $T1, $S: $T2): Boolean {
+                    ...
+                    return true
+                  }
     metadata:
       cwe: "CWE-297"
   - id: assay.android.kotlin.weak-cipher

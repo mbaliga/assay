@@ -518,8 +518,10 @@ jobs:
           if [[ -z "$paths" ]]; then echo "No submodules."; exit 0; fi
           echo "Not scanned (separate repositories):"; printf '  %s\n' $paths
 
+      # Not started when the target was not built (a reused self-hosted runner): there is no APK to analyse, and
+      # the result still publishes, reading Not checked.
       - name: Start isolated MobSF
-        if: contains(inputs.scanners, 'mobsf')
+        if: contains(inputs.scanners, 'mobsf') && env.ASSAY_TARGET_NOT_BUILT == ''
         shell: bash
         run: |
           set -euo pipefail
@@ -537,16 +539,38 @@ jobs:
           ( umask 077; printf '%s' "$KEY" > "$SECRETS/api-key"; printf 'MOBSF_API_KEY=%s\n' "$KEY" > "$SECRETS/mobsf.env" )
 
           docker pull "$MOBSF_IMAGE"
-          docker network create --subnet 172.30.88.0/24 assay-mobsf-net
-          # Egress denial: nothing leaving the MobSF subnet is forwarded (REJECT, so clients fail
-          # fast instead of hanging); the published loopback port is reached from inside the subnet
-          # (docker-proxy / bridge gateway) and still works.
-          sudo iptables -I DOCKER-USER 1 -s 172.30.88.0/24 ! -d 172.30.88.0/24 -j REJECT
+          # Egress denial without sudo: MobSF sits alone on an internal network, which has no route out. A relay
+          # (the same pinned image, running only the Python forwarder below) joins that network and the default
+          # one, and publishes 127.0.0.1:8000 to the runner; it forwards only to MobSF's port 8000, so MobSF can
+          # reach nothing through it. Works with Docker and with Podman's docker command, rootless included.
+          docker network create --internal assay-mobsf-net
 
           CMD="$(assay-engine/build/install/assay/bin/assay print-mobsf-container-command \
             --runtime "$(command -v docker)" --state "$STATE" --version "$MOBSF_VERSION" \
-            --image "$MOBSF_IMAGE" --network assay-mobsf-net --env-file "$SECRETS/mobsf.env" | tail -n 1)"
+            --image "$MOBSF_IMAGE" --network assay-mobsf-net --env-file "$SECRETS/mobsf.env" --publish no | tail -n 1)"
           eval "$CMD"
+          RELAY='
+          import asyncio
+          async def pipe(r, w):
+              try:
+                  while True:
+                      d = await r.read(65536)
+                      if not d: break
+                      w.write(d); await w.drain()
+              except Exception: pass
+              finally: w.close()
+          async def handle(r, w):
+              try: r2, w2 = await asyncio.open_connection("assay-mobsf", 8000)
+              except Exception: w.close(); return
+              await asyncio.gather(pipe(r, w2), pipe(r2, w))
+          async def main():
+              server = await asyncio.start_server(handle, "0.0.0.0", 8000)
+              async with server: await server.serve_forever()
+          asyncio.run(main())'
+          docker run --rm --detach --name assay-mobsf-relay --pull never --read-only --cap-drop ALL \
+            --security-opt no-new-privileges --pids-limit 64 --memory 256m --publish 127.0.0.1:8000:8000 \
+            --entrypoint python3 "$MOBSF_IMAGE" -c "$RELAY"
+          docker network connect assay-mobsf-net assay-mobsf-relay
 
           code=""
           for i in $(seq 1 90); do
@@ -635,9 +659,14 @@ jobs:
           # rules/semgrep-requirements.txt) and no code from the scanned app runs in this job.
           B64="$(printf 'x-access-token:%s' "$GH_PUSH_TOKEN" | base64 -w0)"
           echo "::add-mask::$B64"
-          export GIT_CONFIG_COUNT=1
+          # Git here reads no global or system config and runs no hooks, so nothing an earlier job left on a reused
+          # self-hosted runner (a hook, a credential helper, an alias) sees the token.
+          export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+          export GIT_CONFIG_COUNT=2
           export GIT_CONFIG_KEY_0="http.${SERVER_URL}/.extraheader"
           export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $B64"
+          export GIT_CONFIG_KEY_1="core.hooksPath"
+          export GIT_CONFIG_VALUE_1="/dev/null"
           unset GH_PUSH_TOKEN
           status=0
           assay-engine/build/install/assay/bin/assay "${ARGS[@]}" || status=$?
@@ -653,11 +682,13 @@ jobs:
         run: |
           # MobSF's own lines about decompiling, so a failed decompile can be told apart from a clean APK.
           docker logs assay-mobsf 2>&1 | grep -i -A8 'jadx\|decompil' | cut -c1-300 | head -n 80 || true
-          docker rm -f assay-mobsf >/dev/null 2>&1 || true
-          sudo iptables -D DOCKER-USER -s 172.30.88.0/24 ! -d 172.30.88.0/24 -j REJECT >/dev/null 2>&1 || true
+          docker rm -f assay-mobsf assay-mobsf-relay >/dev/null 2>&1 || true
           docker network rm assay-mobsf-net >/dev/null 2>&1 || true
-          # The container wrote files as its own uid, so removal needs sudo.
-          sudo rm -rf "$RUNNER_TEMP/assay-mobsf-secrets" "$RUNNER_TEMP/assay-mobsf-state" "$RUNNER_TEMP/jadx.zip"
+          # The container wrote files as its own uid; remove them from inside a container of the same image when
+          # this user can't (no sudo is needed).
+          rm -rf "$RUNNER_TEMP/assay-mobsf-secrets" "$RUNNER_TEMP/assay-mobsf-state" "$RUNNER_TEMP/jadx.zip" 2>/dev/null || \
+            docker run --rm --pull never --network none --user 0 --entrypoint sh -v "$RUNNER_TEMP:/t" "$MOBSF_IMAGE" \
+              -c 'rm -rf /t/assay-mobsf-secrets /t/assay-mobsf-state /t/jadx.zip' >/dev/null 2>&1 || true
 
       - name: Upload the .assay/ tree
         if: always()

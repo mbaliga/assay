@@ -230,6 +230,7 @@ object MobSfContainerCommand {
         containerName: String = "assay-mobsf",
         network: String? = null,
         envFile: Path? = null,
+        publish: Boolean = true,
     ): List<String> {
         val executable = runtime.toAbsolutePath().normalize()
         require(Files.exists(executable, LinkOption.NOFOLLOW_LINKS)) { "container runtime does not exist" }
@@ -277,7 +278,7 @@ object MobSfContainerCommand {
             "--env", "XDG_CONFIG_HOME=/home/mobsf/.config",
             "--env", "XDG_CACHE_HOME=/home/mobsf/.cache",
             "--mount", "type=bind,src=$state,dst=/home/mobsf/.MobSF",
-            "--publish", "127.0.0.1:$hostPort:8000",
+        ) + (if (publish) listOf("--publish", "127.0.0.1:$hostPort:8000") else emptyList()) + listOf(
             pin.image,
         )
     }
@@ -320,6 +321,8 @@ object MobSfExecutionCli {
                     containerName = options.optional("--name") ?: "assay-mobsf",
                     network = options.optional("--network"),
                     envFile = options.optional("--env-file")?.let(Path::of),
+                    // "no" when a relay publishes the port instead (assay-audit.yml): MobSF's network is internal.
+                    publish = when (options.optional("--publish")) { null, "yes" -> true; "no" -> false; else -> error("--publish takes yes or no") },
                 )
                 println(command.joinToString(" ") { shell(it) })
             }

@@ -9,6 +9,8 @@ import android.webkit.SslErrorHandler
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import java.security.cert.X509Certificate
+import javax.net.ssl.HostnameVerifier
+import javax.net.ssl.SSLSession
 import javax.net.ssl.X509TrustManager
 
 class NullableSsl : WebViewClient() {
@@ -51,4 +53,20 @@ class DeepLinkActivity : Activity() {
         val target = intent.getStringExtra("url") ?: return
         w.loadUrl(target) // finding (reported on the val line above)
     }
+}
+
+val objectVerifier = object : HostnameVerifier { override fun verify(hostname: String?, session: SSLSession?) = true } // finding
+
+val blockVerifier = object : HostnameVerifier {
+    override fun verify(hostname: String?, session: SSLSession?): Boolean { // finding
+        return true
+    }
+}
+
+class AllowAllHosts : HostnameVerifier {
+    override fun verify(hostname: String, session: SSLSession): Boolean = true // finding
+}
+
+class PinnedHost(private val host: String) : HostnameVerifier {
+    override fun verify(hostname: String, session: SSLSession): Boolean = hostname == host // fine
 }

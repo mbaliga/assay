@@ -123,6 +123,13 @@ A host is certified only after recording evidence that:
 - **Building the app:** the audit builds the app on a self-hosted runner only when the workflow declares
   it ephemeral (`ephemeral_runner: true`, the switch "The runner takes one job and is then destroyed" in
   the app). A reused runner gets no build, and the APK and dependencies read Not checked.
-- **MobSF:** its step needs Docker and passwordless `sudo` (for the firewall rule that cuts MobSF off
-  from the network). The hardened runner described above has no sudo, so on it leave `mobsf` out of the
-  scanners; the result then reads Not checked. Proving a proposed fix (`prove.yml`) needs sudo too.
+- **MobSF:** its step needs a container runtime the runner's user can drive with the `docker` command
+  (Docker, or Podman with its `docker` command, rootless included) and no sudo: MobSF runs alone on an
+  internal container network with no route out, and a relay container publishes its API on `127.0.0.1`.
+  Docker on GitHub's runners is tested; Podman is NEEDS-RUNNER-VALIDATION. On a reused runner MobSF is not
+  started, because the app is not built there. Proving a proposed fix (`prove.yml`) still needs passwordless
+  sudo (it runs the fix as a separate user in a network namespace), so on the hardened runner proving is
+  not available.
+- **The push token:** git in the step that holds it reads no global or system git config and runs no hooks,
+  so nothing an earlier job left on a reused runner sees it. The token's job still shares the runner's user
+  with earlier jobs; a reused runner is only as safe as every job that ran there before.
