@@ -133,6 +133,36 @@ fun main() {
         check(ReleaseCheck.gradleGaps(single, null).isEmpty())
     }
 
+    test("app modules are found through convention plugins and multi-line includes; Gradle's own module list wins") {
+        val repo = Files.createDirectories(base.resolve("convention"))
+        Files.writeString(
+            repo.resolve("settings.gradle.kts"),
+            "include(\n    \":app\",\n    \":wear\",\n    \":core\",\n)\ninclude \":tv\",\n    \":lib\"\n",
+        )
+        listOf("app", "wear", "core", "tv", "lib").forEach { Files.createDirectories(repo.resolve(it)) }
+        Files.writeString(repo.resolve("app/build.gradle.kts"), "plugins { alias(libs.plugins.acme.android.application) }\n")
+        Files.writeString(repo.resolve("wear/build.gradle.kts"), "plugins { id(\"acme.android.application.compose\") }\n")
+        Files.writeString(repo.resolve("tv/build.gradle"), "android { defaultConfig { applicationId 'x.tv' } }\n")
+        Files.writeString(repo.resolve("core/build.gradle.kts"), "plugins { id(\"acme.android.library\") }\n")
+        Files.writeString(repo.resolve("lib/build.gradle.kts"), "plugins { id(\"acme.jvm.library\") }\n")
+        Files.writeString(repo.resolve("app/gradle.lockfile"), "empty=\n")
+        check(ReleaseCheck.modulesWithoutLockfile(repo) == listOf(":wear", ":tv")) { ReleaseCheck.modulesWithoutLockfile(repo).toString() }
+
+        // When the lockfile step ran, its module lines (Gradle's own model) decide, not the text of the build files.
+        val report = base.resolve("convention-report.tsv")
+        Files.writeString(report, "module\t:app\tapp\t0\nresolved\t:app\treleaseRuntimeClasspath\t12\nmodule\t:core\tcore\t0\nresolved\t:core\treleaseRuntimeClasspath\t3\n")
+        val gaps = ReleaseCheck.gradleGaps(repo, report)
+        check(gaps.single().contains(":core was not checked") || gaps.single().contains("of :core ")) { gaps.toString() }
+        Files.writeString(repo.resolve("core/gradle.lockfile"), "empty=\n")
+        check(ReleaseCheck.gradleGaps(repo, report).isEmpty()) { "Gradle says only :app and :core ship" }
+        // A module outside the scanned folder is not covered by what OSV reads.
+        Files.writeString(report, "module\t:shared\t../shared\t0\nresolved\t:shared\treleaseRuntimeClasspath\t1\n")
+        check(ReleaseCheck.gradleGaps(repo, report).single().contains(":shared")) { ReleaseCheck.gradleGaps(repo, report).toString() }
+        // A report with nothing in it means resolution never got as far as any module.
+        Files.writeString(report, "")
+        check(ReleaseCheck.gradleGaps(repo, report).any { it.contains("did not run to the end") })
+    }
+
     test("configurations the lockfile step could not resolve are named as not checked; a bad report is a gap too") {
         val repo = Files.createDirectories(base.resolve("report-app"))
         Files.writeString(repo.resolve("settings.gradle"), "")

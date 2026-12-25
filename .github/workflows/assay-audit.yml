@@ -181,22 +181,9 @@ jobs:
           if [[ ! -f settings.gradle && ! -f settings.gradle.kts && ! -f build.gradle && ! -f build.gradle.kts ]]; then
             echo "Not a Gradle build; nothing to resolve."; rm -f "$REPORT"; exit 0
           fi
-          # Committed lockfiles are used as they are only when every module has one (strict review M1): one
-          # module's lockfile says nothing about another's dependencies. Otherwise resolve; lockfiles are written
-          # in this job's workspace only.
-          modules="$(grep -hoE "[\"'](:[A-Za-z0-9_.:-]+)[\"']" settings.gradle.kts settings.gradle 2>/dev/null | tr -d "\"'" | sort -u || true)"
-          missing=0
-          if [[ -z "$modules" ]]; then
-            [[ -f gradle.lockfile ]] || missing=1
-          else
-            for m in $modules; do
-              dir="${m#:}"; dir="${dir//://}"
-              [[ -f "$dir/gradle.lockfile" ]] || { missing=1; echo "No committed lockfile for $m"; }
-            done
-          fi
-          if [[ "$missing" == 0 ]]; then
-            echo "Every module commits a gradle.lockfile; using them as they are."; rm -f "$REPORT"; exit 0
-          fi
+          # Resolved even when lockfiles are committed: Gradle's own list of the modules that ship (the
+          # report's module lines) is what the audit checks coverage against, and a committed lockfile may be
+          # older than the build.
           if [[ ! -f gradlew ]]; then
             echo "::warning::No Gradle wrapper; dependencies cannot be resolved and will be reported as not checked."
             exit 0

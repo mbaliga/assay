@@ -16,6 +16,10 @@
 
 // Optional machine-readable report, one line per configuration:
 //   <resolved|unresolved|failed> TAB <project path> TAB <configuration> TAB <count>
+// and one line per module whose dependencies are locked, with its folder relative to the root project:
+//   module TAB <project path> TAB <folder> TAB 0
+// The module lines are Gradle's own list of what ships, so the audit does not have to guess it from the text of
+// the build files (convention plugins, version-catalog aliases).
 // The audit reads it (assay audit --gradle-lock-report) and reports unresolved ones as unchecked.
 def assayReport = System.getProperty('assay.lockReport')
 def assayReportLock = new Object()
@@ -52,6 +56,10 @@ gradle.allprojects { p ->
                     println "assay-lockfiles: skipped ${p.path} (a library; its dependencies are checked through the app)"
                 }
                 return
+            }
+            if (!shipping.isEmpty()) {
+                def folder = p.rootProject.projectDir.toPath().relativize(p.projectDir.toPath()).toString().replace('\\', '/')
+                assayRecord('module', p.path, folder, 0)
             }
             shipping.each { c ->
                 try {

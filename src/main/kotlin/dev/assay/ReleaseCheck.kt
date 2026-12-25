@@ -70,6 +70,8 @@ object ReleaseCheck {
     private val GRADLE_BUILD_FILES = listOf("settings.gradle", "settings.gradle.kts", "build.gradle", "build.gradle.kts")
     private val SKIPPED_DIRS = setOf("build", "node_modules", ".git", ".gradle", ".idea")
     private val REPORT_LINE = Regex("""^(resolved|unresolved|failed)\t(:[A-Za-z0-9:_.\-]*)\t([A-Za-z0-9_]{1,200})\t(\d{1,9})$""")
+    // Gradle's own list of the modules that ship, by path and folder relative to the root project.
+    private val MODULE_LINE = Regex("""^module\t(:[A-Za-z0-9:_.\-]*)\t([A-Za-z0-9._/\-]{0,300})\t0$""")
 
     fun isGradleBuild(repo: Path): Boolean = GRADLE_BUILD_FILES.any { repo.resolve(it).isRegularFile() }
 
@@ -105,7 +107,9 @@ object ReleaseCheck {
      * Gaps in OSV-Scanner's view of a Gradle build. Each gap turns the audit PARTIAL: dependencies that were never
      * checked must not read as clean. [lockReport] is the TSV the lockfile step writes (rules/gradle/).
      */
-    private val INCLUDE_LINE = Regex("""(?m)^\s*include(?:Flat)?\b(.*)$""")
+    // An include statement: its arguments run to the closing parenthesis (which may be lines later) or, without
+    // parentheses, to the end of the line and on through lines that end with a comma.
+    private val INCLUDE_LINE = Regex("""(?m)^\s*include(?:Flat)?\b\s*(\((?:[^()]|\([^()]*\))*\)|[^\n]*(?:,[ \t]*\n[^\n]*)*)""")
     private val QUOTED = Regex("""["']([^"'\s]+)["']""")
     private val PROJECT_DIR = Regex("""project\(\s*["'](:[^"']+)["']\s*\)\.projectDir\s*=\s*(?:file|File)\(\s*["']([^"']+)["']""")
 
@@ -136,7 +140,10 @@ object ReleaseCheck {
             .map { it.first }
     }
 
-    private val APPLICATION_PLUGIN = Regex("""com\.android\.application|com\.android\.dynamic-feature|plugins\.android\.application|plugins\.android\.dynamic[.-]?feature""")
+    // Read from text, so it leans towards "application": a module that might be one must carry a lockfile. Convention
+    // plugins (id("acme.android.application")) and version-catalog aliases match too. When the lockfile step ran,
+    // Gradle's own list of modules (the report's module lines) is used instead of this.
+    private val APPLICATION_PLUGIN = Regex("""(?i)android[._-]?application|dynamic[._-]?feature|\bapplicationId\b""")
 
     private fun isApplicationModule(dir: Path): Boolean = listOf("build.gradle.kts", "build.gradle").map(dir::resolve)
         .filter { it.isRegularFile() }
@@ -147,7 +154,20 @@ object ReleaseCheck {
         val gaps = mutableListOf<String>()
         // Coverage is judged per module (strict review M1): one module's lockfile says nothing about another's
         // dependencies. Gradle's verification metadata is project-wide, so it covers every module.
-        val missing = if (repo.resolve("gradle/verification-metadata.xml").isRegularFile()) emptyList() else modulesWithoutLockfile(repo)
+        val reportLines = lockReport?.let { runCatching { Files.readAllLines(it) }.getOrNull() }?.filter { it.isNotBlank() }
+        val gradleModules = reportLines?.mapNotNull { MODULE_LINE.matchEntire(it) }.orEmpty()
+        val missing = when {
+            repo.resolve("gradle/verification-metadata.xml").isRegularFile() -> emptyList()
+            // Gradle's own view of what ships, from the lockfile step; the settings-file reading is the fallback.
+            gradleModules.isNotEmpty() -> gradleModules.filter { m ->
+                val dir = repo.resolve(m.groupValues[2]).normalize()
+                !dir.startsWith(repo.normalize()) || !dir.resolve("gradle.lockfile").isRegularFile()
+            }.map { it.groupValues[1] }.distinct()
+            else -> modulesWithoutLockfile(repo)
+        }
+        if (reportLines != null && reportLines.isEmpty()) {
+            gaps += "Gradle dependency resolution did not run to the end, so it is unknown which dependencies were checked"
+        }
         if (missing.isNotEmpty() && !hasGradleLockfile(repo)) {
             gaps += "the Gradle dependencies were not checked: no gradle.lockfile was committed or could be written " +
                 "(commit lockfiles, or run the audit with resolve_dependencies)"
@@ -161,7 +181,7 @@ object ReleaseCheck {
             val lines = runCatching { Files.readAllLines(lockReport) }.getOrElse {
                 return gaps + "the Gradle dependency resolution report could not be read, so it is unknown which dependencies were checked"
             }.filter { it.isNotBlank() }
-            val parsed = lines.map { REPORT_LINE.matchEntire(it) }
+            val parsed = lines.filterNot { MODULE_LINE.matches(it) }.map { REPORT_LINE.matchEntire(it) }
             if (parsed.any { it == null }) {
                 return gaps + "the Gradle dependency resolution report is malformed, so it is unknown which dependencies were checked"
             }
