@@ -16,7 +16,7 @@ Each app gets **Ready**, **Not ready** or **Not checked** (a shape and a word, n
    app that adds `.github/workflows/assay.yml`. Review and merge it on GitHub. Not ready to connect? **Explore the
    sample** (a release check of three made-up apps) and **Scan an APK** work without GitHub.
 3. **Run the first check.** Tap **Run the first check** (or **Run a release check** later). It runs in the app's
-   own GitHub Actions: Gitleaks, Semgrep (47 Android rules, 23 for Kotlin, 9 for Java, 15 for build files) and OSV-Scanner (Gradle dependencies resolved even
+   own GitHub Actions: Gitleaks, Semgrep (49 Android rules: 23 for Kotlin, 11 for Java, 15 for build, manifest and config files) and OSV-Scanner (Gradle dependencies resolved even
    without a lockfile) on the source, MobSF on the release APK built with a throwaway key. About ten minutes.
 4. **Read the answer.** On the release check tap **Check my app** (or **Check all apps**). Tap an app for what blocks
    it (SEV1/SEV2), what to review (SEV3/SEV4), accepted risks (who, why, until when) and what could not be checked.

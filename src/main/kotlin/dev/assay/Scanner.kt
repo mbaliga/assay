@@ -215,6 +215,9 @@ object SemgrepAdapter : ExternalScannerAdapter {
             // named build is still source. The audit job's checkout holds no build output (the target is built in a
             // separate job), so nothing is left out but installed npm packages and Gradle's own cache folder. A
             // check Semgrep could not finish is reported in its SARIF and read as a gap (ReleaseCheck.semgrepGap).
+            // Not limited to Git's own file list: Semgrep's Git-aware targeting skips a checked-out submodule, so with
+            // scan_submodules on its code was never read. The audit's checkout holds only committed files.
+            "--no-git-ignore",
             "--x-ignore-semgrepignore-files",
             "--disable-nosem",
             "--max-target-bytes", "0",

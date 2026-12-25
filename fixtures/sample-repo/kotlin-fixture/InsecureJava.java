@@ -36,4 +36,11 @@ public class InsecureJava {
         web.loadUrl(target);
         activity.openFileOutput("shared.txt", Context.MODE_WORLD_READABLE).close();
     }
+
+    static final String SERVICE_ROLE_KEY = "sb-service-role-fixture-value-0123456789";
+
+    void notifyLater(Context ctx) {
+        Intent open = new Intent("dev.assaysample.OPEN");
+        PendingIntent.getActivity(ctx, 1, open, PendingIntent.FLAG_MUTABLE);
+    }
 }

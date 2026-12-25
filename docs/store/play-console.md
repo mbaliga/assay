@@ -247,7 +247,7 @@ behaviour. Do not upload until the owner has run the app on a phone.
 | Listing claim | Where it comes from |
 |---|---|
 | One answer per app: Ready, Not ready, Not checked; a check that could not run is never ready | `ReleaseVerdict.kt`, `ReleaseVerdictTest`, `docs/RELEASE-CHECK.md` |
-| What it checks (secrets, 47 Android rules, 23 for Kotlin, 9 for Java, 15 for build files, Gradle dependencies without a lockfile, release APK with a throwaway key) | `docs/RELEASE-CHECK.md` (engine, PR #36), `CallerWorkflow.kt` (resolve_dependencies, release APK) |
+| What it checks (secrets, 49 Android rules: 23 for Kotlin, 11 for Java, 15 for build, manifest and config files; Gradle dependencies without a lockfile, release APK with a throwaway key) | `docs/RELEASE-CHECK.md` (engine, PR #36), `CallerWorkflow.kt` (resolve_dependencies, release APK) |
 | Blocking, to review, accepted risks (who, why, until), not checked in the engine's words | `ReleaseScreens.kt`, `ReleaseVerdict.kt` |
 | Token rejected, missing permission, rate limit, offline: said plainly, results kept with when they were read | `Connection.kt`, `RobustnessTest` |
 | Free: one public app, sample, Scan an APK; Pro: every app, private repositories, history; one purchase, no subscription | `ProGate` in `ReleaseVerdict.kt`, `Billing.kt`, `BillingTest` |

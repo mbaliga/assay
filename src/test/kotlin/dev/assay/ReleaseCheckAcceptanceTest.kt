@@ -609,6 +609,7 @@ fun main() {
             "assay.android.kotlin.webview-loads-intent-data-idiom", "assay.android.kotlin.webview-ssl-error-proceed",
             "assay.android.kotlin.world-readable-file", "assay.android.webview-javascript-interface",
             "assay.backend.admin-key-in-client", "assay.backend.service-account-key-file",
+            "assay.android.java.pending-intent-mutable-implicit", "assay.backend.java.admin-key-in-client",
         )
         val rules = Files.readString(Path.of("rules/android-baseline.yml")).split(Regex("(?m)^  - id: ")).drop(1)
         val blockingCode = rules.filter { block ->

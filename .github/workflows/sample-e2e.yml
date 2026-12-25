@@ -97,6 +97,8 @@ jobs:
               'assay.android.java.webview-ssl-error-proceed',
               'assay.android.java.webview-loads-intent-data',
               'assay.android.java.world-readable-file',
+              'assay.android.java.pending-intent-mutable-implicit',
+              'assay.backend.java.admin-key-in-client',
               'assay.android.kotlin.webview-loads-intent-data-idiom',
               'assay.android.kotlin.world-readable-file',
               'assay.android.kotlin.sql-string-concatenation',

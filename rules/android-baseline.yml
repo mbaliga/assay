@@ -484,6 +484,53 @@ rules:
               regex: ^(?!.*::class)
     metadata:
       cwe: "CWE-927"
+  - id: assay.android.java.pending-intent-mutable-implicit
+    languages: [java]
+    severity: ERROR
+    message: A mutable PendingIntent wraps an implicit Intent; the app that receives it can redirect it to your private components. Use an explicit Intent or FLAG_IMMUTABLE.
+    pattern-either:
+      - patterns:
+          - pattern: PendingIntent.$GET($C, $R, new Intent(), <... PendingIntent.FLAG_MUTABLE ...>, ...)
+          - metavariable-regex:
+              metavariable: $GET
+              regex: ^get(Activity|Activities|Service|ForegroundService|Broadcast)$
+      - patterns:
+          - pattern: PendingIntent.$GET($C, $R, new Intent($ACTION), <... PendingIntent.FLAG_MUTABLE ...>, ...)
+          - metavariable-regex:
+              metavariable: $GET
+              regex: ^get(Activity|Activities|Service|ForegroundService|Broadcast)$
+          - metavariable-regex:
+              metavariable: $ACTION
+              regex: ^(?!.*\.class)
+      - patterns:
+          - pattern-inside: |
+              Intent $I = new Intent($ACTION);
+              ...
+          - pattern: PendingIntent.$GET($C, $R, $I, <... PendingIntent.FLAG_MUTABLE ...>, ...)
+          - metavariable-regex:
+              metavariable: $GET
+              regex: ^get(Activity|Activities|Service|ForegroundService|Broadcast)$
+          - metavariable-regex:
+              metavariable: $ACTION
+              regex: ^(?!.*\.class)
+    metadata:
+      cwe: "CWE-927"
+  - id: assay.backend.java.admin-key-in-client
+    languages: [java]
+    severity: ERROR
+    message: A value named as a service-role, admin or server secret key is written into app code. Keys with admin rights belong on a server, never in the APK.
+    paths:
+      exclude: ["*/src/test/*", "*/src/androidTest/*"]
+    patterns:
+      - pattern: String $K = "$V";
+      - metavariable-regex:
+          metavariable: $K
+          regex: ^(?i)\w*(service_?role_?key|servicerolekey|admin_?(api_?)?key|admin_?secret|master_?key|server_?(api_?)?key|secret_?key)$
+      - metavariable-regex:
+          metavariable: $V
+          regex: ^.{16,}$
+    metadata:
+      cwe: "CWE-798"
   - id: assay.android.kotlin.webview-loads-intent-data
     languages: [kotlin]
     mode: taint

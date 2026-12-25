@@ -92,6 +92,7 @@ data class AuditFinding(
             "assay.backend.service-role-jwt",
             "assay.backend.service-account-key-file",
             "assay.backend.admin-key-in-client",
+            "assay.backend.java.admin-key-in-client",
         )
         private val CREDENTIAL_NAMED = Regex("(?i)(secret|password|passwd|credential|api[_.-]?key|private[_.-]?key|token|hardcoded)")
         const val SCANNER_MOBSF = "MobSF"
