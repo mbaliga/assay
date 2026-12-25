@@ -425,6 +425,14 @@
       "severity": "SEV2"
     },
     {
+      "findingFingerprint": "4b937eee75bac87684627e6b87f35327c5cd1bbf7433e191ca451d162552c708",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.java.pending-intent-mutable-implicit",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
       "findingFingerprint": "4dc202bd37b8bfaa1fd5ec39745ee84cdb61927ac847f9c7ee9bea84818fcff9",
       "lifecycle": "detected",
       "provingId": null,
@@ -933,6 +941,14 @@
       "lifecycle": "detected",
       "provingId": null,
       "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "ce8453c3e820ed666a442387a9f2c8b22a1d290906693c1a07c889014a6fe348",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.backend.java.admin-key-in-client",
       "scanner": "semgrep",
       "severity": "SEV2"
     },
