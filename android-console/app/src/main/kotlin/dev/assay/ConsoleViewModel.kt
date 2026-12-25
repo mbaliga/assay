@@ -1282,12 +1282,12 @@ class ConsoleViewModel(
         const val CANDIDATES_BRANCH = "assay/candidates"
 
         /**
-         * The commit of mbaliga/assay whose reusable workflows the proposed (or updated) caller runs: 6522c8e, engine
+         * The commit of mbaliga/assay whose reusable workflows the proposed (or updated) caller runs: 642717e, engine
          * 1.16.0 (PR #39). Never a branch: the caller grants that workflow a write
          * token, so it must not change underneath a merged pull request. Results from an older engine read Not checked
          * ([ReleaseVerdicts.MIN_ENGINE_VERSION]) and offer "Update the workflow". Raise both together, deliberately,
          * when a newer engine is verified (after #39 merges, its merge commit).
          */
-        const val ASSAY_REF = "6522c8eeb4c84579862b03714840fa5cd18fd636"
+        const val ASSAY_REF = "642717e28cce529ff0cd1a238c26a845638eed7a"
     }
 }
