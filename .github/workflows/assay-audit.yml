@@ -123,7 +123,7 @@ env:
 
 jobs:
   # The target's own Gradle build runs here, in its own job: on a GitHub-hosted runner that is its
-  # own VM, with a token that can do nothing (permissions: {}), no secrets, no Assay CLI and no
+  # own VM, with a read-only token it is not handed (contents: read, for the checkout), no secrets, no Assay CLI and no
   # scanners. Only files go on to the audit job: lockfiles, the dependency report and the APKs.
   # The audit job treats them as untrusted data and builds Assay and installs the scanners on a
   # machine where the target's code never ran. No Gradle cache is written or restored, so the build
@@ -132,7 +132,10 @@ jobs:
     if: inputs.build_apk || (inputs.resolve_dependencies && contains(inputs.scanners, 'osv'))
     runs-on: ${{ inputs.runs_on }}
     timeout-minutes: 60
-    permissions: {}
+    # Read only, and only for the checkout: a private repository can't be checked out without it. The checkout
+    # does not keep the token (persist-credentials: false), so the target's build never sees it.
+    permissions:
+      contents: read
     env:
       INPUT_EPHEMERAL_RUNNER: ${{ inputs.ephemeral_runner }}
       INPUT_TARGET_DIR: ${{ inputs.target_dir }}

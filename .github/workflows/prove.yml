@@ -189,11 +189,15 @@ jobs:
           set -uo pipefail
           ISO="$GITHUB_WORKSPACE/assay-engine/scripts/prove-isolated.sh"
           cd /srv/assay-proof/base
-          if [[ -f gradlew ]]; then "$ISO" net -- bash ./gradlew --no-daemon testClasses -q || true; fi
+          # Resolution only (rules/gradle/assay-prove-warm.init.gradle): every compile and runtime classpath, unit-test
+          # ones included, so an Android module's test libraries are there for the offline attempts. No test runs here.
+          WARM="$GITHUB_WORKSPACE/assay-engine/rules/gradle/assay-prove-warm.init.gradle"
+          if [[ -f gradlew ]]; then
+            sudo -n install -m 0644 "$WARM" /srv/assay-proof/assay-prove-warm.init.gradle
+            "$ISO" net -- bash ./gradlew --no-daemon -I /srv/assay-proof/assay-prove-warm.init.gradle assayWarmTestDependencies -q || true
+          fi
           if [[ -f requirements.txt ]]; then "$ISO" net -- python3 -m pip install --user -r requirements.txt pytest -q || true; fi
           "$ISO" net -- python3 -m pip install --user pytest -q || true
-          cd /srv/assay-proof/fix
-          if [[ -f gradlew ]]; then "$ISO" nonet -- bash ./gradlew --no-daemon --offline testClasses -q || true; fi
 
       - name: Run the proving test, twice before and twice after, with no network
         run: |
@@ -205,6 +209,11 @@ jobs:
           ISO="$GITHUB_WORKSPACE/assay-engine/scripts/prove-isolated.sh"
           # This job's user records each exit code; the command itself runs as assay-test with no network.
           (cd /srv/assay-proof/base && "$RUN" before "$ATT" 2 "$INPUT_JUNIT_DIR" -- "$ISO" nonet --clear "$INPUT_JUNIT_DIR" -- "${CMD[@]}")
+          # Nothing from the fix tree runs until the "before" attempts are recorded: its build files may come from the
+          # model, and the two trees share the test user. It then warms offline from the audited tree's cache.
+          if [[ -f /srv/assay-proof/fix/gradlew ]]; then
+            (cd /srv/assay-proof/fix && "$ISO" nonet -- bash ./gradlew --no-daemon --offline -I /srv/assay-proof/assay-prove-warm.init.gradle assayWarmTestDependencies -q) || true
+          fi
           (cd /srv/assay-proof/fix && "$RUN" after "$ATT" 2 "$INPUT_JUNIT_DIR" -- "$ISO" nonet --clear "$INPUT_JUNIT_DIR" -- "${CMD[@]}")
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
