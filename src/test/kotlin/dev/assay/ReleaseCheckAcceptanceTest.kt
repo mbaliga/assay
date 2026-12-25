@@ -317,6 +317,17 @@ fun main() {
         check(release.completeness == AssayCompletenessV1.COMPLETE && release.coverageGaps.isEmpty())
     }
 
+    test("assay audit records which of the four scanners ran: one left out is not-run, so the run never claims all four") {
+        install("osv-scanner", "osv-scanner version 2.3.8", sarifOf("CVE-2024-0003", "app/gradle.lockfile", "error"))
+        val (repo, commit) = repoWith("coverage", mapOf("README.md" to "x\n", "app/gradle.lockfile" to "# lock\n"))
+        val result = audit(repo, commit, "work-coverage")
+        val record = Json.parse(Files.readString(result.outputRoot.resolve(".assay/runs/${result.runId}/${ScannerCoverage.FILE}"))).requireObject()
+        val states = record.required("scanners").requireObject()
+        check(states.string("gitleaks") == "ran" && states.string("osv") == "ran")
+        check(states.string("semgrep") == "not-run" && states.string("mobsf") == "not-run") { "scanners not asked for are recorded as not-run" }
+        check(ScannerCoverage.states(result.outcomes).size == 4)
+    }
+
     test("assay audit CLI rejects an unknown --apk-variant") {
         val (repo, commit) = repoWith("cli", mapOf("README.md" to "x\n"))
         val code = AuditCli.run(

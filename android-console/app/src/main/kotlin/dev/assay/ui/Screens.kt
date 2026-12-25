@@ -663,7 +663,7 @@ private fun RunBlock(state: TargetState, actions: ConsoleActions) {
             index.explanation?.let { Muted(it, Modifier.padding(top = 4.dp)) }
         }
         VerticalGap(10)
-        LabeledSwitch(withMobSf, { withMobSf = it }, "Also scan the release APK with MobSF (builds it first, signed with a throwaway key)")
+        LabeledSwitch(withMobSf, { withMobSf = it }, "Scan the release APK with MobSF (builds it first, signed with a throwaway key). Without it the release check reads Not checked.")
         VerticalGap(10)
         FlowRow2 {
             AssayButton(

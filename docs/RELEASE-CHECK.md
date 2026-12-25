@@ -6,9 +6,9 @@ nothing in this document creates a finding.
 
 | Verdict | Meaning |
 |---|---|
-| Ready | Every pass ran completely and nothing is SEV1 or SEV2. |
+| Ready | Every pass ran completely, all four scanners (Gitleaks, Semgrep, OSV-Scanner, MobSF on the release APK) ran as `runs/<id>/scanners.v1.json` records, and nothing is SEV1 or SEV2. |
 | Not ready | At least one SEV1 or SEV2 finding. Every secret blocks: a provider-format key is SEV1, a low-confidence match (`generic-api-key`) SEV2 until a person marks it not a secret (docs/ACCEPTED-RISK.md). |
-| Not checked | A pass did not run completely (PARTIAL or FAILED). A check that could not run never reads as ready. |
+| Not checked | A pass did not run completely (PARTIAL or FAILED), one of the four scanners did not run, or the run does not record which ran. A check that could not run never reads as ready. |
 
 A finding with a live acceptance in the app's `.assay-accepted-risk.json` (docs/ACCEPTED-RISK.md)
 does not block: the scanner still reports it, the summary lists it and counts it as accepted, and it

@@ -186,6 +186,7 @@ class AuditRunner(
         // the ratified tree is written, can only add files under evidence/, and never changes completeness.
         val aiPass = runAiPass(config, outputRoot, runId, findings)
         val acceptedRisk = writeAcceptedRisk(config, outputRoot, runId, findings, finishedAt)
+        Files.writeString(outputRoot.resolve(".assay/runs/$runId/${ScannerCoverage.FILE}"), ScannerCoverage.encode(outcomes))
 
         var outputCommit: String? = null
         var internalCommit: String? = null

@@ -276,6 +276,7 @@ object CachedResultCodec {
             .put("ref", s.ref)
             .put("risk", JSONObject().put("accepted", entries(s.risk.accepted)).put("expired", entries(s.risk.expired))
                 .put("error", s.risk.error ?: JSONObject.NULL).put("present", s.risk.present))
+        s.scanners?.let { c -> o.put("scanners", JSONObject(c.states as Map<*, *>)) }
         s.diff?.let { d ->
             o.put("diff", JSONObject().put("previousRunId", d.previousRunId).put("new", JSONArray(d.newFingerprints.toList()))
                 .put("resolved", d.resolvedCount ?: JSONObject.NULL))
@@ -307,6 +308,7 @@ object CachedResultCodec {
                 entries(risk.getJSONArray("accepted")), entries(risk.getJSONArray("expired")),
                 if (risk.isNull("error")) null else risk.getString("error"), risk.getBoolean("present"),
             ),
+            scanners = o.optJSONObject("scanners")?.let { c -> ScannerCoverage(c.keys().asSequence().associateWith { c.getString(it) }) },
         )
     }
 }

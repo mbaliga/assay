@@ -73,8 +73,16 @@ object ReleaseVerdicts {
         // published secrets as SEV3, and an unaccepted secret must never let a build read as ready.
         val blocking = open.filter { it.severity in BLOCKING || it.isSecret }.sortedWith(WORST_FIRST)
         val toReview = open.filter { it.severity !in BLOCKING && !it.isSecret }.sortedWith(WORST_FIRST)
-        val complete = index.completeness == "COMPLETE"
-        val gaps = if (complete) emptyList() else explanationLines(index.explanation)
+        // Ready needs every one of the four scanners to have run, as the run itself records. A run that left one out,
+        // or does not say, is Not checked, so "every scanner ran" is only ever said when it is true.
+        val coverage = snapshot.scanners
+        val engineComplete = index.completeness == "COMPLETE"
+        val complete = engineComplete && coverage != null && coverage.notRun.isEmpty()
+        val gaps = (if (engineComplete) emptyList() else explanationLines(index.explanation)) +
+            when {
+                coverage == null -> listOf("this run does not record which scanners ran, so it cannot be called ready; run the check again")
+                else -> coverage.notRequested.map { "$it was not part of this check" }
+            }
         val verdict = when {
             blocking.isNotEmpty() -> Verdict.NOT_READY
             !complete -> Verdict.NOT_CHECKED
@@ -88,7 +96,7 @@ object ReleaseVerdicts {
             }
             Verdict.NOT_CHECKED -> "Part of the check did not run, so this build cannot be called ready: ${gaps.firstOrNull() ?: "the engine gave no detail"}."
             Verdict.READY -> buildString {
-                append("Every scanner ran and nothing blocks this release.")
+                append("All four scanners ran and nothing blocks this release.")
                 if (toReview.isNotEmpty()) append(" ${count(toReview.size, "finding")} to review.")
                 if (accepted.isNotEmpty()) append(" ${count(accepted.size, "accepted risk")}.")
             }

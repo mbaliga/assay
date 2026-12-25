@@ -20,6 +20,7 @@ class ReleaseVerdictTest {
         explanation: String? = null,
         accepted: List<AuditFinding> = emptyList(),
         expired: List<AuditFinding> = emptyList(),
+        scanners: ScannerCoverage? = ScannerCoverage.ALL,
     ) = FindingsSnapshot(
         FindingsIndex("20261222T000000Z-aaaaaaa", sha, completeness, explanation, "2026-12-22T00:10:00Z", "findings.sarif", "b".repeat(64), findings.size),
         findings, null, null, sha,
@@ -28,6 +29,7 @@ class ReleaseVerdictTest {
             expired.associate { it.fingerprint to AcceptedRiskEntry(it.fingerprint, "a reason that is long enough", "human:octocat", "2026-01-01", "2026-04-01") },
             null, present = accepted.isNotEmpty() || expired.isNotEmpty(),
         ),
+        scanners,
     )
 
     @Test
@@ -98,6 +100,23 @@ class ReleaseVerdictTest {
         assertEquals(Verdict.NOT_READY, ReleaseVerdicts.of(with(listOf(mark(generic, false)), listOf(generic))).verdict)
         // A provider-format key stays blocking even when marked.
         assertEquals(Verdict.NOT_READY, ReleaseVerdicts.of(with(listOf(mark(aws, true)), listOf(aws))).verdict)
+    }
+
+    @Test
+    fun `ready needs all four scanners as the run records them; a run without MobSF or without a record is not checked`() {
+        val noMobSf = ScannerCoverage(mapOf("gitleaks" to "ran", "semgrep" to "ran", "osv" to "ran", "mobsf" to "not-run"))
+        val r = ReleaseVerdicts.of(snapshot(listOf(f(1, "SEV3")), scanners = noMobSf))
+        assertEquals(Verdict.NOT_CHECKED, r.verdict)
+        assertEquals(listOf("MobSF was not part of this check"), r.notChecked)
+        assertFalse(r.reason.contains("Every scanner ran") || r.reason.contains("All four"))
+        val unrecorded = ReleaseVerdicts.of(snapshot(listOf(f(1, "SEV3")), scanners = null))
+        assertEquals(Verdict.NOT_CHECKED, unrecorded.verdict)
+        assertTrue(unrecorded.notChecked.single().contains("does not record which scanners ran"))
+        val all = ReleaseVerdicts.of(snapshot(listOf(f(1, "SEV3"))))
+        assertEquals(Verdict.READY, all.verdict)
+        assertTrue(all.reason.startsWith("All four scanners ran"))
+        // A blocking finding still wins over a missing scanner.
+        assertEquals(Verdict.NOT_READY, ReleaseVerdicts.of(snapshot(listOf(f(2, "SEV2")), scanners = noMobSf)).verdict)
     }
 
     @Test

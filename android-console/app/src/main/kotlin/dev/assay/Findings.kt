@@ -269,6 +269,8 @@ data class FindingsSnapshot(
     val ref: String = "",
     /** What the audit published about the repository's accepted-risk file, if it has one. */
     val risk: AcceptedRiskReport = AcceptedRiskReport.NONE,
+    /** Which scanners the audit says ran (runs/<id>/scanners.v1.json). Null: the run did not record it. */
+    val scanners: ScannerCoverage? = null,
 ) {
     /** A live acceptance for [finding], as evaluated by the engine on the run's date. */
     fun acceptanceFor(finding: AuditFinding): AcceptedRiskEntry? = risk.accepted[finding.fingerprint]
@@ -406,6 +408,45 @@ sealed interface ExplanationState {
     data object Missing : ExplanationState
     data class Ready(val explanation: AiExplanation) : ExplanationState
     data class Rejected(val reason: String) : ExplanationState
+}
+
+/**
+ * The engine's `scanners.v1.json` for a run: each of the four scanners and whether it ran. A release check reads
+ * Ready only when all four ran. Display and verdict only: the console never changes it.
+ */
+data class ScannerCoverage(val states: Map<String, String>) {
+    /** Display names of the scanners that did not run, in a fixed order. */
+    val notRun: List<String> get() = WIRE.filter { states[it.first] != RAN }.map { it.second }
+
+    /** Display names of the scanners the audit was not asked to run (a failed one is already in the explanation). */
+    val notRequested: List<String> get() = WIRE.filter { states[it.first] == NOT_RUN }.map { it.second }
+
+    companion object {
+        const val MAX_BYTES = 16 * 1024
+        const val RAN = "ran"
+        const val NOT_RUN = "not-run"
+        val ALL = ScannerCoverage(mapOf("gitleaks" to RAN, "semgrep" to RAN, "osv" to RAN, "mobsf" to RAN))
+        private val WIRE = listOf("gitleaks" to "Gitleaks", "semgrep" to "Semgrep", "osv" to "OSV-Scanner", "mobsf" to "MobSF")
+        private val STATES = setOf(RAN, "failed", "unavailable", NOT_RUN)
+
+        fun path(runId: String) = ".assay/runs/$runId/scanners.v1.json"
+
+        /** Strict: an unexpected shape throws, and the caller treats the run as not recording its scanners. */
+        fun parse(text: String): ScannerCoverage {
+            if (text.length > MAX_BYTES) throw FindingsFormatException("The scanner record is too large.")
+            try {
+                val root = JSONObject(text)
+                require(root.getString("schemaVersion") == "1.0.0") { "unsupported version" }
+                val o = root.getJSONObject("scanners")
+                val states = WIRE.associate { (wire, _) -> wire to o.getString(wire).also { require(it in STATES) { "unknown state" } } }
+                return ScannerCoverage(states)
+            } catch (e: JSONException) {
+                throw FindingsFormatException("The scanner record is not in the expected shape.")
+            } catch (e: IllegalArgumentException) {
+                throw FindingsFormatException("The scanner record failed validation: ${e.message}.")
+            }
+        }
+    }
 }
 
 /** One accepted-risk entry, as the engine evaluated it. Display only: the console never writes this file's meaning. */

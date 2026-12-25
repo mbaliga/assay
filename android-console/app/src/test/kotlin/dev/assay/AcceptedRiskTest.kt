@@ -93,4 +93,16 @@ class AcceptedRiskTest {
         val report = """{"schemaVersion":"1.0.0","source":{"present":true},"accepted":[{"fingerprint":"${"c".repeat(64)}","reason":"public sample value from the docs","acceptedBy":"human:octocat","acceptedAt":"2026-12-01","expires":"2027-03-01","notASecret":true}],"expired":[]}"""
         assertTrue(AcceptedRiskReport.parse(report).accepted.values.single().notASecret)
     }
+
+    @Test
+    fun `the scanner record parses strictly and names the scanners that did not run`() {
+        val ok = ScannerCoverage.parse("""{"schemaVersion":"1.0.0","scanners":{"gitleaks":"ran","semgrep":"ran","osv":"failed","mobsf":"not-run"}}""")
+        assertEquals(listOf("OSV-Scanner", "MobSF"), ok.notRun)
+        assertEquals(listOf("MobSF"), ok.notRequested)
+        assertTrue(ScannerCoverage.ALL.notRun.isEmpty())
+        assertThrows(FindingsFormatException::class.java) { ScannerCoverage.parse("""{"schemaVersion":"1.0.0","scanners":{"gitleaks":"ran"}}""") }
+        assertThrows(FindingsFormatException::class.java) {
+            ScannerCoverage.parse("""{"schemaVersion":"1.0.0","scanners":{"gitleaks":"yes","semgrep":"ran","osv":"ran","mobsf":"ran"}}""")
+        }
+    }
 }
