@@ -86,13 +86,13 @@ jobs:
           [[ "$INPUT_AI" =~ ^(fake|asom|cloud:(anthropic|openai|deepseek|grok|gemini))$ ]] || { echo "ai must be fake, asom or cloud:<provider>"; exit 1; }
           [[ "$INPUT_AUDIT_BRANCH" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$ && "$INPUT_AUDIT_BRANCH" != *..* ]] || { echo "invalid audit branch"; exit 1; }
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ inputs.output_branch }}
           path: published
           persist-credentials: false
       # The internal bus exists only after a COMPLETE audit; without it the console could not show the candidate.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ inputs.audit_branch }}
           path: bus
@@ -106,18 +106,18 @@ jobs:
           test -f bus/index.json || { echo "the audit bus has no index: the last audit was not COMPLETE"; exit 1; }
           echo "commit=$COMMIT" >> "$GITHUB_OUTPUT"
       # The scanned source carries no credentials; the fix branch is pushed later, from this step's token only.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ steps.src.outputs.commit }}
           path: target
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: mbaliga/assay
           ref: ${{ inputs.assay_ref }}
           path: assay-engine
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: '17'
@@ -129,7 +129,7 @@ jobs:
           set -euo pipefail
           G="$RUNNER_TEMP/assay-gradle-home"; rm -rf "$G"; mkdir -p "$G"
           echo "GRADLE_USER_HOME=$G" >> "$GITHUB_ENV"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
         with:
           gradle-version: '8.10.2'
           cache-disabled: true
@@ -242,30 +242,30 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$CANDIDATE_ID" =~ ^cand1-[0-9a-f]{20}$ && "$REVISION" =~ ^[1-9][0-9]{0,5}$ ]] || { echo "invalid candidate"; exit 1; }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ inputs.candidates_branch }}
           path: cand
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ inputs.audit_branch }}
           path: bus
           persist-credentials: false
       # The fix branch, with the audited source behind it: candidate-proof checks the proof's after-tree
       # against this branch's head and that it descends from the source.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: assay/fix/${{ needs.propose.outputs.candidate_id }}
           path: fix
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: mbaliga/assay
           ref: ${{ inputs.assay_ref }}
           path: assay-engine
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: '17'
@@ -277,13 +277,13 @@ jobs:
           set -euo pipefail
           G="$RUNNER_TEMP/assay-gradle-home"; rm -rf "$G"; mkdir -p "$G"
           echo "GRADLE_USER_HOME=$G" >> "$GITHUB_ENV"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
         with:
           gradle-version: '8.10.2'
           cache-disabled: true
       - name: Build the Assay CLI
         run: gradle -p assay-engine installDist --no-daemon -Dorg.gradle.internal.repository.max.retries=6 -Dorg.gradle.internal.repository.initial.backoff=2000
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: proof-evidence
           path: proof
