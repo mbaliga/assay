@@ -1,15 +1,15 @@
 {
-  "assayCommit": "f4c24f2098ea707b64cf55a2891e1c23835a988f",
+  "assayCommit": "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef",
   "completeness": "COMPLETE",
   "explanation": null,
   "findingFiles": [
     {
       "count": 110,
       "path": "findings.sarif",
-      "sha256": "edeb19dd395f7db1b0cd2ba2a9ac28d91bcd0c86e2f0dde3c40ef498e3b5fbe8"
+      "sha256": "abcd7c092419775bddce27f70797eb522a0d6e9b8a38673c4fe0517732f6be59"
     }
   ],
-  "finishedAt": "2026-12-25T08:10:51.301244742Z",
+  "finishedAt": "2026-12-25T08:25:13.789057451Z",
   "projectRef": {
     "fonebrewProjectHint": null,
     "gitRemote": "https://github.com/mbaliga/assay.git"
@@ -18,10 +18,10 @@
     "count": 0,
     "path": "proving-tests.v1.json"
   },
-  "runId": "20261225T081017Z-e92e87e",
+  "runId": "20261225T082439Z-207cc82",
   "schemaVersion": "1.0.0",
-  "sourceCommit": "e92e87ef0857534e064a72ab9ec0756f7fc9d326",
-  "startedAt": "2026-12-25T08:10:17.065653256Z",
+  "sourceCommit": "207cc82fb1f34b489789805a093fe65dda6ab84f",
+  "startedAt": "2026-12-25T08:24:39.512736483Z",
   "tool": {
     "name": "assay",
     "version": "1.1.0"
