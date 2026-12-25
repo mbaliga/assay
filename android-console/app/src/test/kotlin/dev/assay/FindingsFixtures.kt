@@ -58,7 +58,7 @@ object FindingsFixtures {
         }
         return JSONObject()
             .put("completeness", completeness).put("explanation", explanation ?: JSONObject.NULL)
-            .put("findingFiles", files).put("finishedAt", "2026-11-04T03:56:05Z").put("runId", runId)
+            .put("findingFiles", files).put("finishedAt", "2026-12-20T03:56:05Z").put("runId", runId)
             .put("schemaVersion", "1.0.0").put("sourceCommit", SOURCE)
             .also { o -> if (toolVersion != null) o.put("tool", JSONObject().put("name", "assay").put("version", toolVersion)) }
             .toString()

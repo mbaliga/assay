@@ -8,6 +8,10 @@ import org.junit.Test
 
 /** The release check's verdict rules (docs/RELEASE-CHECK.md): a check that could not run is never Ready. */
 class ReleaseVerdictTest {
+    // A fixed day close to the fixtures' run date, so a verdict never depends on the day the tests run.
+    private val testDay = java.time.LocalDate.of(2026, 12, 23)
+    private fun verdict(s: FindingsSnapshot, today: java.time.LocalDate = testDay) = ReleaseVerdicts.of(s, today)
+
     private val sha = "a".repeat(40)
     private val target = RepoTarget(RepoRef("octo", "widget"), "assay/output")
 
@@ -34,16 +38,28 @@ class ReleaseVerdictTest {
     )
 
     @Test
+    fun `a Ready older than a week reads Not checked, and a failed newer run of the same commit is noted`() {
+        val clean = snapshot(emptyList())
+        assertEquals(Verdict.READY, verdict(clean, java.time.LocalDate.of(2026, 12, 30)).verdict)
+        val old = verdict(clean, java.time.LocalDate.of(2027, 1, 5))
+        assertEquals(Verdict.NOT_CHECKED, old.verdict)
+        assertEquals(NextStep.RUN_CHECK, old.nextStep)
+        assertTrue(old.reason, old.reason.contains("14 days ago"))
+        // A blocking finding still blocks however old the result is.
+        assertEquals(Verdict.NOT_READY, verdict(snapshot(listOf(f(1, "SEV1"))), java.time.LocalDate.of(2027, 6, 1)).verdict)
+    }
+
+    @Test
     fun `a result from an engine older than the app's is Not checked, with the workflow update as the next step`() {
         listOf("1.1.0", null, "garbage").forEach { v ->
-            val r = ReleaseVerdicts.of(snapshot(emptyList(), toolVersion = v))
+            val r = verdict(snapshot(emptyList(), toolVersion = v))
             assertEquals(Verdict.NOT_CHECKED, r.verdict)
             assertEquals(NextStep.UPDATE_WORKFLOW, r.nextStep)
         }
-        assertEquals(Verdict.READY, ReleaseVerdicts.of(snapshot(emptyList(), toolVersion = "1.10.0")).verdict)
-        assertEquals(Verdict.READY, ReleaseVerdicts.of(snapshot(emptyList(), toolVersion = ReleaseVerdicts.MIN_ENGINE_VERSION)).verdict)
+        assertEquals(Verdict.READY, verdict(snapshot(emptyList(), toolVersion = "1.10.0")).verdict)
+        assertEquals(Verdict.READY, verdict(snapshot(emptyList(), toolVersion = ReleaseVerdicts.MIN_ENGINE_VERSION)).verdict)
         // An older engine's blocking finding is still real.
-        assertEquals(Verdict.NOT_READY, ReleaseVerdicts.of(snapshot(listOf(f(1, "SEV1")), toolVersion = "1.1.0")).verdict)
+        assertEquals(Verdict.NOT_READY, verdict(snapshot(listOf(f(1, "SEV1")), toolVersion = "1.1.0")).verdict)
     }
 
     @Test
@@ -55,7 +71,7 @@ class ReleaseVerdictTest {
 
     @Test
     fun `complete with nothing above SEV3 is ready, and SEV3 and SEV4 are listed to review`() {
-        val r = ReleaseVerdicts.of(snapshot(listOf(f(1, "SEV3"), f(2, "SEV4"))))
+        val r = verdict(snapshot(listOf(f(1, "SEV3"), f(2, "SEV4"))))
         assertEquals(Verdict.READY, r.verdict)
         assertTrue(r.blocking.isEmpty())
         assertEquals(listOf("SEV3", "SEV4"), r.toReview.map { it.severity })
@@ -66,7 +82,7 @@ class ReleaseVerdictTest {
     @Test
     fun `any open SEV1 or SEV2 is not ready, worst first, secrets first within a severity`() {
         val secret = f(3, "SEV1", scanner = "Gitleaks")
-        val r = ReleaseVerdicts.of(snapshot(listOf(f(1, "SEV2"), f(2, "SEV1"), secret, f(4, "SEV4"))))
+        val r = verdict(snapshot(listOf(f(1, "SEV2"), f(2, "SEV1"), secret, f(4, "SEV4"))))
         assertEquals(Verdict.NOT_READY, r.verdict)
         assertEquals(listOf(secret.fingerprint, f(2, "SEV1").fingerprint, f(1, "SEV2").fingerprint), r.blocking.map { it.fingerprint })
         assertTrue(r.reason.startsWith("3 blocking findings, the worst a SEV1 Gitleaks finding"))
@@ -77,16 +93,16 @@ class ReleaseVerdictTest {
         val accepted = f(1, "SEV2")
         val expired = f(2, "SEV2")
         val secret = f(3, "SEV1", scanner = "Gitleaks")
-        val onlyAccepted = ReleaseVerdicts.of(snapshot(listOf(accepted), accepted = listOf(accepted)))
+        val onlyAccepted = verdict(snapshot(listOf(accepted), accepted = listOf(accepted)))
         assertEquals(Verdict.READY, onlyAccepted.verdict)
         assertEquals(listOf(accepted.fingerprint), onlyAccepted.accepted.map { it.finding.fingerprint })
 
-        val withExpired = ReleaseVerdicts.of(snapshot(listOf(accepted, expired), accepted = listOf(accepted), expired = listOf(expired)))
+        val withExpired = verdict(snapshot(listOf(accepted, expired), accepted = listOf(accepted), expired = listOf(expired)))
         assertEquals(Verdict.NOT_READY, withExpired.verdict)
         assertEquals(listOf(expired.fingerprint), withExpired.blocking.map { it.fingerprint })
         assertEquals(1, withExpired.expired)
 
-        val withSecret = ReleaseVerdicts.of(snapshot(listOf(secret), accepted = listOf(secret)))
+        val withSecret = verdict(snapshot(listOf(secret), accepted = listOf(secret)))
         assertEquals(Verdict.NOT_READY, withSecret.verdict)
         assertTrue(withSecret.accepted.isEmpty())
     }
@@ -95,7 +111,7 @@ class ReleaseVerdictTest {
     fun `a secret blocks whatever severity it was published with, so an older SEV3 secret is not ready`() {
         // Runs from before the engine floored Gitleaks published a secret as SEV3 (Gitleaks' SARIF has no level).
         val secret = AuditFinding("%064x".format(7), "Gitleaks", "aws-access-token", "SEV3", "aws-access-token has detected secret", "app/Keys.kt", 7, 7, "REDACTED")
-        val r = ReleaseVerdicts.of(snapshot(listOf(secret, f(1, "SEV4"))))
+        val r = verdict(snapshot(listOf(secret, f(1, "SEV4"))))
         assertEquals(Verdict.NOT_READY, r.verdict)
         assertEquals(listOf(secret.fingerprint), r.blocking.map { it.fingerprint })
         assertTrue(r.toReview.none { it.isSecret })
@@ -113,51 +129,50 @@ class ReleaseVerdictTest {
         fun mark(f: AuditFinding, notASecret: Boolean) =
             AcceptedRiskEntry(f.fingerprint, "public sample value from the docs", "human:octocat", "2026-12-01", "2099-03-01", notASecret)
 
-        val marked = ReleaseVerdicts.of(with(listOf(mark(generic, true)), listOf(generic)))
+        val marked = verdict(with(listOf(mark(generic, true)), listOf(generic)))
         assertEquals(Verdict.READY, marked.verdict)
         assertEquals(listOf(generic.fingerprint), marked.accepted.map { it.finding.fingerprint })
 
         // A plain acceptance (without notASecret) of a secret is ignored.
-        assertEquals(Verdict.NOT_READY, ReleaseVerdicts.of(with(listOf(mark(generic, false)), listOf(generic))).verdict)
+        assertEquals(Verdict.NOT_READY, verdict(with(listOf(mark(generic, false)), listOf(generic))).verdict)
         // A provider-format key stays blocking even when marked.
-        assertEquals(Verdict.NOT_READY, ReleaseVerdicts.of(with(listOf(mark(aws, true)), listOf(aws))).verdict)
+        assertEquals(Verdict.NOT_READY, verdict(with(listOf(mark(aws, true)), listOf(aws))).verdict)
     }
 
     @Test
     fun `ready needs all four scanners as the run records them, and a run without MobSF or without a record is not checked`() {
         val noMobSf = ScannerCoverage(mapOf("gitleaks" to "ran", "semgrep" to "ran", "osv" to "ran", "mobsf" to "not-run"))
-        val r = ReleaseVerdicts.of(snapshot(listOf(f(1, "SEV3")), scanners = noMobSf))
+        val r = verdict(snapshot(listOf(f(1, "SEV3")), scanners = noMobSf))
         assertEquals(Verdict.NOT_CHECKED, r.verdict)
         assertEquals(listOf("MobSF was not part of this check"), r.notChecked)
         assertFalse(r.reason.contains("Every scanner ran") || r.reason.contains("All four"))
-        val unrecorded = ReleaseVerdicts.of(snapshot(listOf(f(1, "SEV3")), scanners = null))
+        val unrecorded = verdict(snapshot(listOf(f(1, "SEV3")), scanners = null))
         assertEquals(Verdict.NOT_CHECKED, unrecorded.verdict)
         assertTrue(unrecorded.notChecked.single().contains("does not record which scanners ran"))
-        val all = ReleaseVerdicts.of(snapshot(listOf(f(1, "SEV3"))))
+        val all = verdict(snapshot(listOf(f(1, "SEV3"))))
         assertEquals(Verdict.READY, all.verdict)
         assertTrue(all.reason.startsWith("All four scanners ran"))
         // A blocking finding still wins over a missing scanner.
-        assertEquals(Verdict.NOT_READY, ReleaseVerdicts.of(snapshot(listOf(f(2, "SEV2")), scanners = noMobSf)).verdict)
+        assertEquals(Verdict.NOT_READY, verdict(snapshot(listOf(f(2, "SEV2")), scanners = noMobSf)).verdict)
     }
 
     @Test
     fun `a result for an older commit says so, and Ready becomes not checked once the branch has moved`() {
         val loaded = TargetState(target, findings = FindingsLoad.Ready(snapshot(listOf(f(1, "SEV3")))))
-        assertEquals(Verdict.READY, ReleaseVerdicts.forTarget(loaded.copy(sourceHead = BranchHead("main", sha))).verdict)
-        val moved = ReleaseVerdicts.forTarget(loaded.copy(sourceHead = BranchHead("main", "c".repeat(40))))
+        assertEquals(Verdict.READY, ReleaseVerdicts.forTarget(loaded.copy(sourceHead = BranchHead("main", sha)), today = testDay).verdict)
+        val moved = ReleaseVerdicts.forTarget(loaded.copy(sourceHead = BranchHead("main", "c".repeat(40))), today = testDay)
         assertEquals(Verdict.NOT_CHECKED, moved.verdict)
         assertTrue(moved.reason.contains("for commit aaaaaaa, and main is now at ccccccc"))
         assertEquals(NextStep.RUN_CHECK, moved.nextStep)
         assertEquals("c".repeat(40), moved.staleFor!!.sha)
         // Not ready stays Not ready, with the same note.
         val blocked = ReleaseVerdicts.forTarget(
-            TargetState(target, findings = FindingsLoad.Ready(snapshot(listOf(f(2, "SEV1")))), sourceHead = BranchHead("main", "c".repeat(40))),
-        )
+            TargetState(target, findings = FindingsLoad.Ready(snapshot(listOf(f(2, "SEV1")))), sourceHead = BranchHead("main", "c".repeat(40))), today = testDay)
         assertEquals(Verdict.NOT_READY, blocked.verdict)
         assertTrue(blocked.runNote!!.contains("newer code has not been checked"))
         // Without a known head nothing changes, unless the read of the head failed: then Ready is not claimed.
-        assertEquals(Verdict.READY, ReleaseVerdicts.forTarget(loaded).verdict)
-        val unconfirmed = ReleaseVerdicts.forTarget(loaded.copy(headUnconfirmed = true))
+        assertEquals(Verdict.READY, ReleaseVerdicts.forTarget(loaded, today = testDay).verdict)
+        val unconfirmed = ReleaseVerdicts.forTarget(loaded.copy(headUnconfirmed = true), today = testDay)
         assertEquals(Verdict.NOT_CHECKED, unconfirmed.verdict)
         assertTrue(unconfirmed.reason.contains("could not confirm"))
     }
@@ -177,8 +192,8 @@ class ReleaseVerdictTest {
     fun `an acceptance that has expired since the run blocks again on its expiry day, without a new run`() {
         val accepted = f(1, "SEV2")
         val snap = snapshot(listOf(accepted), accepted = listOf(accepted)) // published as accepted, expires 2099-03-01
-        assertEquals(Verdict.READY, ReleaseVerdicts.of(snap, java.time.LocalDate.of(2099, 2, 28)).verdict)
-        val onExpiry = ReleaseVerdicts.of(snap, java.time.LocalDate.of(2099, 3, 1))
+        assertEquals(Verdict.READY, verdict(snap, java.time.LocalDate.of(2099, 2, 28)).verdict)
+        val onExpiry = verdict(snap, java.time.LocalDate.of(2099, 3, 1))
         assertEquals(Verdict.NOT_READY, onExpiry.verdict)
         assertTrue(onExpiry.accepted.isEmpty())
         assertEquals(1, onExpiry.expired)
@@ -189,14 +204,14 @@ class ReleaseVerdictTest {
     @Test
     fun `a partial run is never ready, says what was not checked, and blocking still wins`() {
         val explanation = "osv: Gradle dependencies of :app releaseRuntimeClasspath could not be resolved, so they were not checked; mobsf failed: MobSF did not become ready"
-        val partial = ReleaseVerdicts.of(snapshot(listOf(f(1, "SEV3")), "PARTIAL", explanation))
+        val partial = verdict(snapshot(listOf(f(1, "SEV3")), "PARTIAL", explanation))
         assertEquals(Verdict.NOT_CHECKED, partial.verdict)
         assertEquals(2, partial.notChecked.size)
         assertTrue(partial.notChecked[0].startsWith("osv: Gradle dependencies"))
         assertTrue(partial.notChecked[1].startsWith("mobsf failed"))
         assertEquals(NextStep.RUN_CHECK, partial.nextStep)
 
-        val partialBlocking = ReleaseVerdicts.of(snapshot(listOf(f(1, "SEV1")), "PARTIAL", explanation))
+        val partialBlocking = verdict(snapshot(listOf(f(1, "SEV1")), "PARTIAL", explanation))
         assertEquals(Verdict.NOT_READY, partialBlocking.verdict)
         assertTrue(partialBlocking.reason.contains("did not run"))
     }
@@ -212,29 +227,29 @@ class ReleaseVerdictTest {
 
     @Test
     fun `an app that was never read, has no workflow, no output, failed output or a rejected file is not checked`() {
-        val none = ReleaseVerdicts.forTarget(TargetState(target))
+        val none = ReleaseVerdicts.forTarget(TargetState(target), today = testDay)
         assertEquals(Verdict.NOT_CHECKED, none.verdict)
         assertEquals(NextStep.LOAD, none.nextStep)
 
-        val noToken = ReleaseVerdicts.forTarget(TargetState(target), tokenSaved = false)
+        val noToken = ReleaseVerdicts.forTarget(TargetState(target), tokenSaved = false, today = testDay)
         assertEquals(NextStep.CONNECT, noToken.nextStep)
 
-        val rejectedToken = ReleaseVerdicts.forTarget(TargetState(target), connection = Connection.TokenRejected)
+        val rejectedToken = ReleaseVerdicts.forTarget(TargetState(target), connection = Connection.TokenRejected, today = testDay)
         assertEquals(NextStep.RECONNECT, rejectedToken.nextStep)
 
-        val noWorkflow = ReleaseVerdicts.forTarget(TargetState(target, hasWorkflow = false))
+        val noWorkflow = ReleaseVerdicts.forTarget(TargetState(target, hasWorkflow = false), today = testDay)
         assertEquals(Verdict.NOT_CHECKED, noWorkflow.verdict)
         assertEquals(NextStep.ADD_WORKFLOW, noWorkflow.nextStep)
 
-        val noOutput = ReleaseVerdicts.forTarget(TargetState(target, findings = FindingsLoad.NoOutput("The branch assay/output does not exist yet.")))
+        val noOutput = ReleaseVerdicts.forTarget(TargetState(target, findings = FindingsLoad.NoOutput("The branch assay/output does not exist yet.")), today = testDay)
         assertEquals(Verdict.NOT_CHECKED, noOutput.verdict)
         assertEquals(NextStep.RUN_CHECK, noOutput.nextStep)
 
-        val rejected = ReleaseVerdicts.forTarget(TargetState(target, findings = FindingsLoad.Rejected("SHA-256 does not match the index")))
+        val rejected = ReleaseVerdicts.forTarget(TargetState(target, findings = FindingsLoad.Rejected("SHA-256 does not match the index")), today = testDay)
         assertEquals(Verdict.NOT_CHECKED, rejected.verdict)
 
         val failed = FindingsIndex("r", sha, "FAILED", "gitleaks failed: x; semgrep failed: y", "t", null, null, 0)
-        val engineFailed = ReleaseVerdicts.forTarget(TargetState(target, findings = FindingsLoad.EngineFailed(failed)))
+        val engineFailed = ReleaseVerdicts.forTarget(TargetState(target, findings = FindingsLoad.EngineFailed(failed)), today = testDay)
         assertEquals(Verdict.NOT_CHECKED, engineFailed.verdict)
         assertEquals(2, engineFailed.notChecked.size)
     }
@@ -243,25 +258,25 @@ class ReleaseVerdictTest {
     fun `a newer run that failed before publishing makes a ready app not checked, and a running one is only noted`() {
         val ready = FindingsLoad.Ready(snapshot(listOf(f(1, "SEV4"))))
         val failedRun = WorkflowRun(9, "completed", "failure", "https://github.com/octo/widget/actions/runs/9", "c".repeat(40), "2026-12-22T01:00:00Z", 13)
-        val r = ReleaseVerdicts.forTarget(TargetState(target, findings = ready, latestRun = failedRun))
+        val r = ReleaseVerdicts.forTarget(TargetState(target, findings = ready, latestRun = failedRun), today = testDay)
         assertEquals(Verdict.NOT_CHECKED, r.verdict)
         assertTrue(r.reason.contains("run #13") && r.reason.contains("Ready"))
         assertEquals(NextStep.RUN_CHECK, r.nextStep)
 
         val running = failedRun.copy(status = "in_progress", conclusion = null)
-        val r2 = ReleaseVerdicts.forTarget(TargetState(target, findings = ready, latestRun = running))
+        val r2 = ReleaseVerdicts.forTarget(TargetState(target, findings = ready, latestRun = running), today = testDay)
         assertEquals(Verdict.READY, r2.verdict)
         assertTrue(r2.runNote!!.contains("running"))
 
         val sameCommit = failedRun.copy(headSha = sha, conclusion = "failure")
-        assertEquals(Verdict.READY, ReleaseVerdicts.forTarget(TargetState(target, findings = ready, latestRun = sameCommit)).verdict)
+        assertEquals(Verdict.READY, ReleaseVerdicts.forTarget(TargetState(target, findings = ready, latestRun = sameCommit), today = testDay).verdict)
     }
 
     @Test
     fun `hiding a finding on this phone never changes the verdict`() {
         val blocking = f(1, "SEV1")
         val t = TargetState(target, findings = FindingsLoad.Ready(snapshot(listOf(blocking))), hidden = setOf(blocking.fingerprint))
-        assertEquals(Verdict.NOT_READY, ReleaseVerdicts.forTarget(t).verdict)
+        assertEquals(Verdict.NOT_READY, ReleaseVerdicts.forTarget(t, today = testDay).verdict)
     }
 
     @Test
@@ -274,7 +289,7 @@ class ReleaseVerdictTest {
         assertEquals(ProLock.PRIVATE, ProGate.lock(privateA, listOf(privateA, b), pro = false))
         assertNull(ProGate.lock(b, listOf(privateA, b), pro = false))
         listOf(a, b, privateA).forEach { assertNull(ProGate.lock(it, listOf(privateA, a, b), pro = true)) }
-        val locked = ReleaseVerdicts.forTarget(b, lock = ProLock.MORE_APPS)
+        val locked = ReleaseVerdicts.forTarget(b, lock = ProLock.MORE_APPS, today = testDay)
         assertEquals(Verdict.NOT_CHECKED, locked.verdict)
         assertEquals(NextStep.UPGRADE, locked.nextStep)
     }

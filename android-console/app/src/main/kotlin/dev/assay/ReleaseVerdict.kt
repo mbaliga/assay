@@ -66,6 +66,9 @@ object ReleaseVerdicts {
      */
     const val MIN_ENGINE_VERSION = "1.3.0"
 
+    /** The oldest a result can be and still read Ready: the caller workflow checks weekly, plus a day. */
+    const val MAX_READY_AGE_DAYS = 8L
+
     fun engineIsCurrent(version: String?): Boolean {
         fun parts(v: String): List<Int>? {
             val numbers = v.substringBefore('-').substringBefore('+').split('.').map { it.toIntOrNull() }
@@ -112,10 +115,17 @@ object ReleaseVerdicts {
                 else -> coverage.notRequested.map { "$it was not part of this check" }
             }
         val engineCurrent = engineIsCurrent(index.toolVersion)
+        // Advisories are published every day, and OSV only saw those published by the day of the run. A result older
+        // than a week (the workflow's schedule) is not taken as Ready, even if the code has not moved.
+        val ageDays = runCatching {
+            java.time.temporal.ChronoUnit.DAYS.between(java.time.Instant.parse(index.finishedAt).atZone(java.time.ZoneOffset.UTC).toLocalDate(), today)
+        }.getOrNull()
+        val fresh = ageDays != null && ageDays <= MAX_READY_AGE_DAYS
         val verdict = when {
             blocking.isNotEmpty() -> Verdict.NOT_READY
             !complete -> Verdict.NOT_CHECKED
             !engineCurrent -> Verdict.NOT_CHECKED
+            !fresh -> Verdict.NOT_CHECKED
             else -> Verdict.READY
         }
         val reason = when (verdict) {
@@ -124,7 +134,10 @@ object ReleaseVerdicts {
                 "${count(blocking.size, "blocking finding")}, the worst a ${first.severity} ${first.scanner} finding (${first.ruleId})." +
                     if (!complete) " Part of the check also did not run." else ""
             }
-            Verdict.NOT_CHECKED -> if (complete && !engineCurrent) {
+            Verdict.NOT_CHECKED -> if (complete && engineCurrent && !fresh) {
+                "This check ran ${if (ageDays == null) "on an unknown date" else "$ageDays days ago"}, and advisories published since then " +
+                    "were not checked, so this build cannot be called ready. Run a release check."
+            } else if (complete && !engineCurrent) {
                 "This result came from an older Assay workflow (engine ${index.toolVersion ?: "of unknown version"}), which misses " +
                     "checks this app relies on, so it cannot be called ready. Update the workflow, then run the check again."
             } else {
@@ -257,7 +270,16 @@ object ReleaseVerdicts {
     /** A newer run than the published one changes what can be claimed: running is noted, failed is Not checked. */
     private fun withLatestRun(base: ReleaseCheckResult, t: TargetState): ReleaseCheckResult {
         val run = t.latestRun ?: return base
-        if (base.sourceCommit != null && run.headSha == base.sourceCommit && run.status == "completed") return base
+        if (base.sourceCommit != null && run.headSha == base.sourceCommit && run.status == "completed") {
+            // A newer check of the same commit that failed may not have published anything: say so, so a weekly
+            // check that keeps failing is not invisible.
+            val newer = runCatching { java.time.Instant.parse(run.createdAt) > java.time.Instant.parse(base.finishedAt ?: "") }.getOrDefault(true)
+            return if (run.conclusion != "success" && newer) {
+                base.copy(runNote = listOfNotNull(base.runNote, "The latest check of this commit (run #${run.runNumber}) ${conclusionWords(run.conclusion)}; this result is from an earlier run.").joinToString(" "))
+            } else {
+                base
+            }
+        }
         return when (run.status) {
             "queued", "waiting", "requested", "pending", "in_progress" ->
                 base.copy(runNote = "A new check is running (run #${run.runNumber}). This is the last published result.")
