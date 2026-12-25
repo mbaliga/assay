@@ -2742,11 +2742,11 @@
                   "uri": "kotlin-fixture/gradle/release-build.gradle.kts"
                 },
                 "region": {
-                  "endLine": 15,
+                  "endLine": 16,
                   "snippet": {
                     "text": "            isDebuggable = true"
                   },
-                  "startLine": 15
+                  "startLine": 16
                 }
               }
             }
@@ -2755,7 +2755,7 @@
             "text": "The release build type sets isDebuggable = true; anyone with the APK can attach a debugger."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "ed4dce4c22d05a030ed5e4bf3c3a8c4b0aafe23563652c6bf56241f5ef6e3715"
+            "assayFingerprint/v1": "712afe56b0e2f763a69c28488c4aed68f3cebf857d714f24e560015f9751e9f6"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -2776,11 +2776,11 @@
                   "uri": "kotlin-fixture/gradle/release-build.gradle.kts"
                 },
                 "region": {
-                  "endLine": 14,
+                  "endLine": 15,
                   "snippet": {
                     "text": "            isMinifyEnabled = false"
                   },
-                  "startLine": 14
+                  "startLine": 15
                 }
               }
             }
@@ -2789,7 +2789,7 @@
             "text": "The release build type sets isMinifyEnabled = false, so R8 neither shrinks nor obfuscates the shipped code."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "ff629a6072dd8a5cd28a42d5ba0b375eb535a7e3eb5b7ec745b919e22225fe4e"
+            "assayFingerprint/v1": "d94239b597392c1812f9958a3739e9a1d82714695286b137f8367f9342377e34"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -2810,11 +2810,11 @@
                   "uri": "kotlin-fixture/gradle/release-build.gradle.kts"
                 },
                 "region": {
-                  "endLine": 16,
+                  "endLine": 17,
                   "snippet": {
                     "text": "            signingConfig = signingConfigs.getByName(\"debug\")"
                   },
-                  "startLine": 16
+                  "startLine": 17
                 }
               }
             }
@@ -2823,7 +2823,7 @@
             "text": "The release build is signed with the debug key. Google Play rejects it, and users who install it cannot update to a build signed with your real key."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "05636679f8bff918a569428057ba06bdbec343b2a1af1494b113eb58c2fc0c70"
+            "assayFingerprint/v1": "78c3833fba2ec13bc376c0b3f1ba69c23d07f3dabffe4e0d2e2d754e25af9d3d"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -2902,6 +2902,40 @@
             "scannerName": "Semgrep"
           },
           "ruleId": "assay.android.gradle.signing-password-committed"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/gradle/release-build.gradle.kts"
+                },
+                "region": {
+                  "endLine": 10,
+                  "snippet": {
+                    "text": "            storePassword=[REDACTED]\"ASSAY_SAMPLE_STORE_PASSWORD\") ?: \"hunter2-fallback-store\""
+                  },
+                  "startLine": 10
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A signing password is written into the build file as a fallback (used when the variable or property is missing); anyone with the repository can sign as you. Fail the build instead when the password is not set."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "c954738dca1d881fa7d2a9d7a8d0b5db6ff979126d69fba8c29a85caa00553d1"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.gradle.signing-password-fallback",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.gradle.signing-password-fallback"
         },
         {
           "level": "error",
@@ -5323,6 +5357,17 @@
               },
               "shortDescription": {
                 "text": "A signing password is written into the build file; anyone with the repository can sign as you. Read it from an environment variable or a file outside the repository."
+              }
+            },
+            {
+              "id": "assay.android.gradle.signing-password-fallback",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "A signing password is written into the build file as a fallback (used when the variable or property is missing); anyone with the repository can sign as you. Fail the build instead when the password is not set."
               }
             },
             {
