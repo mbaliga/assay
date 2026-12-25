@@ -75,6 +75,8 @@ data class CandidateView(
 )
 
 data class ConsoleUiState(
+    /** The day acceptances are judged against; null is today (UTC). Fixed only in previews and tests. */
+    val today: java.time.LocalDate? = null,
     val tokenSaved: Boolean = false,
     val account: String? = null,
     val targets: List<TargetState> = emptyList(),
@@ -104,7 +106,8 @@ data class ConsoleUiState(
     fun lockFor(t: TargetState): ProLock? = ProGate.lock(t, targets, pro.isPro)
 
     /** The release check of one app, from what has been read. */
-    fun releaseCheck(t: TargetState): ReleaseCheckResult = ReleaseVerdicts.forTarget(t, lockFor(t), tokenSaved, connection)
+    fun releaseCheck(t: TargetState): ReleaseCheckResult =
+        ReleaseVerdicts.forTarget(t, lockFor(t), tokenSaved, connection, today ?: ReleaseVerdicts.todayUtc())
 }
 
 class ConsoleViewModel(

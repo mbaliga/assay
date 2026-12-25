@@ -62,13 +62,17 @@ object ReleaseVerdicts {
     private val SCANNER_WORDS = Regex("^(gitleaks|semgrep|osv|mobsf)\\b")
 
     /** The verdict for one published run. */
-    fun of(snapshot: FindingsSnapshot): ReleaseCheckResult {
+    fun of(snapshot: FindingsSnapshot, today: java.time.LocalDate = todayUtc()): ReleaseCheckResult {
         val index = snapshot.index
+        // The engine judged expiry on the run's date. An acceptance that has expired since then counts as open from
+        // the day it expires, whatever the last published run said, so it blocks again on time.
+        fun live(entry: AcceptedRiskEntry) = runCatching { java.time.LocalDate.parse(entry.expires).isAfter(today) }.getOrDefault(false)
         val accepted = snapshot.findings.mapNotNull { f ->
             // A secret is accepted only when a person marked a low-confidence match "not a secret"; a provider-format
             // key never is. The engine refuses the rest, and so does this.
-            snapshot.acceptanceFor(f)?.takeIf { !f.isSecret || (f.canBeMarkedNotASecret && it.notASecret) }?.let { AcceptedItem(f, it) }
+            snapshot.acceptanceFor(f)?.takeIf { live(it) && (!f.isSecret || (f.canBeMarkedNotASecret && it.notASecret)) }?.let { AcceptedItem(f, it) }
         }
+        val expiredSinceRun = snapshot.findings.count { f -> snapshot.acceptanceFor(f)?.let { !live(it) } == true }
         val acceptedPrints = accepted.mapTo(HashSet()) { it.finding.fingerprint }
         val open = snapshot.findings.filter { it.fingerprint !in acceptedPrints }
         // A secret blocks whatever severity it carries: runs from before the engine floored Gitleaks at SEV1/SEV2
@@ -117,7 +121,7 @@ object ReleaseVerdicts {
             runId = index.runId,
             sourceCommit = index.sourceCommit,
             finishedAt = index.finishedAt,
-            expired = snapshot.findings.count { snapshot.expiredFor(it) != null },
+            expired = snapshot.findings.count { snapshot.expiredFor(it) != null } + expiredSinceRun,
             riskFileProblem = snapshot.risk.error,
         )
     }
@@ -126,7 +130,15 @@ object ReleaseVerdicts {
      * The verdict for one app, from everything the console holds about it. [lock] is set when the free version does not
      * check this app; [connection] says whether the last attempt to reach GitHub worked.
      */
-    fun forTarget(t: TargetState, lock: ProLock? = null, tokenSaved: Boolean = true, connection: Connection = Connection.Unknown): ReleaseCheckResult {
+    fun todayUtc(): java.time.LocalDate = java.time.LocalDate.now(java.time.ZoneOffset.UTC)
+
+    fun forTarget(
+        t: TargetState,
+        lock: ProLock? = null,
+        tokenSaved: Boolean = true,
+        connection: Connection = Connection.Unknown,
+        today: java.time.LocalDate = todayUtc(),
+    ): ReleaseCheckResult {
         if (lock != null) return ReleaseCheckResult(Verdict.NOT_CHECKED, lock.text, nextStep = NextStep.UPGRADE)
         if (!tokenSaved && t.findings == null) {
             return ReleaseCheckResult(Verdict.NOT_CHECKED, "Connect GitHub so Assay can read this app's results.", nextStep = NextStep.CONNECT)
@@ -164,7 +176,7 @@ object ReleaseVerdicts {
                 sourceCommit = load.index.sourceCommit,
                 finishedAt = load.index.finishedAt,
             )
-            is FindingsLoad.Ready -> of(load.snapshot)
+            is FindingsLoad.Ready -> of(load.snapshot, today)
         }
         return withSourceHead(withLatestRun(base, t), t)
     }
@@ -286,7 +298,9 @@ object ReleaseHistory {
     const val LIMIT = 10
 
     fun entryOf(snapshot: FindingsSnapshot): HistoryEntry {
-        val r = ReleaseVerdicts.of(snapshot)
+        // A past check is judged as of the day it finished, so its history line never changes afterwards.
+        val runDay = runCatching { java.time.LocalDate.parse(snapshot.index.finishedAt.take(10)) }.getOrNull()
+        val r = if (runDay != null) ReleaseVerdicts.of(snapshot, runDay) else ReleaseVerdicts.of(snapshot)
         return HistoryEntry(snapshot.index.runId, snapshot.index.sourceCommit, snapshot.index.finishedAt, r.verdict, r.reason, r.blocking.size, r.toReview.size)
     }
 

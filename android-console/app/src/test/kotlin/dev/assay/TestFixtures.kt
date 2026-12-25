@@ -60,6 +60,7 @@ object TestFixtures {
     const val LOADED_AT = 1_797_931_800_000L
 
     val state: ConsoleUiState = ConsoleUiState(
+        today = java.time.LocalDate.of(2026, 12, 22),
         tokenSaved = true,
         account = "octocat",
         // Most screens are shown as a Pro user sees them; the free version has its own states below.

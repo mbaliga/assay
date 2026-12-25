@@ -401,7 +401,7 @@ fun SampleReleaseScreen(selected: String?, actions: ConsoleActions) {
         Muted("Assay can also propose a fix for a finding, prove it with a test, and wait for your decision.")
         AssayButton("See a proposed fix", onClick = actions::openSampleCandidate, secondary = true, modifier = Modifier.padding(top = 6.dp))
     } else {
-        val result = ReleaseVerdicts.of(app.snapshot)
+        val result = ReleaseVerdicts.of(app.snapshot, SAMPLE_DAY)
         ScreenTitle(app.name)
         VerdictChip(result.verdict)
         VerticalGap(8)
@@ -413,7 +413,7 @@ fun SampleReleaseScreen(selected: String?, actions: ConsoleActions) {
 
 @Composable
 private fun SampleLine(app: SampleApp, onOpen: () -> Unit) {
-    val result = ReleaseVerdicts.of(app.snapshot)
+    val result = ReleaseVerdicts.of(app.snapshot, SAMPLE_DAY)
     HyleCard(onClick = onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             VerdictChip(result.verdict)
@@ -522,3 +522,6 @@ private fun ProPoint(title: String, body: String) {
 fun FlowRow2(content: @Composable () -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
 }
+
+/** The sample is a fixed picture of 20 Dec 2026, so its answers never change with the calendar. */
+private val SAMPLE_DAY: java.time.LocalDate = java.time.LocalDate.of(2026, 12, 20)

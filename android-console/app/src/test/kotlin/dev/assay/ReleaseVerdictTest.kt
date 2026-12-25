@@ -25,7 +25,7 @@ class ReleaseVerdictTest {
         FindingsIndex("20261222T000000Z-aaaaaaa", sha, completeness, explanation, "2026-12-22T00:10:00Z", "findings.sarif", "b".repeat(64), findings.size),
         findings, null, null, sha,
         AcceptedRiskReport(
-            accepted.associate { it.fingerprint to AcceptedRiskEntry(it.fingerprint, "a reason that is long enough", "human:octocat", "2026-12-01", "2027-03-01") },
+            accepted.associate { it.fingerprint to AcceptedRiskEntry(it.fingerprint, "a reason that is long enough", "human:octocat", "2026-12-01", "2099-03-01") },
             expired.associate { it.fingerprint to AcceptedRiskEntry(it.fingerprint, "a reason that is long enough", "human:octocat", "2026-01-01", "2026-04-01") },
             null, present = accepted.isNotEmpty() || expired.isNotEmpty(),
         ),
@@ -90,7 +90,7 @@ class ReleaseVerdictTest {
             risk = AcceptedRiskReport(entries.associateBy { it.fingerprint }, emptyMap(), null, present = true),
         )
         fun mark(f: AuditFinding, notASecret: Boolean) =
-            AcceptedRiskEntry(f.fingerprint, "public sample value from the docs", "human:octocat", "2026-12-01", "2027-03-01", notASecret)
+            AcceptedRiskEntry(f.fingerprint, "public sample value from the docs", "human:octocat", "2026-12-01", "2099-03-01", notASecret)
 
         val marked = ReleaseVerdicts.of(with(listOf(mark(generic, true)), listOf(generic)))
         assertEquals(Verdict.READY, marked.verdict)
@@ -147,6 +147,19 @@ class ReleaseVerdictTest {
         assertTrue(finding("MobSF", "android_hardcoded_secret").isCredential)
         assertFalse(finding("Semgrep", "assay.android.webview-javascript-enabled").isCredential)
         assertFalse(finding("OSV-Scanner", "GHSA-1234").isCredential)
+    }
+
+    @Test
+    fun `an acceptance that has expired since the run blocks again on its expiry day, without a new run`() {
+        val accepted = f(1, "SEV2")
+        val snap = snapshot(listOf(accepted), accepted = listOf(accepted)) // published as accepted, expires 2099-03-01
+        assertEquals(Verdict.READY, ReleaseVerdicts.of(snap, java.time.LocalDate.of(2099, 2, 28)).verdict)
+        val onExpiry = ReleaseVerdicts.of(snap, java.time.LocalDate.of(2099, 3, 1))
+        assertEquals(Verdict.NOT_READY, onExpiry.verdict)
+        assertTrue(onExpiry.accepted.isEmpty())
+        assertEquals(1, onExpiry.expired)
+        val loaded = TargetState(target, findings = FindingsLoad.Ready(snap))
+        assertEquals(Verdict.NOT_READY, ReleaseVerdicts.forTarget(loaded, today = java.time.LocalDate.of(2099, 4, 1)).verdict)
     }
 
     @Test
