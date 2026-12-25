@@ -2980,6 +2980,40 @@
                   "uri": "kotlin-fixture/InsecureJava.java"
                 },
                 "region": {
+                  "endLine": 44,
+                  "snippet": {
+                    "text": "        PendingIntent.getActivity(ctx, 1, open, PendingIntent.FLAG_MUTABLE);"
+                  },
+                  "startLine": 44
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A mutable PendingIntent wraps an implicit Intent; the app that receives it can redirect it to your private components. Use an explicit Intent or FLAG_IMMUTABLE."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "4b937eee75bac87684627e6b87f35327c5cd1bbf7433e191ca451d162552c708"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.java.pending-intent-mutable-implicit",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.java.pending-intent-mutable-implicit"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureJava.java"
+                },
+                "region": {
                   "endLine": 18,
                   "snippet": {
                     "text": "        public void checkServerTrusted(X509Certificate[] chain, String auth) {}"
@@ -4813,6 +4847,40 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureJava.java"
+                },
+                "region": {
+                  "endLine": 40,
+                  "snippet": {
+                    "text": "    static final String SERVICE_ROLE_KEY = \"sb-service-role-fixture-value-0123456789\";"
+                  },
+                  "startLine": 40
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A value named as a service-role, admin or server secret key is written into app code. Keys with admin rights belong on a server, never in the APK."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "ce8453c3e820ed666a442387a9f2c8b22a1d290906693c1a07c889014a6fe348"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.backend.java.admin-key-in-client",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.backend.java.admin-key-in-client"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
                   "uri": "kotlin-fixture/assets/firebase-admin.json"
                 },
                 "region": {
@@ -5756,6 +5824,17 @@
               }
             },
             {
+              "id": "assay.android.java.pending-intent-mutable-implicit",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "A mutable PendingIntent wraps an implicit Intent; the app that receives it can redirect it to your private components. Use an explicit Intent or FLAG_IMMUTABLE."
+              }
+            },
+            {
               "id": "assay.android.java.trust-all-certificates",
               "properties": {
                 "assay.severityMappingVersion": "sev-map-v1",
@@ -6131,6 +6210,17 @@
             },
             {
               "id": "assay.backend.admin-key-in-client",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "A value named as a service-role, admin or server secret key is written into app code. Keys with admin rights belong on a server, never in the APK."
+              }
+            },
+            {
+              "id": "assay.backend.java.admin-key-in-client",
               "properties": {
                 "assay.severityMappingVersion": "sev-map-v1",
                 "originatingScanner": "semgrep",
