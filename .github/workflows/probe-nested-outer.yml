@@ -1,7 +1,7 @@
 name: Probe nested uses (temporary)
 on:
-  pull_request:
-    paths: ['.github/workflows/probe-nested-*.yml']
+  push:
+    branches: [probe-nested-uses]
 permissions:
   contents: read
 jobs:
