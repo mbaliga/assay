@@ -189,7 +189,7 @@ jobs:
           for attempt in 1 2 3 4; do
             # From the third attempt on, through Google's mirror of Maven Central.
             MIRROR=()
-            if (( attempt >= 3 )); then MIRROR=(-I assay-engine/rules/gradle/assay-maven-mirror.init.gradle); fi
+            if (( attempt >= 3 )); then MIRROR=(-I "$PWD/assay-engine/rules/gradle/assay-maven-mirror.init.gradle"); fi
             if gradle -p assay-engine installDist --no-daemon $ASSAY_GRADLE_RETRY "${MIRROR[@]}"; then exit 0; fi
             [[ "$attempt" == 4 ]] || { echo "::warning::CLI build failed (attempt $attempt), retrying in $((attempt * 30))s"; sleep $((attempt * 30)); }
           done
