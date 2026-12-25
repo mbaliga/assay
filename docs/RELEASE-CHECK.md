@@ -166,6 +166,27 @@ Each was run against three real Kotlin apps and tuned until ordinary code stayed
 | Data | world-readable files; SQL with a value spliced in by `+` or a template (identifiers such as table names are not flagged); passwords or tokens written to `Log`/Timber; `Random`/`Math.random` used for a token, nonce, salt or password; a hard-coded `http://` address used as an endpoint (local and emulator hosts exempt) |
 | Backend keys shipped in the app | a Supabase `service_role` JWT (ERROR); a Google service-account key file (ERROR); a value named as a service-role/admin/server secret key (ERROR) |
 
+## What the result trusts
+
+Assay is a check of your own app, run by your own workflow. Two things are trusted, and the app says
+so rather than calling its results tamper-proof:
+
+- **Write access to the repository.** The app reads the results from a branch of the repository
+  and checks that they are complete and consistent (digests, counts, the engine version, the commit
+  they are for). It cannot tell who wrote them. Anyone or anything that can push to the repository
+  (a person, a release bot, another workflow with `contents: write`) could publish a result that
+  reads Ready. Keep write access to people and workflows you trust; branch protection on the output
+  branch helps.
+- **The app's own build, for what it hands over.** The lockfiles, the list of modules that ship
+  and the APK come from running the app's Gradle build, in a job of its own with no token. If the
+  build itself is compromised (a malicious Gradle plugin, for example), it could hand over lockfiles
+  or an APK that leave the compromise out. Assay checks only where those files may go, not what
+  they say. Committing `gradle.lockfile` files and reviewing changes to them is the stronger check.
+
+Jars and AARs added as files (`files("libs/x.jar")`, `fileTree(...)`) are in no lockfile, so no
+advisory check reads them. When the lockfile step finds them on a shipping classpath, the run is
+PARTIAL and names the modules.
+
 ## Reading the result
 
 `scripts/fleet_summary.py` (used by `fleet-audit.yml`) prints one line per app and, in `--json`,

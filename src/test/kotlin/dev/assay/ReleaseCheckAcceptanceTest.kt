@@ -176,6 +176,10 @@ fun main() {
         // A module outside the scanned folder is not covered by what OSV reads.
         Files.writeString(report, "module\t:shared\t../shared\t0\nresolved\t:shared\treleaseRuntimeClasspath\t1\n")
         check(ReleaseCheck.gradleGaps(repo, report).single().contains(":shared")) { ReleaseCheck.gradleGaps(repo, report).toString() }
+        // Vendored jars and AARs are in no lockfile: a gap, named by module.
+        Files.writeString(report, "module\t:app\tapp\t0\nresolved\t:app\treleaseRuntimeClasspath\t12\nfiles\t:app\treleaseRuntimeClasspath\t2\n")
+        Files.writeString(repo.resolve("core/gradle.lockfile"), "empty=\n")
+        check(ReleaseCheck.gradleGaps(repo, report).single().contains(":app ships jars or AARs added as files")) { ReleaseCheck.gradleGaps(repo, report).toString() }
         // A report with nothing in it means resolution never got as far as any module.
         Files.writeString(report, "")
         check(ReleaseCheck.gradleGaps(repo, report).any { it.contains("did not run to the end") })

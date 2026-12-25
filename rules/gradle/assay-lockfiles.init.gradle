@@ -16,6 +16,7 @@
 
 // Optional machine-readable report, one line per configuration:
 //   <resolved|unresolved|failed> TAB <project path> TAB <configuration> TAB <count>
+// (files: that configuration's count of file dependencies, vendored jars or AARs, which no lockfile holds),
 // and one line per module whose dependencies are locked, with its folder relative to the root project:
 //   module TAB <project path> TAB <folder> TAB 0
 // The module lines are Gradle's own list of what ships, so the audit does not have to guess it from the text of
@@ -49,6 +50,15 @@ gradle.allprojects { p ->
             // every library module's runtime dependencies; locking those modules as well would only
             // report each advisory once per module. Dynamic-feature modules ship separately, so they
             // are kept. A build without an application module (a library) locks every module.
+            // Jars and AARs added as files (files('libs/x.jar'), fileTree(...)) are in no lockfile, so no advisory
+            // check reads them. They ship from library modules too, so every module counts them, app or not.
+            shipping.each { c ->
+                def fileDeps = c.allDependencies.withType(org.gradle.api.artifacts.FileCollectionDependency).size()
+                if (fileDeps > 0) {
+                    println "assay-lockfiles: ${p.path} ${c.name} has ${fileDeps} file dependencies (vendored jars or AARs)"
+                    assayRecord('files', p.path, c.name, fileDeps)
+                }
+            }
             def appPlugins = ['com.android.application', 'com.android.dynamic-feature']
             def buildHasApp = p.rootProject.allprojects.any { q -> appPlugins.any { q.plugins.hasPlugin(it) } }
             if (buildHasApp && !appPlugins.any { p.plugins.hasPlugin(it) }) {

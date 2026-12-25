@@ -438,8 +438,8 @@ private fun BenchScreen(ui: ConsoleUiState, actions: ConsoleActions, onZoomOut: 
     )
     Hairline()
     ActionRow(
-        title = "Open a verified audit snapshot",
-        detail = "A console.json produced by a trusted runner.",
+        title = "Open an audit snapshot",
+        detail = "A console.json file from an Assay workflow. Assay checks its format, not who made it.",
         button = "Open file",
         onClick = actions::pickSnapshot,
     )
@@ -465,8 +465,8 @@ private fun BenchScreen(ui: ConsoleUiState, actions: ConsoleActions, onZoomOut: 
     InfoLine(
         "Quick check vs runner audit",
         "The quick check inspects one APK on this phone. A runner audit runs Gitleaks, Semgrep, " +
-            "OSV-Scanner and MobSF on the repository in GitHub Actions and publishes tamper-evident " +
-            "evidence you read here.",
+            "OSV-Scanner and MobSF on the repository in GitHub Actions and publishes the results to a " +
+            "branch of the repository, which you read here.",
     )
 }
 

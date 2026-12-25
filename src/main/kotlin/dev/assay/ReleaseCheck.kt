@@ -114,7 +114,7 @@ object ReleaseCheck {
 
     private val GRADLE_BUILD_FILES = listOf("settings.gradle", "settings.gradle.kts", "build.gradle", "build.gradle.kts")
     private val SKIPPED_DIRS = setOf("build", "node_modules", ".git", ".gradle", ".idea")
-    private val REPORT_LINE = Regex("""^(resolved|unresolved|failed)\t(:[A-Za-z0-9:_.\-]*)\t([A-Za-z0-9_]{1,200})\t(\d{1,9})$""")
+    private val REPORT_LINE = Regex("""^(resolved|unresolved|failed|files)\t(:[A-Za-z0-9:_.\-]*)\t([A-Za-z0-9_]{1,200})\t(\d{1,9})$""")
     // Gradle's own list of the modules that ship, by path and folder relative to the root project.
     private val MODULE_LINE = Regex("""^module\t(:[A-Za-z0-9:_.\-]*)\t([A-Za-z0-9._/\-]{0,300})\t0$""")
 
@@ -230,7 +230,12 @@ object ReleaseCheck {
             if (parsed.any { it == null }) {
                 return gaps + "the Gradle dependency resolution report is malformed, so it is unknown which dependencies were checked"
             }
-            val missing = parsed.filterNotNull().filter { it.groupValues[1] != "resolved" }
+            val vendored = parsed.filterNotNull().filter { it.groupValues[1] == "files" }.map { it.groupValues[2] }.distinct()
+            if (vendored.isNotEmpty()) {
+                gaps += "${vendored.take(5).joinToString(", ")} ${if (vendored.size == 1) "ships" else "ship"} jars or AARs added as files " +
+                    "(vendored libraries), which no lockfile lists, so no advisory check read them"
+            }
+            val missing = parsed.filterNotNull().filter { it.groupValues[1] != "resolved" && it.groupValues[1] != "files" }
                 .map { "${it.groupValues[2]} ${it.groupValues[3]}" }
                 .distinct()
             if (missing.isNotEmpty()) {
