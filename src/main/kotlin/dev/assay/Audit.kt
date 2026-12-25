@@ -132,6 +132,11 @@ class AuditRunner(
             listOfNotNull(ReleaseCheck.apkGap(config.mobSf?.apkVariant)?.let { "mobsf: $it" })
         } else {
             emptyList()
+        }) + (if (successes.any { it.scanner == Scanner.SEMGREP }) {
+            val raw = rawDir.resolve("${Scanner.SEMGREP.wireName}.sarif").let { if (Files.isRegularFile(it)) runCatching { Files.readString(it) }.getOrNull() else null }
+            listOfNotNull(ReleaseCheck.semgrepGap(raw, config.repo)?.let { "semgrep: $it" })
+        } else {
+            emptyList()
         }) + (if (successes.any { it.scanner == Scanner.GITLEAKS }) {
             listOfNotNull(ReleaseCheck.gitleaksIgnoreGap(config.repo)?.let { "gitleaks: $it" })
         } else {

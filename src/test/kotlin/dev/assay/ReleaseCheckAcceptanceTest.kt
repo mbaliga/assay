@@ -133,6 +133,18 @@ fun main() {
         check(ReleaseCheck.gradleGaps(single, null).isEmpty())
     }
 
+    test("a Semgrep check that did not finish is a gap; a syntax error is not") {
+        val root = base.resolve("sg-root")
+        fun sarif(vararg notes: Pair<String, String>, ok: Boolean = true) = """{"runs":[{"results":[],"invocations":[{"executionSuccessful":$ok,""" +
+            """"toolExecutionNotifications":[${notes.joinToString(",") { (id, text) -> """{"descriptor":{"id":"$id"},"level":"warning","message":{"text":"$text"}}""" }}]}]}]}"""
+        check(ReleaseCheck.semgrepGap(sarif(), root) == null)
+        check(ReleaseCheck.semgrepGap(sarif("Syntax error" to "Syntax error at line $root/a.kt:2:\\n x"), root) == null)
+        val gap = ReleaseCheck.semgrepGap(sarif("Timeout" to "Timeout when running no-log on $root/src/Big.kt:\\n "), root)
+        check(gap != null && gap.contains("src/Big.kt") && !gap.contains(root.toString())) { gap.toString() }
+        check(ReleaseCheck.semgrepGap(sarif(ok = false), root) != null) { "an unsuccessful run is a gap" }
+        check(ReleaseCheck.semgrepGap(null, root) != null && ReleaseCheck.semgrepGap("not json", root) != null)
+    }
+
     test("app modules are found through convention plugins and multi-line includes; Gradle's own module list wins") {
         val repo = Files.createDirectories(base.resolve("convention"))
         Files.writeString(

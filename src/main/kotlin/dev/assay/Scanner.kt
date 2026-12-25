@@ -199,13 +199,17 @@ object SemgrepAdapter : ExternalScannerAdapter {
             "--disable-version-check",
             "--error",
             // The scanned repository must not be able to silence the check (strict review C4): its .semgrepignore
-            // files and inline nosemgrep comments are not honoured. Only build output and installed packages are
-            // left out, which a release check of the source does not need.
+            // files and inline nosemgrep comments are not honoured. Every file is checked whatever its size (Semgrep
+            // otherwise skips files over 1 MB without saying so) and whatever its folder is called: a source package
+            // named build is still source. The audit job's checkout holds no build output (the target is built in a
+            // separate job), so nothing is left out but installed npm packages and Gradle's own cache folder. A
+            // check Semgrep could not finish is reported in its SARIF and read as a gap (ReleaseCheck.semgrepGap).
             "--x-ignore-semgrepignore-files",
             "--disable-nosem",
-            "--exclude", "build",
-            "--exclude", ".gradle",
+            "--max-target-bytes", "0",
+            "--timeout", "60",
             "--exclude", "node_modules",
+            "--exclude", ".gradle",
             context.target.toAbsolutePath().toString(),
         )
         return ScannerCommand(

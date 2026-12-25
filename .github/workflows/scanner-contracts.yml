@@ -220,6 +220,9 @@ jobs:
           printf 'eval(user_input)\n' > "$TARGET/unsafe.py"
           printf 'eval(other)  # nosemgrep\n' > "$TARGET/hidden.py"
           printf 'unsafe.py\n' > "$TARGET/.semgrepignore"
+          # Semgrep's own defaults skip files over 1 MB and folders named build (strict review round 2, M2).
+          python3 -c "open('$TARGET/large.py','w').write('# ' + 'x' * 1100000 + '\\neval(large_input)\\n')"
+          mkdir -p "$TARGET/src/build"; printf 'eval(in_build_package)\n' > "$TARGET/src/build/config.py"
           cp /tmp/assay-fixtures/osv/package-lock.json "$TARGET/"
           cat > "$TARGET/osv-scanner.toml" <<'FIXTURE'
           [[PackageOverrides]]
@@ -252,6 +255,9 @@ jobs:
           assert ('Gitleaks', 'secret.env') in seen, 'gitleaks:allow hid a secret'
           assert ('Semgrep', 'unsafe.py') in seen, '.semgrepignore hid a finding'
           assert ('Semgrep', 'hidden.py') in seen, 'nosemgrep hid a finding'
+          assert ('Semgrep', 'large.py') in seen, 'a file over 1 MB was skipped'
+          assert ('Semgrep', 'src/build/config.py') in seen, 'a source folder named build was skipped'
+          assert index['completeness'] == 'COMPLETE', index
           assert any(s == 'OSV-Scanner' for s, _ in seen), 'osv-scanner.toml hid an advisory'
           PY
 

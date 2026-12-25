@@ -46,6 +46,39 @@ object ReleaseCheck {
         }
     }
 
+    /**
+     * Semgrep reports, in its SARIF, the checks it could not finish (a rule that timed out on a file, a file it ran out
+     * of memory on) and still exits as if the scan were complete. Those files were not fully checked, so they are a gap.
+     * A syntax error is not: Semgrep still checks the parts of the file it could parse.
+     */
+    fun semgrepGap(rawSarif: String?, root: Path): String? {
+        val runs = rawSarif?.let { raw -> runCatching { Json.parse(raw).requireObject().value("runs") as? JsonValue.Arr }.getOrNull() }
+            ?: return "Semgrep's report could not be read, so it is unknown whether every file was checked"
+        val invocations = runs.values.mapNotNull { (it as? JsonValue.Obj)?.value("invocations") as? JsonValue.Arr }.flatMap { it.values }
+            .mapNotNull { it as? JsonValue.Obj }
+        val failed = invocations.any { it.boolOrNull("executionSuccessful") == false }
+        val unfinished = invocations.flatMap { (it.value("toolExecutionNotifications") as? JsonValue.Arr)?.values.orEmpty() }
+            .mapNotNull { it as? JsonValue.Obj }
+            .filter { n ->
+                val id = (n.value("descriptor") as? JsonValue.Obj)?.stringOrNull("id").orEmpty()
+                !id.equals("Syntax error", ignoreCase = true) && !id.equals("Lexical error", ignoreCase = true)
+            }
+        if (unfinished.isEmpty() && !failed) return null
+        val prefix = root.toAbsolutePath().normalize().toString().trimEnd('/') + "/"
+        val files = unfinished.mapNotNull { n ->
+            val text = (n.value("message") as? JsonValue.Obj)?.stringOrNull("text").orEmpty()
+            SEMGREP_FILE.find(text)?.groupValues?.get(1)?.removePrefix(prefix)
+        }.distinct()
+        val shown = files.take(3).joinToString(", ")
+        val more = if (files.size > 3) " and ${files.size - 3} more" else ""
+        return when {
+            files.isNotEmpty() -> "Semgrep could not finish checking $shown$more (it timed out or ran out of memory), so ${if (files.size == 1) "that file was" else "those files were"} not fully checked"
+            else -> "Semgrep reported that it could not finish part of the scan, so some files were not fully checked"
+        }
+    }
+
+    private val SEMGREP_FILE = Regex(""" on (\S+?):(?:\s|$)""")
+
     /** The coverage gap a MobSF pass leaves when it did not scan the release APK; null when it did. */
     fun apkGap(variant: String?): String? = when (variant) {
         "release" -> null
