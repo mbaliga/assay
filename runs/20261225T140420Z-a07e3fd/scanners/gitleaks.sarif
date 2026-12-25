@@ -112,6 +112,54 @@
        }
       },
       {
+       "id": "assay-android-anthropic-key",
+       "shortDescription": {
+        "text": "An Anthropic API key."
+       }
+      },
+      {
+       "id": "assay-android-gcp-api-key",
+       "shortDescription": {
+        "text": "A Google API key (AIza...) in Android resources or a build file."
+       }
+      },
+      {
+       "id": "assay-android-mapbox-secret-token",
+       "shortDescription": {
+        "text": "A Mapbox secret token (sk.)."
+       }
+      },
+      {
+       "id": "assay-android-openai-key",
+       "shortDescription": {
+        "text": "An OpenAI API key."
+       }
+      },
+      {
+       "id": "assay-android-sendgrid-key",
+       "shortDescription": {
+        "text": "A SendGrid API key."
+       }
+      },
+      {
+       "id": "assay-android-stripe-live-key",
+       "shortDescription": {
+        "text": "A Stripe live secret or restricted key."
+       }
+      },
+      {
+       "id": "assay-android-twilio-api-key",
+       "shortDescription": {
+        "text": "A Twilio API key SID."
+       }
+      },
+      {
+       "id": "assay-android-xml-secret-string",
+       "shortDescription": {
+        "text": "A string resource named like a key, secret, token or password holding a high-entropy value."
+       }
+      },
+      {
        "id": "assay-committed-keystore",
        "shortDescription": {
         "text": "A signing keystore file (.jks, .keystore, .p12, .pfx, .bks) is committed to the repository."
