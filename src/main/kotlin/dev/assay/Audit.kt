@@ -443,6 +443,7 @@ object AuditCli {
             config.mobSf?.apkVariant?.let { println("apk scanned by mobsf: $it build") }
             result.outcomes.filterIsInstance<ScannerOutcome.Success>().firstOrNull { it.scanner == Scanner.MOBSF }?.let {
                 println("  mobsf report: ${ReleaseCheck.mobSfShape(it.artifact.content)}")
+                ReleaseCheck.mobSfLogLines(it.artifact.content).forEach { line -> println("  mobsf log: $line") }
             }
             result.coverageGaps.forEach { println("  not checked: $it") }
             result.explanation?.let { println("explanation: $it") }

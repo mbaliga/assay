@@ -130,6 +130,16 @@ object ReleaseCheck {
         }
     }.getOrElse { "unreadable" }
 
+    /** MobSF's own progress log from the report (status and any exception, one line each, cut short), for the log. */
+    fun mobSfLogLines(report: String): List<String> = runCatching {
+        val logs = Json.parse(report).requireObject().value("logs") as? JsonValue.Arr ?: return emptyList()
+        logs.values.mapNotNull { it as? JsonValue.Obj }.map { entry ->
+            val status = entry.stringOrNull("status").orEmpty()
+            val exception = entry.stringOrNull("exception").orEmpty()
+            (status + if (exception.isNotBlank()) " | $exception" else "").replace(Regex("[\\r\\n]+"), " ").take(200)
+        }
+    }.getOrElse { emptyList() }
+
     fun mobSfCodeGap(report: String): String? {
         val root = runCatching { Json.parse(report).requireObject() }.getOrNull()
             ?: return "MobSF's report could not be read, so it is unknown whether the APK's code was analysed"
