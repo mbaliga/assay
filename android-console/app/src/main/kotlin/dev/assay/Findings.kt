@@ -82,7 +82,7 @@ data class AuditFinding(
     companion object {
         const val SCANNER_GITLEAKS = "Gitleaks"
         val LOW_CONFIDENCE_SECRET_RULES = setOf(
-        "generic-api-key", "assay-android-xml-secret-string", "assay-android-buildconfig-secret", "assay-android-manifest-secret", "assay-android-manifest-secret-value-first", "assay-android-placeholder-secret", "assay-android-header-secret", "assay-android-typed-secret", "assay-android-pair-secret", "assay-android-auth-header-token", "assay-android-basic-credentials",
+        "generic-api-key", "assay-android-xml-secret-string", "assay-android-buildconfig-secret", "assay-android-manifest-secret", "assay-android-manifest-secret-value-first", "assay-android-placeholder-secret", "assay-android-header-secret", "assay-android-typed-secret", "assay-android-pair-secret", "assay-android-auth-header-token", "assay-android-basic-credentials", "assay-supabase-anon-key",
     )
         val CREDENTIAL_RULES = setOf(
             "assay.android.gradle.signing-password-committed",

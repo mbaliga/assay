@@ -33,8 +33,10 @@ object Redaction {
         Regex("https://hooks\\.slack\\.com/(?:services|workflows)/[A-Za-z0-9/_-]{20,}"),
         Regex("\\b[0-9]{8,10}:AA[0-9A-Za-z_-]{33}\\b"),
         Regex("shp(?:at|ca|pa|ss)_[a-fA-F0-9]{32}"),
-        Regex("-----BEGIN PGP PRIVATE KEY BLOCK-----[\\s\\S]*?-----END PGP PRIVATE KEY BLOCK-----"),
-        Regex("-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----[\\s\\S]*?-----END (?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----"),
+        // A key block never holds a quote. Without that limit, a header in one JSON string and an END line in another
+        // (MobSF quotes both from an app's code) matched across them, and redacting it broke the report.
+        Regex("-----BEGIN PGP PRIVATE KEY BLOCK-----[^\"]*?-----END PGP PRIVATE KEY BLOCK-----"),
+        Regex("-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----[^\"]*?-----END (?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----"),
     )
 
     fun sanitize(text: String): String {

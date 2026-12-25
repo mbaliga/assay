@@ -132,13 +132,20 @@ rules:
     languages: [java]
     severity: ERROR
     message: checkServerTrusted accepts every certificate, so TLS can be intercepted.
-    patterns:
-      - pattern: |
-          $R checkServerTrusted(...) { ... }
-      - pattern-not: |
-          $R checkServerTrusted(...) { ... throw $E; ... }
-      - pattern-not: |
-          $R checkServerTrusted(...) { ... $D.checkServerTrusted(...); ... }
+    pattern-either:
+      - patterns:
+          - pattern: |
+              $R checkServerTrusted(...) { ... }
+          - pattern-not: |
+              $R checkServerTrusted(...) { ... throw $E; ... }
+          - pattern-not: |
+              $R checkServerTrusted(...) { ... $D.checkServerTrusted(...); ... }
+      # Calls the platform's check but swallows its CertificateException, so every certificate is accepted.
+      - patterns:
+          - pattern: |
+              $R checkServerTrusted(...) { ... try { ... } catch ($T $EX) { ... } ... }
+          - pattern-not: |
+              $R checkServerTrusted(...) { ... try { ... } catch ($T $EX) { ... throw $Y; ... } ... }
     metadata:
       cwe: "CWE-295"
   - id: assay.android.java.hostname-verifier-always-true
@@ -148,6 +155,11 @@ rules:
     pattern-either:
       - pattern: $C.setDefaultHostnameVerifier(($H, $S) -> true)
       - pattern: $C.setHostnameVerifier(($H, $S) -> true)
+      # OkHttp's builder and a verifier held in a variable, the forms most Java code uses.
+      - pattern: $B.hostnameVerifier(($H, $S) -> true)
+      - pattern: '$B.hostnameVerifier(($H, $S) -> { return true; })'
+      - pattern: HostnameVerifier $V = ($H, $S) -> true;
+      - pattern: 'HostnameVerifier $V = ($H, $S) -> { return true; };'
       - pattern: |
           boolean verify(String $H, SSLSession $S) { return true; }
     metadata:
@@ -443,17 +455,33 @@ rules:
     languages: [kotlin]
     severity: ERROR
     message: A mutable PendingIntent wraps an implicit Intent; the app that receives it can redirect it to your private components. Use an explicit Intent or FLAG_IMMUTABLE.
-    patterns:
-      - pattern-either:
+    # Three separate branches: the empty Intent() binds no $ACTION, and a shared metavariable-pattern on it made
+    # Semgrep fail on the whole file. An Intent first held in a val is followed too.
+    pattern-either:
+      - patterns:
           - pattern: PendingIntent.$GET($C, $R, Intent($ACTION), <... PendingIntent.FLAG_MUTABLE ...>, ...)
+          - metavariable-regex:
+              metavariable: $GET
+              regex: ^get(Activity|Activities|Service|ForegroundService|Broadcast)$
+          - metavariable-regex:
+              metavariable: $ACTION
+              regex: ^(?!.*::class)
+      - patterns:
           - pattern: PendingIntent.$GET($C, $R, Intent(), <... PendingIntent.FLAG_MUTABLE ...>, ...)
-      - metavariable-regex:
-          metavariable: $GET
-          regex: ^get(Activity|Activities|Service|ForegroundService|Broadcast)$
-      - metavariable-pattern:
-          metavariable: $ACTION
-          patterns:
-            - pattern-not: $X::class.java
+          - metavariable-regex:
+              metavariable: $GET
+              regex: ^get(Activity|Activities|Service|ForegroundService|Broadcast)$
+      - patterns:
+          - pattern-inside: |
+              val $I = Intent($ACTION)
+              ...
+          - pattern: PendingIntent.$GET($C, $R, $I, <... PendingIntent.FLAG_MUTABLE ...>, ...)
+          - metavariable-regex:
+              metavariable: $GET
+              regex: ^get(Activity|Activities|Service|ForegroundService|Broadcast)$
+          - metavariable-regex:
+              metavariable: $ACTION
+              regex: ^(?!.*::class)
     metadata:
       cwe: "CWE-927"
   - id: assay.android.kotlin.webview-loads-intent-data

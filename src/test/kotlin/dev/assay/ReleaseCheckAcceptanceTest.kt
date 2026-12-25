@@ -552,6 +552,14 @@ fun main() {
         val hook = "https://hooks.slack.com/services/" + "T0000/B0000/" + "x".repeat(24)
         val keyed = MobSfReport.sanitize("""{"urls":{"$hook":["a/B.java"]},"code_analysis":{"findings":{}}}""")
         check(!keyed.contains(hook) && !Redaction.containsSecret(keyed)) { keyed }
+        // A key header quoted in one finding and an END line in another (MobSF quotes code) must not be read as one key
+        // spanning the report: the report still parses.
+        val split = """{"code_analysis":{"findings":{}},"strings":["val h = \"-----BEGIN PRIVATE KEY-----\"","x","val e = \"-----END PRIVATE KEY-----\""]}"""
+        val splitSafe = MobSfReport.sanitize(split)
+        check(Json.parse(splitSafe).requireObject().value("strings") is JsonValue.Arr) { splitSafe }
+        // A real key block inside one string is still redacted.
+        val pem = "-----BEGIN PRIVATE KEY-----\\nMIIB" + "A".repeat(40) + "\\n-----END PRIVATE KEY-----"
+        check(!MobSfReport.sanitize("""{"code_analysis":{"findings":{}},"k":"$pem"}""").contains("MIIB")) { "a key block in one value is redacted" }
     }
 
     test("MobSF: a provider key in its secrets list blocks; each exported provider is its own blocking finding") {
@@ -574,6 +582,17 @@ fun main() {
         val providers = exported.filter { it.properties["assay.ruleClass"] == "exported-component-no-permission" }
         check(providers.size == 2 && providers.all { "Content Provider" in it.message && SeverityPolicy.map(it) == Severity.SEV2 }) { providers.map { it.message } }
         check(ReleaseCheck.mobSfManifestLines(safe).size == 3 && ReleaseCheck.mobSfManifestLines(safe)[0].contains("a.One"))
+    }
+
+    test("a Supabase anon key blocks until marked not a secret; a service-role key stays a key to rotate") {
+        fun b64(s: String) = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(s.toByteArray())
+        val header = b64("""{"alg":"HS256","typ":"JWT"}""")
+        fun jwt(role: String) = header + "." + b64("""{"iss":"supabase","ref":"abcdefghijklmnop","role":"$role","iat":1700000000,"exp":2000000000}""") + "." + "S".repeat(43)
+        fun gitleaks(token: String) = """{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"gitleaks","rules":[]}},"results":[{"ruleId":"jwt","message":{"text":"jwt has detected secret for file app/src/main/java/Supa.kt."},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"app/src/main/java/Supa.kt"},"region":{"startLine":3,"snippet":{"text":"$token"}}}}]}]}]}"""
+        val anon = Sarif.decode(Scanner.GITLEAKS, gitleaks(jwt("anon"))).single()
+        check(anon.ruleId == SupabaseAnonKey.RULE_ID && SeverityPolicy.isLowConfidenceSecret(anon) && SeverityPolicy.map(anon) == Severity.SEV2) { anon.ruleId }
+        val service = Sarif.decode(Scanner.GITLEAKS, gitleaks(jwt("service_role"))).single()
+        check(service.ruleId == "jwt" && SeverityPolicy.map(service) == Severity.SEV1) { service.ruleId }
     }
 
     test("every blocking code rule is one ReleaseCheck.BLOCKING_SUBJECTS was written for") {

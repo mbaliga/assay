@@ -4,6 +4,7 @@
 package dev.assaysample
 
 import android.app.Activity
+import android.app.PendingIntent
 import android.content.Intent
 import android.util.Log
 import android.net.http.SslError
@@ -92,4 +93,9 @@ class DeepLinks : Activity() {
 
 fun openLink(web: WebView, launch: Intent) {
     web.loadUrl(launch.data.toString()) // finding
+}
+
+fun notifyLater(ctx: android.content.Context) {
+    val open = Intent("dev.assaysample.OPEN")
+    PendingIntent.getActivity(ctx, 1, open, PendingIntent.FLAG_MUTABLE) // finding
 }

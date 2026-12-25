@@ -147,6 +147,7 @@ jobs:
           http = [x for x in sem_at if x[0] == 'assay.android.kotlin.cleartext-http-endpoint']
           assert len(http) == 1, http  # the emulator host 10.0.2.2 is not reported
           pi = [x for x in sem_at if x[0] == 'assay.android.kotlin.pending-intent-mutable-implicit']
+          pi = [x for x in pi if x[1] == 'kotlin-fixture/InsecureReleaseKotlin.kt']
           assert len(pi) == 1, pi  # the explicit, immutable PendingIntent is not reported
           # The forms current Kotlin uses (nullable parameters, safe calls, scope functions, expression bodies):
           # every line marked "finding" in IdiomaticKotlin.kt is reported, and no line marked "fine".
@@ -160,7 +161,7 @@ jobs:
               elif l.rstrip().endswith('// fine'):
                   fine.add(n)
           idiom_lines = {line for (_, u, line) in sem_at if u == 'kotlin-fixture/IdiomaticKotlin.kt'}
-          assert len(expected_lines) == 17, sorted(expected_lines)
+          assert len(expected_lines) == 18, sorted(expected_lines)
           assert expected_lines <= idiom_lines, sorted(expected_lines - idiom_lines)
           assert not (fine & idiom_lines), sorted(fine & idiom_lines)
           print('semgrep rules matched:', len(expected_rules & semgrep), 'of', len(expected_rules))
