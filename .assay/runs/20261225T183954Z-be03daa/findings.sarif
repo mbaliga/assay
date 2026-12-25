@@ -9,6 +9,39 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
+                  "uri": "app/src/main/java/dev/assaysample/MainActivity.java"
+                },
+                "region": {
+                  "endLine": 14,
+                  "snippet": {
+                    "text": "REDACTED [value b6344fef517f23f2a54410a68d41d55a]"
+                  },
+                  "startLine": 14
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "assay-android-key-assignment has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "176ec50a2ccba9f8c4ebb793e181c0b8db936af25af567b40ee40e37384970a6"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "gitleaks",
+            "ruleId": "assay-android-key-assignment",
+            "scannerName": "Gitleaks"
+          },
+          "ruleId": "assay-android-key-assignment"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
                   "uri": "kotlin-fixture/release.jks"
                 },
                 "region": {
@@ -35,39 +68,6 @@
             "scannerName": "Gitleaks"
           },
           "ruleId": "assay-committed-keystore"
-        },
-        {
-          "level": "warning",
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": {
-                  "uri": "app/src/main/java/dev/assaysample/MainActivity.java"
-                },
-                "region": {
-                  "endLine": 14,
-                  "snippet": {
-                    "text": "REDACTED [value b6344fef517f23f2a54410a68d41d55a]"
-                  },
-                  "startLine": 14
-                }
-              }
-            }
-          ],
-          "message": {
-            "text": "generic-api-key has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java."
-          },
-          "partialFingerprints": {
-            "assayFingerprint/v1": "bb42a9bda60a1845a1dda253ad3d1a21c5e4a8c53e1fb21f4cfb59aa8656fe09"
-          },
-          "properties": {
-            "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV2",
-            "originatingScanner": "gitleaks",
-            "ruleId": "generic-api-key",
-            "scannerName": "Gitleaks"
-          },
-          "ruleId": "generic-api-key"
         },
         {
           "level": "warning",
@@ -5704,6 +5704,16 @@
               }
             },
             {
+              "id": "assay-android-key-assignment",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "gitleaks"
+              },
+              "shortDescription": {
+                "text": "assay-android-key-assignment has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java."
+              }
+            },
+            {
               "id": "assay-committed-keystore",
               "properties": {
                 "assay.severityMappingVersion": "sev-map-v1",
@@ -6263,16 +6273,6 @@
               },
               "shortDescription": {
                 "text": "Clear text traffic is Enabled For App[android:usesCleartextTraffic=true]. The app intends to use cleartext network traffic, such as cleartext HTTP, FTP stacks, DownloadManager, and MediaPlayer. The default value for apps that target API level 27 or lower is \"true\". Apps that target API level 28 or higher default to \"false\". The key reason for avoiding cleartext traffic is the lack of confidentiality, authenticity, and protections against tampering; a network attacker can eavesdrop on transmitted data and also modify it without being detected."
-              }
-            },
-            {
-              "id": "generic-api-key",
-              "properties": {
-                "assay.severityMappingVersion": "sev-map-v1",
-                "originatingScanner": "gitleaks"
-              },
-              "shortDescription": {
-                "text": "generic-api-key has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java."
               }
             },
             {
