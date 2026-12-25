@@ -67,7 +67,10 @@ object ReleaseVerdicts {
     const val MIN_ENGINE_VERSION = "1.2.0"
 
     fun engineIsCurrent(version: String?): Boolean {
-        fun parts(v: String) = v.substringBefore('-').substringBefore('+').split('.').map { it.toIntOrNull() ?: return null }
+        fun parts(v: String): List<Int>? {
+            val numbers = v.substringBefore('-').substringBefore('+').split('.').map { it.toIntOrNull() }
+            return if (numbers.isEmpty() || numbers.any { it == null }) null else numbers.filterNotNull()
+        }
         val have = version?.let(::parts) ?: return false
         val need = parts(MIN_ENGINE_VERSION) ?: return false
         for (i in 0 until maxOf(have.size, need.size)) {
