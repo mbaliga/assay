@@ -66,7 +66,7 @@ permissions:
 
 jobs:
   replay-before:
-    uses: mbaliga/assay/.github/workflows/assay-audit.yml@main
+    uses: $/.github/workflows/assay-audit.yml
     with:
       source_ref: ${{ inputs.source_commit }}
       scanners: ${{ inputs.scanner }}
@@ -75,11 +75,14 @@ jobs:
       assay_ref: ${{ inputs.assay_ref }}
       artifact_name: replay-before
       runs_on: ${{ inputs.runs_on }}
+    # The audit job declares contents: write (it can publish), and a caller may not grant less than a
+    # called job declares. With push: false nothing is pushed, and since the target builds in its own job
+    # no code from the fix runs where that token is.
     permissions:
-      contents: read
+      contents: write
 
   replay-after:
-    uses: mbaliga/assay/.github/workflows/assay-audit.yml@main
+    uses: $/.github/workflows/assay-audit.yml
     with:
       source_ref: ${{ inputs.fix_commit }}
       scanners: ${{ inputs.scanner }}
@@ -88,8 +91,11 @@ jobs:
       assay_ref: ${{ inputs.assay_ref }}
       artifact_name: replay-after
       runs_on: ${{ inputs.runs_on }}
+    # The audit job declares contents: write (it can publish), and a caller may not grant less than a
+    # called job declares. With push: false nothing is pushed, and since the target builds in its own job
+    # no code from the fix runs where that token is.
     permissions:
-      contents: read
+      contents: write
 
   tests:
     runs-on: ${{ inputs.runs_on }}
@@ -143,14 +149,29 @@ jobs:
           mkdir -p "base/$(dirname "$INPUT_TEST_PATH")"
           cp "fix/$INPUT_TEST_PATH" "base/$INPUT_TEST_PATH"
 
+      # Everything from the fix (its build scripts, its dependencies, the proving test) runs as the
+      # unprivileged user assay-test (scripts/prove-isolated.sh): no sudo, a cleared environment, and no
+      # write access to the attempts directory or to Assay's scripts, which this job's own user owns. The
+      # trees are copied out of the runner's workspace for that user.
+      - name: Hand the trees to the test user
+        run: |
+          set -euo pipefail
+          id assay-test >/dev/null 2>&1 || sudo -n useradd --create-home --shell /bin/bash assay-test
+          sudo -n rm -rf /srv/assay-proof
+          sudo -n mkdir -p /srv/assay-proof
+          sudo -n cp -a base fix /srv/assay-proof/
+          sudo -n chown -R assay-test:assay-test /srv/assay-proof
+
       # Dependencies are fetched while the network is still on; the attempts below run with it off.
       - name: Warm dependencies (network on, nothing is judged here)
         run: |
+          ISO="$GITHUB_WORKSPACE/assay-engine/scripts/prove-isolated.sh"
           for tree in base fix; do
-            if [[ -x "$tree/gradlew" ]]; then (cd "$tree" && ./gradlew --no-daemon testClasses -q) || true; fi
-            if [[ -f "$tree/requirements.txt" ]]; then (cd "$tree" && python3 -m pip install -r requirements.txt pytest -q) || true; fi
+            cd "/srv/assay-proof/$tree"
+            if [[ -f gradlew ]]; then "$ISO" net -- bash ./gradlew --no-daemon testClasses -q || true; fi
+            if [[ -f requirements.txt ]]; then "$ISO" net -- python3 -m pip install --user -r requirements.txt pytest -q || true; fi
           done
-          python3 -m pip install pytest -q || true
+          "$ISO" net -- python3 -m pip install --user pytest -q || true
 
       - name: Run the proving test, twice before and twice after, with no network
         run: |
@@ -159,17 +180,10 @@ jobs:
           ATT="$GITHUB_WORKSPACE/attempts"
           mkdir -p "$ATT"
           RUN="$GITHUB_WORKSPACE/assay-engine/scripts/prove-run-tests.sh"
-          # A fresh network namespace has no interfaces. Loopback is brought up so Gradle can talk to its own
-          # process; nothing else is reachable, which the first command proves.
-          isolated() {
-            sudo -E unshare --net -- bash -c '
-              ip link set lo up
-              if curl -sS -m 3 -o /dev/null https://github.com 2>/dev/null; then echo "network is reachable inside the isolated step" >&2; exit 97; fi
-              exec sudo -E -u "$SUDO_USER" env "PATH=$PATH" "HOME=$HOME" JAVA_HOME="${JAVA_HOME:-}" "$@"
-            ' _ "$@"
-          }
-          (cd base && isolated "$RUN" before "$ATT" 2 "$INPUT_JUNIT_DIR" -- "${CMD[@]}")
-          (cd fix && isolated "$RUN" after "$ATT" 2 "$INPUT_JUNIT_DIR" -- "${CMD[@]}")
+          ISO="$GITHUB_WORKSPACE/assay-engine/scripts/prove-isolated.sh"
+          # This job's user records each exit code; the command itself runs as assay-test with no network.
+          (cd /srv/assay-proof/base && "$RUN" before "$ATT" 2 "$INPUT_JUNIT_DIR" -- "$ISO" nonet --clear "$INPUT_JUNIT_DIR" -- "${CMD[@]}")
+          (cd /srv/assay-proof/fix && "$RUN" after "$ATT" 2 "$INPUT_JUNIT_DIR" -- "$ISO" nonet --clear "$INPUT_JUNIT_DIR" -- "${CMD[@]}")
       - uses: actions/upload-artifact@v4
         if: always()
         with:

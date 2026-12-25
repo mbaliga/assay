@@ -194,9 +194,11 @@ jobs:
 
   prove:
     needs: propose
+    # Its scanner replays call the audit, whose job declares contents: write (see prove.yml). The proving
+    # tests run as an unprivileged user with the workflow's read-only token.
     permissions:
-      contents: read
-    uses: mbaliga/assay/.github/workflows/prove.yml@main
+      contents: write
+    uses: $/.github/workflows/prove.yml
     with:
       source_commit: ${{ needs.propose.outputs.source_commit }}
       fix_commit: ${{ needs.propose.outputs.fix_commit }}

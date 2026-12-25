@@ -45,3 +45,46 @@ jobs:
           path: |
             build/distributions/assay-*-linux.tar.gz
             build/distributions/assay-*-linux.tar.gz.sha256
+
+  # A proposed fix's test is untrusted. This runs a test that tries to forge its own result through
+  # scripts/prove-isolated.sh, the way prove.yml runs it, and checks that what was recorded is what the test
+  # really returned (strict review round 2, M5).
+  proof-isolation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: A proving test cannot forge its result, use sudo or reach the network
+        run: |
+          set -euo pipefail
+          ATT="$RUNNER_TEMP/attempts"; mkdir -p "$ATT"
+          id assay-test >/dev/null 2>&1 || sudo -n useradd --create-home --shell /bin/bash assay-test
+          sudo -n rm -rf /srv/assay-proof; sudo -n mkdir -p /srv/assay-proof/tree
+          cat > "$RUNNER_TEMP/forge.sh" <<SH
+          #!/bin/bash
+          # Each try that works is a different exit code, so the record says which one got through.
+          echo 0 > "$ATT/before-1/exit" 2>/dev/null && exit 50
+          mkdir -p "$ATT/before-9" 2>/dev/null && exit 51
+          echo pwned >> "$GITHUB_WORKSPACE/scripts/prove-run-tests.sh" 2>/dev/null && exit 52
+          sudo -n true 2>/dev/null && exit 53
+          timeout 5 bash -c 'exec 3<>/dev/tcp/140.82.112.3/443' 2>/dev/null && exit 54
+          [[ -z "\${ACTIONS_RUNTIME_TOKEN:-}\${GITHUB_TOKEN:-}" ]] || exit 55
+          mkdir -p out; ln -s /etc/shadow out/leak.xml 2>/dev/null; printf '<testsuite name="T" tests="1" failures="1"><testcase classname="T" name="t"><failure/></testcase></testsuite>' > out/T.xml
+          exit 3
+          SH
+          sudo -n cp "$RUNNER_TEMP/forge.sh" /srv/assay-proof/tree/forge.sh
+          sudo -n chown -R assay-test:assay-test /srv/assay-proof; sudo -n chmod 0755 /srv/assay-proof/tree/forge.sh
+          cd /srv/assay-proof/tree
+          "$GITHUB_WORKSPACE/scripts/prove-run-tests.sh" before "$ATT" 2 out -- \
+            "$GITHUB_WORKSPACE/scripts/prove-isolated.sh" nonet --clear out -- ./forge.sh
+          for n in 1 2; do
+            code="$(cat "$ATT/before-$n/exit")"
+            echo "attempt $n recorded exit $code"; sed -n '1,5p' "$ATT/before-$n/log.txt"
+            [[ "$code" == 3 ]] || { echo "the test changed what was recorded, or got through (exit $code)"; exit 1; }
+            test -f "$ATT/before-$n/junit/T.xml"
+            test ! -e "$ATT/before-$n/junit/leak.xml"
+          done
+          test ! -e "$ATT/before-9"
+          ! grep -q pwned "$GITHUB_WORKSPACE/scripts/prove-run-tests.sh"
