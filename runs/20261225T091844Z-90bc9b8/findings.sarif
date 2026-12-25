@@ -477,7 +477,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "osv",
             "ruleId": "CVE-2019-14893",
             "scannerName": "OSV-Scanner"

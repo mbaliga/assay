@@ -526,7 +526,7 @@
       "provingId": null,
       "ruleId": "CVE-2019-14893",
       "scanner": "osv",
-      "severity": "SEV3"
+      "severity": "SEV2"
     },
     {
       "findingFingerprint": "8d0a3f5798c1505f383df8fe17092ab9b17caf5f6d47e0b5c5c711e45bd946b5",
