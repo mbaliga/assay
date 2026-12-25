@@ -266,7 +266,8 @@ object MobSfContainerCommand {
             "--security-opt", "no-new-privileges",
             "--pids-limit", "1024",
             "--memory", "8g",
-            "--cpus", "4",
+            // GitHub's runners for private repositories have 2 CPUs, and Docker refuses a limit above the host's count.
+            "--cpus", Runtime.getRuntime().availableProcessors().coerceIn(1, 4).toString(),
             "--tmpfs", "/tmp:rw,nosuid,nodev,size=2g",
             // MobSF's entrypoint runs `makemigrations`, which writes into its own source tree;
             // give that one directory a throwaway tmpfs so the root filesystem can stay read-only.

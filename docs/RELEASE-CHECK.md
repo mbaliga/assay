@@ -6,7 +6,7 @@ nothing in this document creates a finding.
 
 | Verdict | Meaning |
 |---|---|
-| Ready | Every pass ran completely, all four scanners (Gitleaks, Semgrep, OSV-Scanner, MobSF on the release APK) ran as `runs/<id>/scanners.v1.json` records, and nothing is SEV1 or SEV2. |
+| Ready | For the latest commit on the repository's default branch (a release branch or tag is not what the app reads): every pass ran completely, all four scanners (Gitleaks, Semgrep, OSV-Scanner, MobSF on the release APK) ran as `runs/<id>/scanners.v1.json` records, and nothing is SEV1 or SEV2. |
 | Not ready | At least one SEV1 or SEV2 finding. Every secret blocks: a provider-format key is SEV1, a low-confidence match (`generic-api-key`) SEV2 until a person marks it not a secret (docs/ACCEPTED-RISK.md). |
 | Not checked | A pass did not run completely (PARTIAL or FAILED), one of the four scanners did not run, or the run does not record which ran. A check that could not run never reads as ready. |
 

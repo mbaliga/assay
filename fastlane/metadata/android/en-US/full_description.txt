@@ -9,10 +9,10 @@ Only these scanners create findings. AI never does.
 Your app's release build must run from the repository alone: no local.properties, uncommitted google-services.json or signing files. React Native, Flutter and Capacitor builds are not supported yet. Otherwise the answer stays Not checked.
 
 ONE HONEST ANSWER PER APP
-• Ready: every check ran and no SEV1 or SEV2 finding is open.
+• Ready: the latest commit on your default branch was fully checked and no SEV1 or SEV2 finding is open.
 • Not ready: something serious is open. Fix it, or accept it for a while with a reason.
 • Not checked: part of the check could not run, so Assay will not call the app ready.
-Each answer is a shape and a word, never colour alone. Tap an app to see what blocks it, what is worth a look, the risks you accepted (who, why and until when) and what could not be checked, in the engine's own words.
+Tap an app to see what blocks it, what is worth a look, the risks you accepted (who, why and until when) and what could not be checked, in the engine's own words.
 
 HOW IT WORKS
 • Connect GitHub with a fine-grained token you create; the app opens GitHub's form with the permissions already chosen. The token is encrypted with a key in the Android Keystore and kept out of backups.
