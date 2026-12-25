@@ -109,7 +109,11 @@ data class ConsoleUiState(
 
     /** The release check of one app, from what has been read. */
     fun releaseCheck(t: TargetState): ReleaseCheckResult =
-        ReleaseVerdicts.forTarget(t, lockFor(t), tokenSaved, connection, today ?: ReleaseVerdicts.todayUtc())
+        ReleaseVerdicts.forTarget(
+            t, lockFor(t), tokenSaved, connection, today ?: ReleaseVerdicts.todayUtc(),
+            // The wall clock only when the day is not fixed (previews and tests fix both).
+            nowMillis = if (today == null) System.currentTimeMillis() else null,
+        )
 }
 
 class ConsoleViewModel(

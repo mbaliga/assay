@@ -298,6 +298,19 @@ class ReleaseVerdictTest {
     }
 
     @Test
+    fun `a ready read earlier in this session reads not checked after half an hour`() {
+        val ready = FindingsLoad.Ready(snapshot(listOf(f(1, "SEV4"))))
+        val t = TargetState(target, findings = ready, loadedAt = 1_000_000L)
+        assertEquals(Verdict.READY, ReleaseVerdicts.forTarget(t, today = testDay, nowMillis = 1_000_000L + 60_000L).verdict)
+        val old = ReleaseVerdicts.forTarget(t, today = testDay, nowMillis = 1_000_000L + ReleaseVerdicts.READ_FRESH_FOR_MS + 60_000L)
+        assertEquals(Verdict.NOT_CHECKED, old.verdict)
+        assertEquals(NextStep.LOAD, old.nextStep)
+        // A blocking result stays Not ready however old the read.
+        val blocking = TargetState(target, findings = FindingsLoad.Ready(snapshot(listOf(f(1, "SEV1")))), loadedAt = 1_000_000L)
+        assertEquals(Verdict.NOT_READY, ReleaseVerdicts.forTarget(blocking, today = testDay, nowMillis = 9_000_000_000L).verdict)
+    }
+
+    @Test
     fun `hiding a finding on this phone never changes the verdict`() {
         val blocking = f(1, "SEV1")
         val t = TargetState(target, findings = FindingsLoad.Ready(snapshot(listOf(blocking))), hidden = setOf(blocking.fingerprint))

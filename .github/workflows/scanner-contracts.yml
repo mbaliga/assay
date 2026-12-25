@@ -236,6 +236,11 @@ jobs:
           (d / 'plain/build.gradle.kts').write_text('android { defaultConfig {\n    buildConfigField("String", "TMDB_API_KEY", "\\"' + hexkey() + '\\"")\n    manifestPlaceholders["mapsApiKey"] = "' + rnd(39) + '"\n} }\n')
           (d / 'plain/AndroidManifest.xml').write_text('<manifest><application><meta-data android:name="com.example.API_KEY" android:value="' + hexkey() + '"/></application></manifest>\n')
           (d / 'plain/Api.kt').write_text('val request = builder.addHeader("X-Api-Key", "' + hexkey() + '").build()\n')
+          (d / 'plain/Keys.kt').write_text(
+              'const val API_KEY: String = "' + rnd(32) + '"\n'
+              + 'val headers = mapOf("api_key" to "' + rnd(32) + '")\n'
+              + 'interface Api { @Headers("Authorization: Bearer ' + rnd(40) + '") fun me(): Call<User> }\n'
+              + 'val basic = Credentials.basic("admin", "' + rnd(14) + '")\n')
           (d / 'app/src/test/res/values/keys.xml').write_text('<resources><string name="test_api_key">' + rnd(32) + '</string></resources>\n')
           (d / 'expected.txt').write_text('\n'.join(keys) + '\n')
           PY
@@ -251,7 +256,9 @@ jobs:
           assert ('assay-android-xml-secret-string', 'app/src/main/res/values/keys.xml') in found, 'named string resource'
           assert not any(f.startswith('app/src/test/') and r == 'assay-android-xml-secret-string' for r, f in found), 'test resources'
           for rule, f in (('assay-android-buildconfig-secret', 'plain/build.gradle.kts'), ('assay-android-placeholder-secret', 'plain/build.gradle.kts'),
-                          ('assay-android-manifest-secret', 'plain/AndroidManifest.xml'), ('assay-android-header-secret', 'plain/Api.kt')):
+                          ('assay-android-manifest-secret', 'plain/AndroidManifest.xml'), ('assay-android-header-secret', 'plain/Api.kt'),
+                          ('assay-android-typed-secret', 'plain/Keys.kt'), ('assay-android-pair-secret', 'plain/Keys.kt'),
+                          ('assay-android-auth-header-token', 'plain/Keys.kt'), ('assay-android-basic-credentials', 'plain/Keys.kt')):
               assert (rule, f) in found, ('plain key missed', rule, f)
           PY
 

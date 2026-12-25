@@ -181,6 +181,7 @@ object ReleaseVerdicts {
         tokenSaved: Boolean = true,
         connection: Connection = Connection.Unknown,
         today: java.time.LocalDate = todayUtc(),
+        nowMillis: Long? = null,
     ): ReleaseCheckResult {
         if (lock != null) return ReleaseCheckResult(Verdict.NOT_CHECKED, lock.text, nextStep = NextStep.UPGRADE)
         if (!tokenSaved && t.findings == null) {
@@ -221,7 +222,27 @@ object ReleaseVerdicts {
             )
             is FindingsLoad.Ready -> of(load.snapshot, today)
         }
-        return withSourceHead(withLatestRun(base, t), t)
+        return withReadAge(withSourceHead(withLatestRun(base, t), t), t, nowMillis)
+    }
+
+    /** How long a read stays current in a session. Code can be pushed while the app stays open. */
+    const val READ_FRESH_FOR_MS = 30 * 60 * 1000L
+
+    /**
+     * A Ready read earlier in this session ages too: after [READ_FRESH_FOR_MS] the branch may have moved, and a failed
+     * refresh keeps the old read. It reads Not checked until it is read again.
+     */
+    fun withReadAge(base: ReleaseCheckResult, t: TargetState, nowMillis: Long?): ReleaseCheckResult {
+        val at = t.loadedAt ?: return base
+        if (nowMillis == null || base.verdict != Verdict.READY || nowMillis - at <= READ_FRESH_FOR_MS) return base
+        val minutes = (nowMillis - at) / 60_000
+        val ago = if (minutes < 120) "$minutes minutes ago" else "${minutes / 60} hours ago"
+        return base.copy(
+            verdict = Verdict.NOT_CHECKED,
+            reason = "These results were read $ago, and the code may have moved since. Check now before you ship. The last read said: Ready.",
+            notChecked = listOf("the results were last read $ago") + base.notChecked,
+            nextStep = NextStep.LOAD,
+        )
     }
 
     /**

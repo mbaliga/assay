@@ -180,3 +180,53 @@ description = "Assay: test source sets (low-confidence rule only)"
 paths = [
     '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
 ]
+
+# Kotlin forms a key is often written in that Gitleaks' generic rule breaks on (an explicit type, a pair, an
+# Authorization header, OkHttp basic credentials). Low-confidence: they block until marked not a secret.
+[[rules]]
+id = "assay-android-typed-secret"
+description = "A Kotlin constant or property named like a key, with an explicit type, holding a random value."
+regex = '''(?i)\b(?:val|var)\s+[a-z0-9_]*(?:api_?key|secret|token|passw(?:or)?d|access_?key|auth_?key|private_?key)[a-z0-9_]*\s*:\s*String\??\s*=\s*"([^"\s$\\]{16,})"'''
+entropy = 3.5
+keywords = ["key", "secret", "token", "passw"]
+[[rules.allowlists]]
+description = "Assay: test source sets (low-confidence rule only)"
+paths = [
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+]
+
+[[rules]]
+id = "assay-android-pair-secret"
+description = "A key, secret or token written as a Kotlin pair (mapOf(\"api_key\" to \"...\"))."
+regex = '''(?i)"[a-z0-9_.-]*(?:api[_-]?key|apikey|secret|token|passw(?:or)?d|authorization|access[_-]?key)[a-z0-9_.-]*"\s+to\s+"(?:Bearer\s+|Basic\s+|Token\s+)?([^"\s$\\]{16,})"'''
+entropy = 3.5
+keywords = ["key", "secret", "token", "passw", "authorization"]
+[[rules.allowlists]]
+description = "Assay: test source sets (low-confidence rule only)"
+paths = [
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+]
+
+[[rules]]
+id = "assay-android-auth-header-token"
+description = "A token written into an Authorization header (Retrofit @Headers, Ktor header() or bearerAuth())."
+regex = '''(?i)(?:authorization:\s*|HttpHeaders\.Authorization\s*,\s*"|bearerAuth\(\s*")(?:(?:Bearer|Token|Basic)\s+)?([A-Za-z0-9._~+/=-]{16,})"'''
+entropy = 3.5
+keywords = ["authorization", "bearerauth"]
+[[rules.allowlists]]
+description = "Assay: test source sets (low-confidence rule only)"
+paths = [
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+]
+
+[[rules]]
+id = "assay-android-basic-credentials"
+description = "A password written into OkHttp's Credentials.basic()."
+regex = '''Credentials\.basic\(\s*[^,()]{1,80},\s*"([^"\s$\\]{8,})"'''
+entropy = 3.0
+keywords = ["credentials.basic"]
+[[rules.allowlists]]
+description = "Assay: test source sets (low-confidence rule only)"
+paths = [
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+]
