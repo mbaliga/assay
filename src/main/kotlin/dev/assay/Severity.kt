@@ -11,7 +11,17 @@ object SeverityPolicy {
     val LOW_CONFIDENCE_SECRET_RULES: Set<String> = setOf("generic-api-key")
 
     fun isLowConfidenceSecret(finding: Finding): Boolean =
-        finding.scanner == Scanner.GITLEAKS && finding.ruleId in LOW_CONFIDENCE_SECRET_RULES
+        finding.scanner == Scanner.GITLEAKS &&
+            (finding.ruleId in LOW_CONFIDENCE_SECRET_RULES || isFirebaseClientKey(finding.ruleId, finding.location.file))
+
+    /**
+     * The Google API key in a Firebase app's google-services.json. Firebase ships it in every APK and documents it as
+     * an identifier, not a secret, so it could never be rotated away: like a low-confidence match it blocks until a
+     * person marks it "not a secret" with a reason (ideally after restricting the key in Google Cloud). Anywhere else
+     * an AIza... key is a provider-format key and must be rotated.
+     */
+    fun isFirebaseClientKey(ruleId: String, file: String): Boolean =
+        ruleId == "gcp-api-key" && (file == "google-services.json" || file.endsWith("/google-services.json"))
 
     fun map(finding: Finding): Severity {
         val generic = finding.securitySeverity?.let {

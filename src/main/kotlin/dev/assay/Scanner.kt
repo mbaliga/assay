@@ -188,6 +188,17 @@ object SemgrepAdapter : ExternalScannerAdapter {
         )
     }
 
+    // Semgrep asks the network for a newer version unless told not to; with no network that can take longer than the
+    // version check's timeout and fail the scan.
+    override fun versionCommand(executable: Path, workingDirectory: Path): ScannerCommand = ScannerCommand(
+        executable = executable,
+        arguments = listOf("--version", "--disable-version-check"),
+        workingDirectory = workingDirectory,
+        environment = mapOf("SEMGREP_ENABLE_VERSION_CHECK" to "0", "SEMGREP_SEND_METRICS" to "off"),
+        allowedExitCodes = setOf(0),
+        timeout = Duration.ofSeconds(60),
+    )
+
     override fun command(context: ScannerCommandContext): ScannerCommand {
         val config = requireNotNull(context.config) { "Semgrep requires a pinned local rule configuration" }
         val args = listOf(

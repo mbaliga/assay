@@ -55,6 +55,11 @@ fun main() {
         check(gitleaks.severity == Severity.SEV1)
         val osv = Sarif.decode(Scanner.OSV, sarif("CVE-1", file, "warning", mapOf("cisaKev" to "true")), root).single()
         check(osv.severity == Severity.SEV1)
+        // Firebase's client key in google-services.json blocks (SEV2) but can be marked not a secret; elsewhere it is SEV1.
+        val firebase = Finding(Scanner.GITLEAKS, "gcp-api-key", "key", Location("app/google-services.json", 3), "x")
+        check(SeverityPolicy.isLowConfidenceSecret(firebase) && SeverityPolicy.map(firebase) == Severity.SEV2)
+        val elsewhere = Finding(Scanner.GITLEAKS, "gcp-api-key", "key", Location("app/src/Keys.kt", 3), "x")
+        check(!SeverityPolicy.isLowConfidenceSecret(elsewhere) && SeverityPolicy.map(elsewhere) == Severity.SEV1)
         // An advisory with no CVSS score blocks (SEV2); a malicious-package record is SEV1, even with a low score.
         val unrated = Sarif.decode(Scanner.OSV, sarif("GHSA-aaaa-bbbb-cccc", file, "warning"), root).single()
         check(unrated.severity == Severity.SEV2) { unrated.severity.toString() }

@@ -99,6 +99,7 @@ repository's own `.gitleaks.toml` is never used.
 | `generic-api-key` (low confidence) | Not reported in test source sets (`src/test`, `src/androidTest`, `src/jvmTest`, `src/commonTest`, …) | Test doubles hold fake credentials by design. Provider-specific rules (AWS, GCP, GitHub, Stripe, JWT, private keys, …) still run on test code. |
 | `generic-api-key` | Not reported when the value is exactly `Type.MEMBER` with an upper-case type (`ShortcutKey.F2`, `AesKeyStrength.KEY_STRENGTH_256`) | That is a Kotlin/Java reference, not a credential. JWTs, which also contain dots, are caught by Gitleaks' own `jwt` rule. |
 | `private-key` (high confidence) | Requires a key body: 40+ base64 characters within 200 characters of the BEGIN header | The default pattern also matched a file that only lists PEM header strings (a file-format catalogue). Every real PEM key has a body; still runs everywhere, test code included. |
+| `gcp-api-key` in `google-services.json` | Blocks (SEV2) until a person marks it "not a secret" with a reason, bound to its value | Firebase puts this key in every APK and documents it as an identifier, so rotating it would not help. Restrict it in Google Cloud before marking it. Anywhere else an `AIza…` key is a provider key, SEV1, and must be rotated. |
 
 ### npm packages installed from a non-registry tarball
 

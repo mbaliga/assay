@@ -33,7 +33,8 @@ data class AuditFinding(
      * with a reason; every provider-format key (AWS, GitHub, Stripe, private keys, ...) must be rotated instead.
      * Mirrors the engine's SeverityPolicy.LOW_CONFIDENCE_SECRET_RULES.
      */
-    val canBeMarkedNotASecret: Boolean get() = isSecret && ruleId in LOW_CONFIDENCE_SECRET_RULES
+    val canBeMarkedNotASecret: Boolean get() = isSecret &&
+        (ruleId in LOW_CONFIDENCE_SECRET_RULES || (ruleId == "gcp-api-key" && (file == "google-services.json" || file.endsWith("/google-services.json"))))
 
     /**
      * A finding whose evidence is a password or key: every secret, Assay's committed-password and admin-key rules, and
