@@ -45,6 +45,10 @@ on:
         description: 'Which APK MobSF scans: release (assembleRelease, signed with a throwaway key made in the job; falls back to debug if the release build fails) or debug.'
         type: string
         default: release
+      apk:
+        description: 'When the build makes more than one APK (several app modules or product flavours), the one MobSF scans: a path pattern relative to target_dir, such as app/build/outputs/apk/prod/release/*.apk. Empty: the app module''s, and the others are reported as not checked.'
+        type: string
+        default: ''
       resolve_dependencies:
         description: For a Gradle target that commits no gradle.lockfile, resolve the shipping runtime classpaths in a separate job with no token permissions and no secrets, and hand the lockfiles to the audit as files (never committed or pushed) so OSV can check the dependencies. Executes the target's Gradle build scripts.
         type: boolean
@@ -288,6 +292,7 @@ jobs:
       INPUT_SEMGREP_CONFIG: ${{ inputs.semgrep_config }}
       INPUT_GITLEAKS_CONFIG: ${{ inputs.gitleaks_config }}
       INPUT_APK_VARIANT: ${{ inputs.apk_variant }}
+      INPUT_APK: ${{ inputs.apk }}
       INPUT_ALLOW_PARTIAL: ${{ inputs.allow_partial }}
     steps:
       - name: Validate inputs
@@ -300,6 +305,7 @@ jobs:
           [[ "$INPUT_SEMGREP_CONFIG" =~ ^[A-Za-z0-9._/-]+$ && "$INPUT_SEMGREP_CONFIG" != *..* ]] || { echo "invalid semgrep_config"; exit 1; }
           [[ "$INPUT_GITLEAKS_CONFIG" =~ ^[A-Za-z0-9._/-]*$ && "$INPUT_GITLEAKS_CONFIG" != *..* ]] || { echo "invalid gitleaks_config"; exit 1; }
           [[ "$INPUT_APK_VARIANT" =~ ^(release|debug)$ ]] || { echo "invalid apk_variant"; exit 1; }
+          [[ "$INPUT_APK" =~ ^[A-Za-z0-9._/*-]{0,200}$ && "$INPUT_APK" != *..* ]] || { echo "invalid apk"; exit 1; }
           [[ "$INPUT_RUNS_ON" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ ]] || { echo "invalid runs_on"; exit 1; }
           [[ "$INPUT_AI" =~ ^(off|fake|asom|cloud:(anthropic|openai|deepseek|grok|gemini))$ ]] || { echo "invalid ai"; exit 1; }
           [[ "$INPUT_AI_MODEL" =~ ^[A-Za-z0-9._:/-]{0,128}$ ]] || { echo "invalid ai_model"; exit 1; }
@@ -529,17 +535,31 @@ jobs:
             # build/outputs/apk/<flavor>/<variant>/. Prefer the app module's, and with ABI splits
             # the universal APK.
             VARIANT="${ASSAY_APK_VARIANT:-debug}"
-            # The APKs the build job handed over, at their paths in the target.
+            # The APKs the build job handed over, at their paths in the target: build/outputs/apk/<variant>/ or,
+            # with product flavours, build/outputs/apk/<flavour>/<variant>/. One folder is one APK that ships
+            # (several files there are ABI splits: the universal one is taken). Each other folder is another
+            # app module or flavour: MobSF scans one, and the rest are reported as not checked.
             APK_ROOT="$RUNNER_TEMP/assay-handoff/tree/$INPUT_TARGET_DIR"
-            pick() { { find "$APK_ROOT/app" -path '*/build/outputs/apk/*' -path "*/$VARIANT/*" -name '*.apk' -type f 2>/dev/null | sort; \
-                       find "$APK_ROOT" -path '*/build/outputs/apk/*' -path "*/$VARIANT/*" -name '*.apk' -type f 2>/dev/null | sort; } \
-                     | awk '{ print (index($0, "universal") ? 0 : 1) "\t" NR "\t" $0 }' | sort -n -k1,1 -k2,2 | cut -f3 | awk 'NR==1'; }
-            APK="$(pick)"
-            [[ -n "$APK" ]] || echo "::warning::No $VARIANT APK came from the build."
+            mapfile -t CANDIDATES < <(cd "$APK_ROOT" 2>/dev/null && find . -path '*/build/outputs/apk/*' -path "*/$VARIANT/*" -name '*.apk' -type f | sed 's#^\./##' | sort)
+            if [[ -n "$INPUT_APK" ]]; then
+              mapfile -t CANDIDATES < <(for c in "${CANDIDATES[@]}"; do [[ "$c" == $INPUT_APK ]] && echo "$c"; done)
+            fi
+            # One per folder, universal first; the app module's folder first.
+            mapfile -t PER_DIR < <(for c in "${CANDIDATES[@]}"; do
+                printf '%s\t%s\t%s\t%s\n' "$([[ "$c" == app/* ]] && echo 0 || echo 1)" "$(dirname "$c")" "$([[ "$c" == *universal* ]] && echo 0 || echo 1)" "$c"
+              done | sort -t $'\t' -k1,1n -k2,2 -k3,3n | awk -F '\t' '!seen[$2]++ { print $4 }')
+            APK=""; NOT_SCANNED=""
+            if (( ${#PER_DIR[@]} > 0 )); then
+              APK="$APK_ROOT/${PER_DIR[0]}"
+              NOT_SCANNED="$(printf '%s\n' "${PER_DIR[@]:1}" | grep -E '^[A-Za-z0-9._/-]+$' | paste -sd, - || true)"
+            fi
+            [[ -n "$APK" ]] || echo "::warning::No $VARIANT APK${INPUT_APK:+ matching $INPUT_APK} came from the build."
             [[ -z "$APK" ]] || echo "APK for MobSF ($VARIANT): ${APK#"$APK_ROOT"/}"
+            [[ -z "$NOT_SCANNED" ]] || echo "::warning::Other $VARIANT APKs not scanned: $NOT_SCANNED (choose with the apk input)"
             ARGS+=(--mobsf-image "$MOBSF_IMAGE" --mobsf-base-uri http://127.0.0.1:8000/api/v1
               --mobsf-api-key-file "$RUNNER_TEMP/assay-mobsf-secrets/api-key")
             if [[ -n "$APK" ]]; then ARGS+=(--apk "$APK" --apk-variant "$VARIANT"); fi
+            if [[ -n "$NOT_SCANNED" ]]; then ARGS+=(--apk-not-scanned "$NOT_SCANNED"); fi
           fi
           # The push credential is introduced only here, only for git. Scanner subprocesses are
           # started with a cleared environment (JvmCommandRunner) and never see it.

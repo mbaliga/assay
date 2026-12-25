@@ -25,6 +25,8 @@ data class MobSfAuditInput(
     val reportFile: Path?,
     /** Which APK MobSF scans: release or debug (null: not stated). Recorded on every MobSF finding. */
     val apkVariant: String? = null,
+    /** Other APKs of that build (another module or flavour) that MobSF did not scan, by path. */
+    val apksNotScanned: List<String> = emptyList(),
 )
 
 data class AuditConfig(
@@ -129,7 +131,10 @@ class AuditRunner(
         }) + (if (successes.any { it.scanner == Scanner.MOBSF }) {
             // What ships is the release build. A debug APK (or one whose build was not stated) says nothing about it,
             // so the run is PARTIAL and the release check reads Not checked, never Ready.
-            listOfNotNull(ReleaseCheck.apkGap(config.mobSf?.apkVariant)?.let { "mobsf: $it" })
+            listOfNotNull(
+                ReleaseCheck.apkGap(config.mobSf?.apkVariant)?.let { "mobsf: $it" },
+                ReleaseCheck.otherApksGap(config.mobSf?.apksNotScanned.orEmpty())?.let { "mobsf: $it" },
+            )
         } else {
             emptyList()
         }) + (if (successes.any { it.scanner == Scanner.SEMGREP }) {
@@ -485,6 +490,7 @@ object AuditCli {
                     apkVariant = options.optional("--apk-variant")?.also {
                         if (it !in ReleaseCheck.APK_VARIANTS) throw AuditConfigException("--apk-variant must be release or debug")
                     },
+                    apksNotScanned = options.optional("--apk-not-scanned").orEmpty().split(',').map(String::trim).filter(String::isNotEmpty),
                 )
             } else {
                 null

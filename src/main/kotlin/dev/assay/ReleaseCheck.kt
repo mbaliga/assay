@@ -47,6 +47,18 @@ object ReleaseCheck {
     }
 
     /**
+     * A build can make several APKs that ship (another app module, a product flavour). MobSF scans one; the others
+     * were not checked, so they are a gap until each is audited (the reusable workflow's apk input picks one).
+     */
+    fun otherApksGap(notScanned: List<String>): String? {
+        if (notScanned.isEmpty()) return null
+        val shown = notScanned.take(3).joinToString(", ")
+        val more = if (notScanned.size > 3) " and ${notScanned.size - 3} more" else ""
+        return "the build made more than one APK and MobSF scanned one; $shown$more ${if (notScanned.size == 1) "was" else "were"} " +
+            "not checked (audit each with the workflow's apk input)"
+    }
+
+    /**
      * Semgrep reports, in its SARIF, the checks it could not finish (a rule that timed out on a file, a file it ran out
      * of memory on) and still exits as if the scan were complete. Those files were not fully checked, so they are a gap.
      * A syntax error is not: Semgrep still checks the parts of the file it could parse.

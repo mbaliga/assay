@@ -133,6 +133,12 @@ fun main() {
         check(ReleaseCheck.gradleGaps(single, null).isEmpty())
     }
 
+    test("APKs of the build that MobSF did not scan are a gap, named") {
+        check(ReleaseCheck.otherApksGap(emptyList()) == null)
+        val gap = ReleaseCheck.otherApksGap(listOf("wear/build/outputs/apk/release/wear-release.apk"))
+        check(gap != null && gap.contains("wear-release.apk was not checked")) { gap.toString() }
+    }
+
     test("a Semgrep check that did not finish is a gap; a syntax error is not") {
         val root = base.resolve("sg-root")
         fun sarif(vararg notes: Pair<String, String>, ok: Boolean = true) = """{"runs":[{"results":[],"invocations":[{"executionSuccessful":$ok,""" +
@@ -389,6 +395,12 @@ fun main() {
         check(unstated.completeness == AssayCompletenessV1.PARTIAL && unstated.coverageGaps.single().contains("not stated"))
         val release = run("release", "work-gap-release")
         check(release.completeness == AssayCompletenessV1.COMPLETE && release.coverageGaps.isEmpty())
+        val another = audit(
+            repo, commit, "work-gap-another",
+            mobSf = MobSfAuditInput(image = "opensecurity/mobsf@sha256:" + "a".repeat(64), application = null, baseUri = null, apiKeyFile = null, reportFile = report, apkVariant = "release", apksNotScanned = listOf("wear/build/outputs/apk/release/wear-release.apk")),
+            scanners = setOf(Scanner.MOBSF),
+        )
+        check(another.completeness == AssayCompletenessV1.PARTIAL && another.coverageGaps.single().contains("wear-release.apk")) { another.coverageGaps.toString() }
     }
 
     test("assay audit records which of the four scanners ran: one left out is not-run, so the run never claims all four") {

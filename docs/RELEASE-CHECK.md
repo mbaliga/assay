@@ -78,6 +78,13 @@ A debug APK says nothing about the build that ships, so the audit then records a
 (`mobsf: MobSF scanned the debug APK, not the release APK, ...`), the run is PARTIAL and the release
 check reads **Not checked**, never Ready. The same happens when MobSF ran without `--apk-variant`.
 
+A build can make more than one APK that ships: a second app module (a Wear OS app) or product flavours
+(free and paid). MobSF scans one per run: the app module's, or the one the workflow's `apk` input
+names (a path pattern relative to `target_dir`, such as `app/build/outputs/apk/prod/release/*.apk`).
+Several files in one output folder are ABI splits of the same APK, and the universal one is taken. Every
+other APK is named in a coverage gap (`mobsf: the build made more than one APK ...`), so the run is
+PARTIAL until each is audited, with one caller job per APK.
+
 ## Fewer false alarms, without hiding real secrets
 
 ### Gitleaks (`rules/gitleaks.toml`)
