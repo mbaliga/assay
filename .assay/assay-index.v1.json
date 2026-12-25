@@ -1,5 +1,5 @@
 {
-  "assayCommit": "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef",
+  "assayCommit": "064608d49c39ac8391ae1f030298d24f28de7ddc",
   "completeness": "PARTIAL",
   "explanation": "mobsf: MobSF found no code to analyse in the APK (decompiling it probably failed or timed out), so the APK's code was not checked",
   "findingFiles": [
