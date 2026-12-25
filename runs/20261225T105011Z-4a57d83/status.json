@@ -449,6 +449,14 @@
       "severity": "SEV1"
     },
     {
+      "findingFingerprint": "75cdb5be93bd8c9a58ee1733dd96e38a71b1cb87d1240bf38e7d05c39f74369e",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle-properties-signing-password",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
       "findingFingerprint": "78d3c56b5f144a850a1e11c2a18ff1d26f078617c87472c16f84f0f9bd6bf9ba",
       "lifecycle": "detected",
       "provingId": null,
@@ -753,6 +761,14 @@
       "severity": "SEV1"
     },
     {
+      "findingFingerprint": "db7924712cb12674578e305ee30bb6589fd1fa68e2977430f8975517ca467efb",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle-properties-signing-password",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
       "findingFingerprint": "dbcbcfd4c3c9dd4333d3b51eafb368fcd35649daf9ceadefc9249a6ef78acde5",
       "lifecycle": "detected",
       "provingId": null,
@@ -871,6 +887,14 @@
       "ruleId": "assay.android.gradle.release-debuggable",
       "scanner": "semgrep",
       "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "edcc2b10d463da8ab6edd5ceee9a5e0bd262ef4184d0929ddb62be23f0c09bf5",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay-committed-keystore",
+      "scanner": "gitleaks",
+      "severity": "SEV1"
     },
     {
       "findingFingerprint": "f17a624b6e0984f51d3f6ea4d66d041e278617e9a127e4887301404695a9f125",

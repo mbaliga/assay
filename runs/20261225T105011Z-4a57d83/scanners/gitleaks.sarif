@@ -112,6 +112,12 @@
        }
       },
       {
+       "id": "assay-committed-keystore",
+       "shortDescription": {
+        "text": "A signing keystore file (.jks, .keystore, .p12, .pfx, .bks) is committed to the repository."
+       }
+      },
+      {
        "id": "atlassian-api-token",
        "shortDescription": {
         "text": "Detected an Atlassian API token, posing a threat to project management and collaboration tool security and data confidentiality."
@@ -1345,6 +1351,40 @@
     }
    },
    "results": [
+    {
+     "message": {
+      "text": "assay-committed-keystore has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/release.jks."
+     },
+     "ruleId": "assay-committed-keystore",
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "/home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/release.jks"
+        },
+        "region": {
+         "startLine": 0,
+         "startColumn": 0,
+         "endLine": 0,
+         "endColumn": 0,
+         "snippet": {
+          "text": "REDACTED"
+         }
+        }
+       }
+      }
+     ],
+     "partialFingerprints": {
+      "commitSha": "",
+      "email": "",
+      "author": "",
+      "date": "",
+      "commitMessage": ""
+     },
+     "properties": {
+      "tags": []
+     }
+    },
     {
      "message": {
       "text": "sidekiq-secret has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/src/test/FakeCredentialsTest.kt."
