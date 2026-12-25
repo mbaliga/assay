@@ -1,0 +1,9 @@
+{
+  "scanners": {
+    "gitleaks": "ran",
+    "mobsf": "ran",
+    "osv": "failed",
+    "semgrep": "ran"
+  },
+  "schemaVersion": "1.0.0"
+}
