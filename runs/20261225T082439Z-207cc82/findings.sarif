@@ -14,7 +14,7 @@
                 "region": {
                   "endLine": 14,
                   "snippet": {
-                    "text": "REDACTED"
+                    "text": "REDACTED [value b6344fef517f23f2a54410a68d41d55a]"
                   },
                   "startLine": 14
                 }
@@ -25,7 +25,7 @@
             "text": "generic-api-key has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "c8e2e04c1e46ee7de4443576c84b9056ce4e27c3e3c977f7bbf6340465d69a5f"
+            "assayFingerprint/v1": "bb42a9bda60a1845a1dda253ad3d1a21c5e4a8c53e1fb21f4cfb59aa8656fe09"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -47,7 +47,7 @@
                 "region": {
                   "endLine": 23,
                   "snippet": {
-                    "text": "REDACTED"
+                    "text": "REDACTED [value c26f8402797ce84bae2e29f112803093]"
                   },
                   "startLine": 23
                 }
@@ -58,7 +58,7 @@
             "text": "jwt has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/InsecureReleaseKotlin.kt."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "11d068c0eacc634be07aaf9d9505dbf6dd03682759074d20d66b7dea89513cad"
+            "assayFingerprint/v1": "37848a0ec794c86c6d436b2bee43ecaac1966afe8a6c4aecf062dda9abc702f4"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -80,7 +80,7 @@
                 "region": {
                   "endLine": 11,
                   "snippet": {
-                    "text": "REDACTED"
+                    "text": "REDACTED [value 31777705b2a4d9ae0d16f50b4dc68e4c]"
                   },
                   "startLine": 11
                 }
@@ -91,7 +91,7 @@
             "text": "sidekiq-secret has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/src/test/FakeCredentialsTest.kt."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "c7711995935fecab821aba44c6034fadfd57bc18c0f47c7bd9d27ee9ec9a1c81"
+            "assayFingerprint/v1": "26465ff12c5002931fd2b74f39de9b1bf11203be7164e573b7610643b3e19d9f"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",

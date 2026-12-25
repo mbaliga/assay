@@ -89,14 +89,6 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "11d068c0eacc634be07aaf9d9505dbf6dd03682759074d20d66b7dea89513cad",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "jwt",
-      "scanner": "gitleaks",
-      "severity": "SEV1"
-    },
-    {
       "findingFingerprint": "1212bf21e2007e2547991889eca80d02d56039706d32e5bd6c4a5a6d0d749780",
       "lifecycle": "detected",
       "provingId": null,
@@ -169,6 +161,14 @@
       "severity": "SEV2"
     },
     {
+      "findingFingerprint": "26465ff12c5002931fd2b74f39de9b1bf11203be7164e573b7610643b3e19d9f",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "sidekiq-secret",
+      "scanner": "gitleaks",
+      "severity": "SEV1"
+    },
+    {
       "findingFingerprint": "26749aba9f945c3f7a884e4df72c7b0e866bf790ec95a5249a264711621f0bb2",
       "lifecycle": "detected",
       "provingId": null,
@@ -231,6 +231,14 @@
       "ruleId": "assay.android.gradle.groovy-signing-password-committed",
       "scanner": "semgrep",
       "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "37848a0ec794c86c6d436b2bee43ecaac1966afe8a6c4aecf062dda9abc702f4",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "jwt",
+      "scanner": "gitleaks",
+      "severity": "SEV1"
     },
     {
       "findingFingerprint": "39dce3331591bec5c6ff6402501c4ee652156abb04ec203173c97da6cf5f15cc",
@@ -657,6 +665,14 @@
       "severity": "SEV2"
     },
     {
+      "findingFingerprint": "bb42a9bda60a1845a1dda253ad3d1a21c5e4a8c53e1fb21f4cfb59aa8656fe09",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "generic-api-key",
+      "scanner": "gitleaks",
+      "severity": "SEV2"
+    },
+    {
       "findingFingerprint": "bf413cc343b24ef455ef182d9a7aa764928c3617bb1218db75ab450f9139f5c9",
       "lifecycle": "detected",
       "provingId": null,
@@ -679,22 +695,6 @@
       "ruleId": "CVE-2020-8840",
       "scanner": "osv",
       "severity": "SEV1"
-    },
-    {
-      "findingFingerprint": "c7711995935fecab821aba44c6034fadfd57bc18c0f47c7bd9d27ee9ec9a1c81",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "sidekiq-secret",
-      "scanner": "gitleaks",
-      "severity": "SEV1"
-    },
-    {
-      "findingFingerprint": "c8e2e04c1e46ee7de4443576c84b9056ce4e27c3e3c977f7bbf6340465d69a5f",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "generic-api-key",
-      "scanner": "gitleaks",
-      "severity": "SEV2"
     },
     {
       "findingFingerprint": "d194651887488bd066862d8364d384e64a53909405ae89ccae39cd33631f2a26",
