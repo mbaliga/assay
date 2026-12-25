@@ -1,5 +1,5 @@
 {
-  "assayCommit": "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef",
+  "assayCommit": "e9c9dfd066569b5faeb35978f824b18091e1255e",
   "completeness": "PARTIAL",
   "explanation": "osv failed: expected ',' or '}' at offset 161838",
   "findingFiles": [
