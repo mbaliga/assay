@@ -41,7 +41,7 @@ Inputs: `output_branch`, `scanners` (subset of `gitleaks,semgrep,osv,mobsf`), `b
 | Step | Network |
 |---|---|
 | Checkout, tool downloads, `pip install semgrep`, `docker pull` | Open (these are the only places pinned artifacts enter). |
-| Target `./gradlew assembleDebug` (optional) | Open for dependency resolution. Runs **before** any push credential exists. |
+| Target `./gradlew` builds (optional: lockfiles, APK) | Open for dependency resolution. Runs in a separate `build` job with no token permissions, no secrets and no Gradle cache; only lockfiles, the dependency report and APKs go on to the `audit` job, as untrusted files. |
 | MobSF analysis | Container on a dedicated Docker network. A `DOCKER-USER` rule rejects everything leaving that subnet; the job then tries to open a connection from inside the container and fails the job if it succeeds. The API is reached on `127.0.0.1` only. |
 | Gitleaks, Semgrep | Local only (Semgrep uses a pinned local rules file, metrics and version checks off). |
 | OSV-Scanner | `--online` is explicit in the workflow because a hosted runner has no preloaded advisory database. This is the one scanner step with outbound access; it sends dependency coordinates to osv.dev. |

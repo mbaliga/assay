@@ -33,10 +33,15 @@ OSV-Scanner reads Gradle dependencies only from `gradle.lockfile` (or
 `gradle/verification-metadata.xml`). Most apps commit neither, so before this change their Android
 dependencies were never checked.
 
-With `resolve_dependencies: true` the reusable audit runs an isolated, credential-free step (the same
-trust model as the APK build: the target's build scripts run, but no token is in the checkout or the
-environment, it runs before any push credential exists, and the target's Gradle process cannot write
-to later steps' environment). It applies `rules/gradle/assay-lockfiles.init.gradle`, which turns on
+With `resolve_dependencies: true` the reusable audit runs the target's build in a separate `build`
+job, together with the APK build. That job has a token with no permissions, no secrets, no Assay CLI
+and no scanners, and writes and restores no Gradle cache. Only files leave it: lockfiles, the
+dependency report and the APKs, which the `audit` job treats as untrusted data (a lockfile is placed
+only at a path inside its own clean checkout). The `audit` job builds the CLI and installs the
+scanners on a machine where the target's code never ran. On GitHub-hosted runners each job is its own
+VM. On a self-hosted runner this holds only if the runner is ephemeral (one job per machine); on a
+runner that is reused, the target's build runs on the same machine as the job that later holds the
+push token. The step applies `rules/gradle/assay-lockfiles.init.gradle`, which turns on
 dependency locking for the runtime classpaths that ship (release variants of Android modules,
 `runtimeClasspath` of JVM and Kotlin Multiplatform modules; never test, debug, benchmark, lint or
 annotation-processor classpaths) and resolves their dependency graphs with `--write-locks`. Only the
