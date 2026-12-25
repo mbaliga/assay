@@ -270,6 +270,12 @@ object MobSfContainerCommand {
             // MobSF's entrypoint runs `makemigrations`, which writes into its own source tree;
             // give that one directory a throwaway tmpfs so the root filesystem can stay read-only.
             "--tmpfs", "$MIGRATIONS_DIR:rw,nosuid,nodev,size=16m",
+            // JADX 1.5 creates its config and cache folders under the home directory before it decompiles; on the
+            // read-only root that fails at once and MobSF analyses no code. Give both a throwaway tmpfs.
+            "--tmpfs", "/home/mobsf/.config:rw,nosuid,nodev,size=64m,mode=1777",
+            "--tmpfs", "/home/mobsf/.cache:rw,nosuid,nodev,size=512m,mode=1777",
+            "--env", "XDG_CONFIG_HOME=/home/mobsf/.config",
+            "--env", "XDG_CACHE_HOME=/home/mobsf/.cache",
             "--mount", "type=bind,src=$state,dst=/home/mobsf/.MobSF",
             "--publish", "127.0.0.1:$hostPort:8000",
             pin.image,

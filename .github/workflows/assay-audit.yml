@@ -559,7 +559,7 @@ jobs:
           done
           [[ "$code" =~ ^(200|301|302|401|403)$ ]] || { docker logs assay-mobsf || true; echo "MobSF did not become ready"; exit 1; }
           # The decompiler MobSF runs, as it would run it: a failure here means the APK's code is not analysed.
-          docker exec assay-mobsf sh -c "ls -l /home/mobsf/.MobSF/tools/jadx/jadx-${JADX_VERSION}/bin/ && /home/mobsf/.MobSF/tools/jadx/jadx-${JADX_VERSION}/bin/jadx --version" 2>&1 | tail -n 20 || echo "::warning::JADX does not start in the MobSF container"
+          docker exec assay-mobsf sh -c "/home/mobsf/.MobSF/tools/jadx/jadx-${JADX_VERSION}/bin/jadx --version && mkdir -p /home/mobsf/.config/jadx /home/mobsf/.cache/jadx && echo 'JADX can write its config and cache'" 2>&1 | tail -n 5 || echo "::warning::JADX cannot start or write its folders in the MobSF container"
 
           # If the container ignored MOBSF_API_KEY, recover the key it generated.
           status="$(curl -s -o /dev/null -w '%{http_code}' -H "X-Mobsf-Api-Key: $KEY" http://127.0.0.1:8000/api/v1/scans || true)"
