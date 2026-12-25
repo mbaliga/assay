@@ -73,4 +73,11 @@ object CredentialRules {
 
     fun isCredential(scanner: Scanner, ruleId: String): Boolean =
         scanner == Scanner.GITLEAKS || ruleId in RULES || NAMED.containsMatchIn(ruleId)
+
+    /**
+     * A committed password, key or keystore that Semgrep or MobSF found: like a Gitleaks secret it must be removed and
+     * rotated, so it can never be accepted. Narrower than [isCredential], which also keeps files away from a model.
+     */
+    fun isCommittedCredential(scanner: Scanner, ruleId: String): Boolean =
+        ruleId in RULES || (scanner == Scanner.MOBSF && NAMED.containsMatchIn(ruleId))
 }

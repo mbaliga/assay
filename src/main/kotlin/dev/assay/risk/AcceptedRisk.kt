@@ -1,5 +1,6 @@
 package dev.assay.risk
 
+import dev.assay.CredentialRules
 import dev.assay.Finding
 import dev.assay.Fingerprints
 import dev.assay.Json
@@ -153,6 +154,8 @@ object AcceptedRisk {
                 finding.scanner == Scanner.GITLEAKS && !entry.notASecret -> refused += entry to "a committed secret must be rotated, not accepted"
                 finding.scanner == Scanner.GITLEAKS && !SeverityPolicy.isLowConfidenceSecret(finding) ->
                     refused += entry to "${finding.ruleId} matches a provider's own key format: rotate it; only a low-confidence match can be marked not a secret"
+                CredentialRules.isCommittedCredential(finding.scanner, finding.ruleId) ->
+                    refused += entry to "${finding.ruleId} is a committed password or key: remove and rotate it, it cannot be accepted"
                 finding.scanner != Scanner.GITLEAKS && entry.notASecret -> refused += entry to "notASecret applies only to a secret-scanner finding"
                 entry.acceptedAt.isAfter(today) -> refused += entry to "acceptedAt is in the future"
                 !entry.expires.isAfter(today) -> expired += entry

@@ -130,6 +130,16 @@ fun main() {
         check(keystore.severity == Severity.SEV1 && !SeverityPolicy.isLowConfidenceSecret(keystore))
     }
 
+    test("a committed password or key found by Semgrep or MobSF cannot be accepted; other findings can") {
+        val password = finding(Scanner.SEMGREP, "assay.android.gradle-properties-signing-password", "7".repeat(64))
+        val keystore = finding(Scanner.MOBSF, "mobsf_file_private_key_or_keystore", "6".repeat(64))
+        val webview = finding(Scanner.SEMGREP, "assay.android.kotlin.webview-javascript-interface", "5".repeat(64))
+        val parsed = AcceptedRiskFile.parse(file(entry(password.fingerprint), entry(keystore.fingerprint), entry(webview.fingerprint)))
+        val result = AcceptedRisk.evaluate(parsed, listOf(password, keystore, webview), today)
+        check(result.accepted.map { it.fingerprint } == listOf(webview.fingerprint)) { result.accepted.toString() }
+        check(result.refused.size == 2 && result.refused.all { it.second.contains("rotate") })
+    }
+
     test("only a low-confidence secret can be marked not a secret, and that mark still expires") {
         val generic = Sarif.decode(Scanner.GITLEAKS, gitleaksSarif("generic-api-key", "app/src/main/Config.kt")).single()
         val aws = Sarif.decode(Scanner.GITLEAKS, gitleaksSarif("aws-access-token", "app/src/main/Keys.kt")).single()

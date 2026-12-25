@@ -68,7 +68,7 @@ class ReleaseVerdictTest {
         assertEquals(CallerWorkflow.HOSTED_RUNNER, CallerWorkflow.runnerLabelIn(CallerWorkflow.render("a".repeat(40))))
         assertEquals(null, CallerWorkflow.runnerLabelIn("name: x\n"))
         // The APK a flavoured app ships and a declared ephemeral runner survive an update.
-        val chosen = CallerWorkflow.Settings(apk = "app/build/outputs/apk/prod/release/*.apk", ephemeralRunner = true, gradleDir = "mobile/android")
+        val chosen = CallerWorkflow.Settings(apk = "app/build/outputs/apk/prod/release/*.apk", ephemeralRunner = true, gradleDir = "mobile/android", submodules = true)
         val installed = CallerWorkflow.render("a".repeat(40), "my-runner", chosen)
         assertEquals(chosen, CallerWorkflow.settingsIn(installed))
         assertEquals(CallerWorkflow.Settings(), CallerWorkflow.settingsIn(CallerWorkflow.render("a".repeat(40))))
@@ -193,6 +193,10 @@ class ReleaseVerdictTest {
         assertTrue(finding("MobSF", "android_hardcoded_secret").isCredential)
         assertFalse(finding("Semgrep", "assay.android.webview-javascript-enabled").isCredential)
         assertFalse(finding("OSV-Scanner", "GHSA-1234").isCredential)
+        assertTrue(finding("Semgrep", "assay.android.gradle-properties-signing-password").isCommittedCredential)
+        assertTrue(finding("MobSF", "mobsf_file_private_key_or_keystore").isCommittedCredential)
+        assertFalse(finding("Semgrep", "assay.android.kotlin.insecure-random-secret").isCommittedCredential)
+        assertFalse(finding("MobSF", "mobsf_file_certificate").isCommittedCredential)
     }
 
     @Test

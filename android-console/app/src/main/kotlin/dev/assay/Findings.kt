@@ -42,6 +42,9 @@ data class AuditFinding(
      */
     val isCredential: Boolean get() = isSecret || ruleId in CREDENTIAL_RULES || CREDENTIAL_NAMED.containsMatchIn(ruleId)
 
+    /** A committed password, key or keystore found by Semgrep or MobSF: removed and rotated, never accepted. */
+    val isCommittedCredential: Boolean get() = ruleId in CREDENTIAL_RULES || (scanner == SCANNER_MOBSF && CREDENTIAL_NAMED.containsMatchIn(ruleId))
+
     /** `release` or `debug`: which APK MobSF scanned. Null for other scanners or older runs. */
     val apkVariant: String? get() = properties[PROP_APK_VARIANT]
 

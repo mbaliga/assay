@@ -55,7 +55,8 @@ object ReleaseCheck {
         val shown = notScanned.take(3).joinToString(", ")
         val more = if (notScanned.size > 3) " and ${notScanned.size - 3} more" else ""
         return "the build made more than one APK and MobSF scanned one; $shown$more ${if (notScanned.size == 1) "was" else "were"} " +
-            "not checked (if only one ships, name it in the apk setting of .github/workflows/assay.yml)"
+            "not checked (if only one of them ships, name it in the apk setting of .github/workflows/assay.yml; if more than " +
+            "one ships, Assay scans one per run and this check stays incomplete)"
     }
 
     /**
@@ -111,6 +112,29 @@ object ReleaseCheck {
     private val SEMGREP_PARSE_FILE = Regex("""at line (\S+?):\d+""")
 
     private val SEMGREP_FILE = Regex(""" on (\S+?):(?:\s|$)""")
+
+    /**
+     * MobSF reports the APK's manifest even when it could not decompile the code (JADX failed or timed out), and
+     * then its code analysis is missing or empty. An APK whose code was read always uses some Android API, so a
+     * report with neither code findings nor Android API use is read as code that was not analysed: a gap.
+     */
+    fun mobSfCodeGap(report: String): String? {
+        val root = runCatching { Json.parse(report).requireObject() }.getOrNull()
+            ?: return "MobSF's report could not be read, so it is unknown whether the APK's code was analysed"
+        val code = root.value("code_analysis") as? JsonValue.Obj
+            ?: return "MobSF's report has no code analysis, so the APK's code was not checked"
+        val findings = (code.value("findings") as? JsonValue.Obj)?.values.orEmpty()
+        val api = when (val v = root.value("android_api")) {
+            is JsonValue.Obj -> v.values.size
+            is JsonValue.Arr -> v.values.size
+            else -> 0
+        }
+        return if (findings.isEmpty() && api == 0) {
+            "MobSF found no code to analyse in the APK (decompiling it probably failed or timed out), so the APK's code was not checked"
+        } else {
+            null
+        }
+    }
 
     /** The coverage gap a MobSF pass leaves when it did not scan the release APK; null when it did. */
     fun apkGap(variant: String?): String? = when (variant) {

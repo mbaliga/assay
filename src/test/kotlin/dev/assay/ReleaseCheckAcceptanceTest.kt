@@ -412,7 +412,7 @@ fun main() {
     test("assay audit: --apk-variant debug on a MobSF report marks the debuggable finding expected; release does not") {
         val report = Files.writeString(
             base.resolve("mobsf.json"),
-            """{"manifest_analysis":{"findings":[{"rule":"app_is_debuggable","severity":"high","description":"Application is debuggable","file":"AndroidManifest.xml","line":1}]}}""",
+            """{"manifest_analysis":{"findings":[{"rule":"app_is_debuggable","severity":"high","description":"Application is debuggable","file":"AndroidManifest.xml","line":1}]},"code_analysis":{"findings":{}},"android_api":{"api_ipc":{"files":{"a/B.java":"3"}}}}""",
         )
         val (repo, commit) = repoWith("apk", mapOf("README.md" to "x\n"))
         fun run(variant: String, work: String) = audit(
@@ -431,7 +431,7 @@ fun main() {
     test("assay audit: a debug APK (the release-build fallback) or an unstated one is PARTIAL with a gap; only release is COMPLETE") {
         val report = Files.writeString(
             base.resolve("mobsf-gap.json"),
-            """{"manifest_analysis":{"findings":[{"rule":"exported_activity","severity":"warning","description":"Activity is exported","file":"AndroidManifest.xml","line":1}]}}""",
+            """{"manifest_analysis":{"findings":[{"rule":"exported_activity","severity":"warning","description":"Activity is exported","file":"AndroidManifest.xml","line":1}]},"code_analysis":{"findings":{}},"android_api":{"api_ipc":{"files":{"a/B.java":"3"}}}}""",
         )
         val (repo, commit) = repoWith("apk-gap", mapOf("README.md" to "x\n"))
         fun run(variant: String?, work: String) = audit(
@@ -524,6 +524,14 @@ fun main() {
         } finally {
             Files.writeString(timedOut, saved)
         }
+    }
+
+    test("a MobSF report with no code analysis, or none and no Android API use, is a gap; code findings or API use are not") {
+        check(ReleaseCheck.mobSfCodeGap("""{"manifest_analysis":{"manifest_findings":[]}}""")!!.contains("no code analysis"))
+        check(ReleaseCheck.mobSfCodeGap("""{"manifest_analysis":{},"code_analysis":{"findings":{}},"android_api":{}}""")!!.contains("decompiling"))
+        check(ReleaseCheck.mobSfCodeGap("""{"code_analysis":{"findings":{}},"android_api":{"api_ipc":{"files":{"a/B.java":"3"}}}}""") == null)
+        check(ReleaseCheck.mobSfCodeGap("""{"code_analysis":{"findings":{"android_logging":{"files":{"a/B.java":"3"},"metadata":{"severity":"info"}}}}}""") == null)
+        check(ReleaseCheck.mobSfCodeGap("not json") != null)
     }
 
     test("assay audit CLI rejects an unknown --apk-variant") {

@@ -50,6 +50,10 @@ jobs:
           ref: assay/audit
           path: bus
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: src
+          persist-credentials: false
       - name: Assert the pushed result
         shell: bash
         run: |
@@ -90,6 +94,10 @@ jobs:
               'assay.android.java.hostname-verifier-always-true',
               'assay.android.java.webview-file-url-access',
               'assay.android.java.weak-cipher',
+              'assay.android.java.webview-ssl-error-proceed',
+              'assay.android.java.webview-loads-intent-data',
+              'assay.android.java.world-readable-file',
+              'assay.android.kotlin.webview-loads-intent-data-idiom',
               'assay.android.kotlin.world-readable-file',
               'assay.android.kotlin.sql-string-concatenation',
               'assay.android.manifest-debuggable',
@@ -139,6 +147,21 @@ jobs:
           assert len(http) == 1, http  # the emulator host 10.0.2.2 is not reported
           pi = [x for x in sem_at if x[0] == 'assay.android.kotlin.pending-intent-mutable-implicit']
           assert len(pi) == 1, pi  # the explicit, immutable PendingIntent is not reported
+          # The forms current Kotlin uses (nullable parameters, safe calls, scope functions, expression bodies):
+          # every line marked "finding" in IdiomaticKotlin.kt is reported, and no line marked "fine".
+          src = pathlib.Path('src/fixtures/sample-repo/kotlin-fixture/IdiomaticKotlin.kt').read_text().splitlines()
+          expected_lines, fine = set(), set()
+          for n, l in enumerate(src, 1):
+              if '// finding (reported on the val line above)' in l:
+                  expected_lines.add(n - 1)
+              elif l.rstrip().endswith('// finding'):
+                  expected_lines.add(n)
+              elif l.rstrip().endswith('// fine'):
+                  fine.add(n)
+          idiom_lines = {line for (_, u, line) in sem_at if u == 'kotlin-fixture/IdiomaticKotlin.kt'}
+          assert len(expected_lines) == 8, sorted(expected_lines)
+          assert expected_lines <= idiom_lines, sorted(expected_lines - idiom_lines)
+          assert not (fine & idiom_lines), sorted(fine & idiom_lines)
           print('semgrep rules matched:', len(expected_rules & semgrep), 'of', len(expected_rules))
           assert 'assay.android.manifest-debuggable' in semgrep, semgrep
 

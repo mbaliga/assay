@@ -35,39 +35,47 @@ rules:
     languages: [kotlin]
     severity: ERROR
     message: addJavascriptInterface exposes native methods to web content.
-    pattern: $W.addJavascriptInterface(...)
+    pattern-either:
+      - pattern: $W.addJavascriptInterface(...)
+      - pattern: $W?.addJavascriptInterface(...)
+      - pattern: addJavascriptInterface(...)
     metadata:
       cwe: "CWE-749"
   - id: assay.android.kotlin.webview-file-url-access
     languages: [kotlin]
     severity: ERROR
     message: WebView lets file:// pages read other files or any origin; a loaded page can read app data.
-    pattern-either:
-      - pattern: $S.allowUniversalAccessFromFileURLs = true
-      - pattern: $S.allowFileAccessFromFileURLs = true
-      - pattern: $S.setAllowUniversalAccessFromFileURLs(true)
-      - pattern: $S.setAllowFileAccessFromFileURLs(true)
+    # Matched on the text, so every Kotlin form counts: settings.x = true, settings?.x = true, and the bare
+    # property inside settings.apply { }, with(settings) { } or run { }.
+    pattern-regex: '\b(?:allowUniversalAccessFromFileURLs|allowFileAccessFromFileURLs)\s*=\s*true\b|\bset(?:AllowUniversalAccessFromFileURLs|AllowFileAccessFromFileURLs)\s*\(\s*true\s*\)'
     metadata:
       cwe: "CWE-200"
   - id: assay.android.kotlin.trust-all-certificates
     languages: [kotlin]
     severity: ERROR
     message: checkServerTrusted accepts every certificate, so TLS can be intercepted.
-    patterns:
-      - pattern: |
-          fun checkServerTrusted($A: $T1, $B: $T2) { ... }
-      - pattern-not: |
-          fun checkServerTrusted($A: $T1, $B: $T2) {
-            ...
-            throw $E
-            ...
-          }
-      - pattern-not: |
-          fun checkServerTrusted($A: $T1, $B: $T2) {
-            ...
-            $D.checkServerTrusted(...)
-            ...
-          }
+    pattern-either:
+      # An expression body (= Unit, = Unit.also { }, = println(...)) never rejects a certificate.
+      - patterns:
+        - pattern: |
+            fun checkServerTrusted($A: $T1, $B: $T2) = $X
+        - pattern-not: |
+            fun checkServerTrusted($A: $T1, $B: $T2) = $D.checkServerTrusted(...)
+      - patterns:
+        - pattern: |
+            fun checkServerTrusted($A: $T1, $B: $T2) { ... }
+        - pattern-not: |
+            fun checkServerTrusted($A: $T1, $B: $T2) {
+              ...
+              throw $E
+              ...
+            }
+        - pattern-not: |
+            fun checkServerTrusted($A: $T1, $B: $T2) {
+              ...
+              $D.checkServerTrusted(...)
+              ...
+            }
     metadata:
       cwe: "CWE-295"
   - id: assay.android.kotlin.hostname-verifier-always-true
@@ -137,6 +145,40 @@ rules:
           regex: (?i)(.*\/ECB\/.*|^AES$|^DES.*|^RC4$|^ARCFOUR$)
     metadata:
       cwe: "CWE-327"
+  - id: assay.android.java.webview-ssl-error-proceed
+    languages: [java]
+    severity: ERROR
+    message: onReceivedSslError calls proceed(), so the WebView accepts any certificate and TLS can be intercepted.
+    patterns:
+      - pattern-inside: |
+          public void onReceivedSslError(...) { ... }
+      - pattern: $H.proceed();
+    metadata:
+      cwe: "CWE-295"
+  - id: assay.android.java.webview-loads-intent-data
+    languages: [java]
+    mode: taint
+    severity: ERROR
+    message: A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app.
+    pattern-sources:
+      - pattern: $I.getData()
+      - pattern: $I.getDataString()
+      - pattern: $I.getStringExtra(...)
+    pattern-sinks:
+      - pattern: $W.loadUrl(...)
+    metadata:
+      cwe: "CWE-939"
+  - id: assay.android.java.world-readable-file
+    languages: [java]
+    severity: ERROR
+    message: World-readable or world-writable files can be read or changed by any app.
+    pattern-either:
+      - pattern: Context.MODE_WORLD_READABLE
+      - pattern: Context.MODE_WORLD_WRITEABLE
+      - pattern: MODE_WORLD_READABLE
+      - pattern: MODE_WORLD_WRITEABLE
+    metadata:
+      cwe: "CWE-276"
   - id: assay.android.kotlin.world-readable-file
     languages: [kotlin]
     severity: ERROR
@@ -388,6 +430,41 @@ rules:
       - pattern: $I.extras?.getString(...)
     pattern-sinks:
       - pattern: $W.loadUrl(...)
+      - pattern: $W?.loadUrl(...)
+    metadata:
+      cwe: "CWE-939"
+  # Kotlin's ?: return and ?.let { } forms, which the taint rule above does not follow.
+  - id: assay.android.kotlin.webview-loads-intent-data-idiom
+    languages: [kotlin]
+    severity: ERROR
+    message: A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app.
+    patterns:
+      - pattern-either:
+          - pattern: |
+              val $V = $I.$M(...) ?: return
+              ...
+              $W.loadUrl(<... $V ...>)
+          - pattern: |
+              val $V = $I.$P ?: return
+              ...
+              $W.loadUrl(<... $V ...>)
+          - pattern: |
+              $I.$P?.let {
+                ...
+                $W.loadUrl(...)
+                ...
+              }
+          - pattern: |
+              $I.$M(...)?.let {
+                ...
+                $W.loadUrl(...)
+                ...
+              }
+          - pattern: $I.$P?.let($W::loadUrl)
+          - pattern: $I.$M(...)?.let($W::loadUrl)
+      - metavariable-regex:
+          metavariable: $I
+          regex: (?:^|\.)intent$
     metadata:
       cwe: "CWE-939"
   - id: assay.android.kotlin.webview-mixed-content
@@ -403,12 +480,15 @@ rules:
     languages: [kotlin]
     severity: ERROR
     message: onReceivedSslError calls proceed(), so the WebView accepts any certificate and TLS can be intercepted.
-    pattern: |
-      override fun onReceivedSslError(...) {
-        ...
-        $H.proceed()
-        ...
-      }
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              override fun onReceivedSslError(...) { ... }
+          - pattern-inside: |
+              override fun onReceivedSslError(...) = $E
+      - pattern-either:
+          - pattern: $H.proceed()
+          - pattern: $H?.proceed()
     metadata:
       cwe: "CWE-295"
   - id: assay.android.kotlin.insecure-tls-protocol

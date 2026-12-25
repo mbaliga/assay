@@ -141,6 +141,7 @@ class AuditRunner(
             // so the run is PARTIAL and the release check reads Not checked, never Ready.
             listOfNotNull(
                 ReleaseCheck.apkGap(config.mobSf?.apkVariant)?.let { "mobsf: $it" },
+                ReleaseCheck.mobSfCodeGap(successes.first { it.scanner == Scanner.MOBSF }.artifact.content)?.let { "mobsf: $it" },
                 ReleaseCheck.otherApksGap(config.mobSf?.apksNotScanned.orEmpty())?.let { "mobsf: $it" },
             )
         } else {

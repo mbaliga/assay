@@ -113,6 +113,11 @@ object Remediate {
         require(git(root, "rev-parse", "HEAD").text().trim() == sourceCommit) { "the repository is not at the audited source commit" }
         require(git(root, "status", "--porcelain").text().isBlank()) { "the repository has uncommitted changes" }
 
+        // A fix is proposed only against a complete audit of this very commit: the model is not called (or billed) for
+        // a result the app would not show, and the candidate it makes can be judged against the same run.
+        val index = Json.parse(Files.readString(assayOutput.resolve(".assay/assay-index.v1.json"))).requireObject()
+        require(index.string("completeness") == "COMPLETE") { "the published audit is not complete, so no fix is proposed; run a complete check first" }
+        require(index.string("sourceCommit") == sourceCommit) { "the published audit is for another commit; run a check of this commit first" }
         val published = PublishedFindings.all(assayOutput)
         val finding = published.firstOrNull { it.fingerprint == fingerprint } ?: error("finding $fingerprint is not in the published findings")
         val input = AiFindingInput.of(

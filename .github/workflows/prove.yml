@@ -72,6 +72,8 @@ jobs:
       scanners: ${{ inputs.scanner }}
       output_branch: assay/proving-replay
       push: false
+      # An OSV finding can be replayed only with the dependencies resolved: most apps commit no lockfile.
+      resolve_dependencies: ${{ inputs.scanner == 'osv' }}
       assay_ref: ${{ inputs.assay_ref }}
       artifact_name: replay-before
       runs_on: ${{ inputs.runs_on }}
@@ -88,6 +90,8 @@ jobs:
       scanners: ${{ inputs.scanner }}
       output_branch: assay/proving-replay
       push: false
+      # An OSV finding can be replayed only with the dependencies resolved: most apps commit no lockfile.
+      resolve_dependencies: ${{ inputs.scanner == 'osv' }}
       assay_ref: ${{ inputs.assay_ref }}
       artifact_name: replay-after
       runs_on: ${{ inputs.runs_on }}

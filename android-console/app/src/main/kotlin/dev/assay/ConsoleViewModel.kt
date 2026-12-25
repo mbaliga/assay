@@ -509,6 +509,7 @@ class ConsoleViewModel(
         val finding = snapshot.findings.firstOrNull { it.fingerprint == fingerprint } ?: return
         val problem = when {
             finding.isSecret && !finding.canBeMarkedNotASecret -> "This matches a provider's own key format, so it cannot be accepted: rotate it."
+            finding.isCommittedCredential -> "This is a password or key committed to the repository, so it cannot be accepted: remove it and rotate it."
             ui.account == null -> "Check your token in Settings first, so the decision can name you."
             else -> null
         }

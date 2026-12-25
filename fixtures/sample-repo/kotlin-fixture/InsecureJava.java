@@ -1,7 +1,12 @@
 // Deliberately insecure Java for the Java Semgrep rules. Not part of the build.
 package dev.assaysample;
 
+import android.app.Activity;
+import android.content.Context;
+import android.net.http.SslError;
+import android.webkit.SslErrorHandler;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import java.security.cert.X509Certificate;
 import javax.crypto.Cipher;
 import javax.net.ssl.HttpsURLConnection;
@@ -18,5 +23,17 @@ public class InsecureJava {
         HttpsURLConnection.setDefaultHostnameVerifier((host, session) -> true);
         web.getSettings().setAllowUniversalAccessFromFileURLs(true);
         Cipher.getInstance("AES/ECB/PKCS5Padding");
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+                handler.proceed();
+            }
+        });
+    }
+
+    void open(Activity activity, WebView web) throws Exception {
+        String target = activity.getIntent().getStringExtra("url");
+        web.loadUrl(target);
+        activity.openFileOutput("shared.txt", Context.MODE_WORLD_READABLE).close();
     }
 }

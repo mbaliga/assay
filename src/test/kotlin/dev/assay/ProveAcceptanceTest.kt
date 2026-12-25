@@ -212,7 +212,7 @@ fun main() {
         sh(r, "git", "-c", "user.name=t", "-c", "user.email=t@e.invalid", "commit", "-q", "-m", "init")
         return r to sh(r, "git", "rev-parse", "HEAD")
     }
-    fun publish(scanner: String, rule: String, file: String, alsoSecretInFile: Boolean = false): Path {
+    fun publish(scanner: String, rule: String, file: String, alsoSecretInFile: Boolean = false, sourceCommit: String, completeness: String = "COMPLETE"): Path {
         val root = dir("published")
         val runDir = Files.createDirectories(root.resolve(".assay/runs/run-1"))
         val sarif = """{"version":"2.1.0","runs":[{"results":[{"ruleId":"$rule","level":"warning","message":{"text":"message"},
@@ -226,7 +226,7 @@ fun main() {
         Files.writeString(runDir.resolve("findings.sarif"), sarif)
         Files.writeString(
             root.resolve(".assay/assay-index.v1.json"),
-            """{"runId":"run-1","completeness":"COMPLETE","findingFiles":[{"path":"findings.sarif","sha256":"${Fingerprints.sha256(sarif.toByteArray())}","count":${if (alsoSecretInFile) 2 else 1}}]}""",
+            """{"runId":"run-1","sourceCommit":"$sourceCommit","completeness":"$completeness","findingFiles":[{"path":"findings.sarif","sha256":"${Fingerprints.sha256(sarif.toByteArray())}","count":${if (alsoSecretInFile) 2 else 1}}]}""",
         )
         return root
     }
@@ -234,7 +234,7 @@ fun main() {
     test("remediate turns a published finding into a proposed candidate: patch plus proving test on a fix branch") {
         val (repo, commit) = newRepo()
         val store = CandidateStore(dir("store"))
-        val result = Remediate.run(repo, commit, "owner/sample", publish("semgrep", "webview-js", "app/src/main/kotlin/Web.kt"), fp, store, AiAssistant(FakeProvider()))
+        val result = Remediate.run(repo, commit, "owner/sample", publish("semgrep", "webview-js", "app/src/main/kotlin/Web.kt", sourceCommit = commit), fp, store, AiAssistant(FakeProvider()))
         val record = store.read(result.candidateId)
         check(record.lifecycle == Lifecycle.PROPOSED) { "lifecycle ${record.lifecycle}" }
         check(result.fixBranch == "assay/fix/${result.candidateId}")
@@ -255,10 +255,10 @@ fun main() {
     test("a secret finding, a bad patch, a dirty tree or a wrong commit never create a candidate") {
         val (repo, commit) = newRepo()
         val store = CandidateStore(dir("store"))
-        val secret = runCatching { Remediate.run(repo, commit, "owner/sample", publish("gitleaks", "generic-api-key", "app/src/main/kotlin/Web.kt"), fp, store, AiAssistant(FakeProvider())) }
+        val secret = runCatching { Remediate.run(repo, commit, "owner/sample", publish("gitleaks", "generic-api-key", "app/src/main/kotlin/Web.kt", sourceCommit = commit), fp, store, AiAssistant(FakeProvider())) }
         check(secret.exceptionOrNull() is AiRefusal)
         // A file the audit found a secret in is never sent to a model, whatever finding the fix is for.
-        val sameFile = runCatching { Remediate.run(repo, commit, "owner/sample", publish("semgrep", "webview-js", "app/src/main/kotlin/Web.kt", alsoSecretInFile = true), fp, store, AiAssistant(FakeProvider())) }
+        val sameFile = runCatching { Remediate.run(repo, commit, "owner/sample", publish("semgrep", "webview-js", "app/src/main/kotlin/Web.kt", alsoSecretInFile = true, sourceCommit = commit), fp, store, AiAssistant(FakeProvider())) }
         check(sameFile.exceptionOrNull()?.message.orEmpty().contains("holds a secret")) { sameFile.toString() }
         val evil = object : ModelProvider {
             override val provenance = Provenance(ProviderKind.LOCAL, "evil", "e1")
@@ -266,10 +266,14 @@ fun main() {
                 "```diff\n--- a/.github/workflows/assay.yml\n+++ b/.github/workflows/assay.yml\n@@ -0,0 +1 @@\n+x\n```\nrationale", provenance,
             )
         }
-        check(runCatching { Remediate.run(repo, commit, "owner/sample", publish("semgrep", "r", "app/src/main/kotlin/Web.kt"), fp, store, AiAssistant(evil)) }.exceptionOrNull() is AiException)
-        check(runCatching { Remediate.run(repo, "f".repeat(40), "owner/sample", publish("semgrep", "r", "app/src/main/kotlin/Web.kt"), fp, store, AiAssistant(FakeProvider())) }.isFailure)
+        check(runCatching { Remediate.run(repo, commit, "owner/sample", publish("semgrep", "r", "app/src/main/kotlin/Web.kt", sourceCommit = commit), fp, store, AiAssistant(evil)) }.exceptionOrNull() is AiException)
+        check(runCatching { Remediate.run(repo, "f".repeat(40), "owner/sample", publish("semgrep", "r", "app/src/main/kotlin/Web.kt", sourceCommit = commit), fp, store, AiAssistant(FakeProvider())) }.isFailure)
         Files.writeString(repo.resolve("dirty.txt"), "d")
-        check(runCatching { Remediate.run(repo, commit, "owner/sample", publish("semgrep", "r", "app/src/main/kotlin/Web.kt"), fp, store, AiAssistant(FakeProvider())) }.isFailure)
+        check(runCatching { Remediate.run(repo, commit, "owner/sample", publish("semgrep", "r", "app/src/main/kotlin/Web.kt", sourceCommit = commit), fp, store, AiAssistant(FakeProvider())) }.isFailure)
+        sh(repo, "rm", "-f", "dirty.txt")
+        // Only a complete audit of this very commit: never a partial one, never another commit's.
+        check(runCatching { Remediate.run(repo, commit, "owner/sample", publish("semgrep", "r", "app/src/main/kotlin/Web.kt", sourceCommit = commit, completeness = "PARTIAL"), fp, store, AiAssistant(FakeProvider())) }.exceptionOrNull()?.message.orEmpty().contains("not complete"))
+        check(runCatching { Remediate.run(repo, commit, "owner/sample", publish("semgrep", "r", "app/src/main/kotlin/Web.kt", sourceCommit = "e".repeat(40)), fp, store, AiAssistant(FakeProvider())) }.exceptionOrNull()?.message.orEmpty().contains("another commit"))
         check(store.list().isEmpty()) { "no candidate may exist after a refused remediation" }
         check(sh(repo, "git", "rev-parse", "HEAD") == commit)
         check(sh(repo, "git", "worktree", "list").lines().size == 1) { "no scratch worktree is left behind" }

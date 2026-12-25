@@ -23,7 +23,9 @@ submodules (`submodules: true`), they are checked out to resolve dependencies an
 of the scan (`scan_submodules: false`, the default): a submodule is a separate repository with its own
 audit. What it contributes to the app is still checked, because its runtime dependencies are in the
 app's lockfile and its compiled code is in the APK that MobSF scans. Set `scan_submodules: true` to
-scan their files as part of this app.
+scan their files as part of this app. The workflow the Assay app installs has `submodules: false`; set it to `true` there
+(the app keeps it when it updates the file). The checkout uses the workflow's own token, so a private
+submodule in another repository can't be read: such an app reads Not checked.
 
 **APK pass** (MobSF) on the **release** APK.
 
@@ -97,7 +99,11 @@ A build can make more than one APK that ships: a second app module (a Wear OS ap
 names (a path pattern relative to `target_dir`, such as `app/build/outputs/apk/prod/release/*.apk`).
 Several files in one output folder are ABI splits of the same APK, and the universal one is taken. Every
 other APK is named in a coverage gap (`mobsf: the build made more than one APK ...`), so the run is
-PARTIAL until each is audited, with one caller job per APK.
+PARTIAL. Set `apk` only when that one APK is the only one that ships (the other flavours are for
+development or testing): the others are then not reported. When more than one APK ships (a phone app
+and a Wear OS app, or free and paid flavours), leave `apk` empty: Assay scans one APK per run, so the
+result reads Not checked and names the others. Don't run one caller job per APK against the same output
+branch: each job's result replaces the last, so the branch would show only one APK's result.
 
 ## Fewer false alarms, without hiding real secrets
 
@@ -159,7 +165,7 @@ a reason and a name, expiring, and visible in the result.
 
 ## The Android rule pack (`rules/android-baseline.yml`)
 
-42 rules, all Assay's own (Semgrep's registry rules are licensed for internal use only and are not
+46 rules, all Assay's own (Semgrep's registry rules are licensed for internal use only and are not
 bundled). ERROR maps to SEV2 (blocks), WARNING to SEV3, INFO to SEV4. (Semgrep writes a rule's
 severity only on the rule, as SARIF `defaultConfiguration.level`; until 2026-12-22 Assay read only a
 result's own `level`, so every Semgrep finding was SEV3 and none could block. The SARIF reader now
