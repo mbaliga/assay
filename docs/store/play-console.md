@@ -42,7 +42,7 @@ The app sells one **one-time product** (Play Console: Monetize > Products > One-
 | Product ID | `assay_pro` (exactly; the app asks Play for this ID, `PRO_PRODUCT_ID` in `Billing.kt`) |
 | Type | One-time product, **non-consumable** (bought once, kept; the app acknowledges it and never consumes it) |
 | Name | Assay Pro |
-| Description | Every app in the release check, private repositories, and the history of every check. |
+| Description | Every app in the release check, private repositories, and the history of each app's last 10 checks. |
 | Default price | **USD 39.00** (owner decision, 2026-12-22). Let Play convert local prices, or set them. The app never shows a price of its own: it shows the localized price Play returns (`ProductDetails`), and "Price unavailable" with Play's reason when there is none. |
 | Purchase option | One "buy" purchase option; no offers are needed. |
 

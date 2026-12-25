@@ -126,7 +126,7 @@ jobs:
           user_certs = [x for x in sem_at if x[0] == 'assay.android.network-config-user-certificates']
           assert len(user_certs) == 1, user_certs  # the debug-overrides entry is not reported
           providers = [x for x in sem_at if x[0] == 'assay.android.manifest-exported-provider-no-permission']
-          assert len(providers) == 1, providers  # the provider with a readPermission is not reported
+          assert len(providers) == 2, providers  # open, and read-only guarded (writes stay open); read+write guarded is not reported
           services = [x for x in sem_at if x[0] == 'assay.android.manifest-exported-service-no-permission']
           assert len(services) == 1, services
           sql = [x for x in sem_at if x[0] == 'assay.android.kotlin.sql-string-concatenation']

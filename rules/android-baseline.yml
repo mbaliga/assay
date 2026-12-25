@@ -144,6 +144,10 @@ rules:
               release { ... }
           - pattern-inside: |
               getByName("release") { ... }
+          - pattern-inside: |
+              named("release") { ... }
+          - pattern-inside: |
+              create("release") { ... }
       - pattern: isDebuggable = true
     metadata:
       cwe: "CWE-489"
@@ -159,6 +163,10 @@ rules:
               release { ... }
           - pattern-inside: |
               getByName("release") { ... }
+          - pattern-inside: |
+              named("release") { ... }
+          - pattern-inside: |
+              create("release") { ... }
       - pattern: isMinifyEnabled = false
     metadata:
       cwe: "CWE-656"
@@ -226,6 +234,10 @@ rules:
               release { ... }
           - pattern-inside: |
               getByName("release") { ... }
+          - pattern-inside: |
+              named("release") { ... }
+          - pattern-inside: |
+              create("release") { ... }
       - pattern: signingConfig = signingConfigs.getByName("debug")
     metadata:
       cwe: "CWE-321"
@@ -259,10 +271,10 @@ rules:
   - id: assay.android.manifest-exported-provider-no-permission
     languages: [generic]
     severity: ERROR
-    message: A content provider is exported with no permission, so any installed app can query or change its data.
+    message: A content provider is exported without a permission for both reading and writing (android:permission, or both readPermission and writePermission), so any installed app can query or change its data.
     paths:
       include: ["*AndroidManifest.xml"]
-    pattern-regex: <provider\b(?:(?!android:(?:read|write)?[Pp]ermission)[^>])*\bandroid:exported\s*=\s*"true"(?:(?!android:(?:read|write)?[Pp]ermission)[^>])*>
+    pattern-regex: <provider\b(?=[^>]*\bandroid:exported\s*=\s*"true")(?![^>]*\bandroid:permission\s*=)(?:(?![^>]*\bandroid:readPermission\s*=)|(?![^>]*\bandroid:writePermission\s*=))[^>]*>
     metadata:
       cwe: "CWE-926"
   - id: assay.android.manifest-exported-service-no-permission

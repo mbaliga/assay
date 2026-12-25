@@ -29,7 +29,7 @@ A rejected or expired token, a missing permission, a rate limit, GitHub being do
 message with one way forward; the results already read stay, labelled with when they were read.
 
 **Free and Pro.** Free: one public app in the release check, the sample and Scan an APK. **Assay Pro** (one purchase
-through Google Play, `assay_pro`): every app, private repositories and the history of every check. The app shows
+through Google Play, `assay_pro`): every app, private repositories and the history of its last 10 checks per app. The app shows
 Google Play's own price; there is no server and no subscription.
 
 Developer gates: `LANG=C.UTF-8 gradle check --no-daemon` (engine) and `git submodule update --init && gradle -p

@@ -27,7 +27,7 @@ Ask your workflow to propose a fix with a proving test. A fix can be approved on
 
 FREE AND PRO
 Free: one public app in the release check, the sample release check, and Scan an APK.
-Assay Pro, one purchase through Google Play with no subscription: every app, private repositories, and the history of every check.
+Assay Pro, one purchase through Google Play with no subscription: every app, private repositories, and the history of each app's last 10 checks.
 
 WORKS WITHOUT GITHUB
 • Explore the sample: a release check of three made-up apps, clearly labelled.
