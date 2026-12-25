@@ -73,7 +73,6 @@ jobs:
       INPUT_AI: ${{ inputs.ai }}
       INPUT_BRANCH: ${{ inputs.candidates_branch }}
       INPUT_AUDIT_BRANCH: ${{ inputs.audit_branch }}
-      GH_TOKEN_VALUE: ${{ github.token }}
       SERVER_URL: ${{ github.server_url }}
       REMOTE_URL: ${{ github.server_url }}/${{ github.repository }}.git
       SOURCE_REPO: ${{ github.repository }}
@@ -122,13 +121,24 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      # A Gradle home of its own, and no cache: nothing an earlier job left in ~/.gradle or in the Actions
+      # cache runs while the Assay CLI is built in a job that holds a write token.
+      - name: Use a fresh Gradle home
+        shell: bash
+        run: |
+          set -euo pipefail
+          G="$RUNNER_TEMP/assay-gradle-home"; rm -rf "$G"; mkdir -p "$G"
+          echo "GRADLE_USER_HOME=$G" >> "$GITHUB_ENV"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
+          cache-disabled: true
       - name: Build the Assay CLI
         run: gradle -p assay-engine installDist --no-daemon -Dorg.gradle.internal.repository.max.retries=6 -Dorg.gradle.internal.repository.initial.backoff=2000
 
       - name: Prepare the candidates branch
+        env:
+          GH_TOKEN_VALUE: ${{ github.token }}
         run: |
           set -euo pipefail
           B64="$(printf 'x-access-token:%s' "$GH_TOKEN_VALUE" | base64 -w0)"
@@ -176,6 +186,8 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Push the fix branch and publish the candidate
+        env:
+          GH_TOKEN_VALUE: ${{ github.token }}
         run: |
           set -euo pipefail
           ID="${{ steps.result.outputs.candidate_id }}"
@@ -257,9 +269,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      # A Gradle home of its own, and no cache: nothing an earlier job left in ~/.gradle or in the Actions
+      # cache runs while the Assay CLI is built in a job that holds a write token.
+      - name: Use a fresh Gradle home
+        shell: bash
+        run: |
+          set -euo pipefail
+          G="$RUNNER_TEMP/assay-gradle-home"; rm -rf "$G"; mkdir -p "$G"
+          echo "GRADLE_USER_HOME=$G" >> "$GITHUB_ENV"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
+          cache-disabled: true
       - name: Build the Assay CLI
         run: gradle -p assay-engine installDist --no-daemon -Dorg.gradle.internal.repository.max.retries=6 -Dorg.gradle.internal.repository.initial.backoff=2000
       - uses: actions/download-artifact@v4

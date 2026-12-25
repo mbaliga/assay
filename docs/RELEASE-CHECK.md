@@ -39,9 +39,11 @@ and no scanners, and writes and restores no Gradle cache. Only files leave it: l
 dependency report and the APKs, which the `audit` job treats as untrusted data (a lockfile is placed
 only at a path inside its own clean checkout). The `audit` job builds the CLI and installs the
 scanners on a machine where the target's code never ran. On GitHub-hosted runners each job is its own
-VM. On a self-hosted runner this holds only if the runner is ephemeral (one job per machine); on a
-runner that is reused, the target's build runs on the same machine as the job that later holds the
-push token. The step applies `rules/gradle/assay-lockfiles.init.gradle`, which turns on
+VM. A self-hosted runner that is reused would keep what the target's build leaves behind for the
+job that later holds the push token, so on a self-hosted runner the build runs only when the caller
+sets `ephemeral_runner: true` (a runner that takes one job and is then destroyed). Otherwise the
+target is not built, and the result says its APK and resolved dependencies were not checked. Every
+job that builds the Assay CLI uses a fresh Gradle home and no Actions cache. The step applies `rules/gradle/assay-lockfiles.init.gradle`, which turns on
 dependency locking for the runtime classpaths that ship (release variants of Android modules,
 `runtimeClasspath` of JVM and Kotlin Multiplatform modules; never test, debug, benchmark, lint or
 annotation-processor classpaths) and resolves their dependency graphs with `--write-locks`. Only the

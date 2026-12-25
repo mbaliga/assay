@@ -306,13 +306,13 @@ fun main() {
         runGit(repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "init")
         return repo to runGit(repo, "rev-parse", "HEAD")
     }
-    fun audit(repo: Path, commit: String, work: String, report: Path? = null, mobSf: MobSfAuditInput? = null, scanners: Set<Scanner> = setOf(Scanner.GITLEAKS, Scanner.OSV)) =
+    fun audit(repo: Path, commit: String, work: String, report: Path? = null, mobSf: MobSfAuditInput? = null, scanners: Set<Scanner> = setOf(Scanner.GITLEAKS, Scanner.OSV), targetNotBuilt: String? = null) =
         AuditRunner().run(
             AuditConfig(
                 repo = repo, commit = commit, sourceRepo = "owner/app", gitRemoteUrl = "https://github.com/owner/app.git",
                 outputBranch = "assay/output", toolLock = lock(),
                 toolPaths = mapOf(Scanner.GITLEAKS to tools.resolve("gitleaks"), Scanner.OSV to tools.resolve("osv-scanner")),
-                scanners = scanners, workDir = base.resolve(work), gradleLockReport = report, mobSf = mobSf,
+                scanners = scanners, workDir = base.resolve(work), gradleLockReport = report, mobSf = mobSf, targetNotBuilt = targetNotBuilt,
             ),
         )
 
@@ -401,6 +401,14 @@ fun main() {
             scanners = setOf(Scanner.MOBSF),
         )
         check(another.completeness == AssayCompletenessV1.PARTIAL && another.coverageGaps.single().contains("wear-release.apk")) { another.coverageGaps.toString() }
+        // A target that was not built (a reused self-hosted runner) is a gap of its own, even if MobSF and OSV ran.
+        val notBuilt = audit(
+            repo, commit, "work-gap-not-built",
+            mobSf = MobSfAuditInput(image = "opensecurity/mobsf@sha256:" + "a".repeat(64), application = null, baseUri = null, apiKeyFile = null, reportFile = report, apkVariant = "release"),
+            scanners = setOf(Scanner.MOBSF),
+            targetNotBuilt = "the runner is self-hosted and not declared ephemeral",
+        )
+        check(notBuilt.completeness == AssayCompletenessV1.PARTIAL && notBuilt.coverageGaps.single().startsWith("build: the target was not built")) { notBuilt.coverageGaps.toString() }
     }
 
     test("assay audit records which of the four scanners ran: one left out is not-run, so the run never claims all four") {

@@ -69,6 +69,10 @@ on:
         description: Optional model name for the chosen cloud provider (empty = the provider default).
         type: string
         default: ''
+      ephemeral_runner:
+        description: 'Set true only when runs_on names a self-hosted runner that takes one job and is then destroyed (registered with --ephemeral or as a just-in-time runner). The target''s build runs untrusted code, so on any other self-hosted runner it is not run: the APK and lockfiles are then missing and the result says so.'
+        type: boolean
+        default: false
       runs_on:
         description: Runner label. ubuntu-latest (GitHub-hosted) or the label of a self-hosted Linux x64 runner.
         type: string
@@ -126,6 +130,7 @@ jobs:
     timeout-minutes: 60
     permissions: {}
     env:
+      INPUT_EPHEMERAL_RUNNER: ${{ inputs.ephemeral_runner }}
       INPUT_TARGET_DIR: ${{ inputs.target_dir }}
       INPUT_APK_VARIANT: ${{ inputs.apk_variant }}
       INPUT_RUNS_ON: ${{ inputs.runs_on }}
@@ -137,6 +142,27 @@ jobs:
           [[ "$INPUT_TARGET_DIR" =~ ^[A-Za-z0-9._/-]+$ && "$INPUT_TARGET_DIR" != *..* ]] || { echo "invalid target_dir"; exit 1; }
           [[ "$INPUT_APK_VARIANT" =~ ^(release|debug)$ ]] || { echo "invalid apk_variant"; exit 1; }
           [[ "$INPUT_RUNS_ON" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ ]] || { echo "invalid runs_on"; exit 1; }
+
+      # A self-hosted runner that is reused keeps whatever the target's build leaves behind (a Gradle init
+      # script, a changed tool) for the next job, including the audit job that holds the write token. The
+      # build therefore runs only on GitHub's own runners (a fresh VM per job) or on a runner the caller
+      # declares ephemeral. Otherwise nothing from the target is run, and the audit reports what that left
+      # unchecked.
+      - name: Refuse to build on a reused self-hosted runner
+        id: gate
+        shell: bash
+        env:
+          RUNNER_KIND: ${{ runner.environment }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/assay-handoff"
+          if [[ "$RUNNER_KIND" == "github-hosted" || "$INPUT_EPHEMERAL_RUNNER" == "true" ]]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Not building the target: this self-hosted runner is not declared ephemeral (ephemeral_runner). The APK and the dependency lockfiles are not checked."
+            printf 'self-hosted-not-ephemeral' > "$RUNNER_TEMP/assay-handoff/not-built"
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Check out the target
         uses: actions/checkout@v4
@@ -165,7 +191,7 @@ jobs:
           cache-disabled: true
 
       - name: Accept Android SDK licences
-        if: inputs.build_apk || inputs.resolve_dependencies
+        if: steps.gate.outputs.build == 'true' && (inputs.build_apk || inputs.resolve_dependencies)
         shell: bash
         run: yes | "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
 
@@ -174,7 +200,7 @@ jobs:
       # If resolution fails, the audit says which dependencies were not checked (the report file
       # below), and a target with no lockfile at all is reported as unchecked.
       - name: Resolve Gradle dependencies for OSV
-        if: inputs.resolve_dependencies && contains(inputs.scanners, 'osv')
+        if: steps.gate.outputs.build == 'true' && inputs.resolve_dependencies && contains(inputs.scanners, 'osv')
         shell: bash
         working-directory: target/${{ inputs.target_dir }}
         run: |
@@ -207,7 +233,7 @@ jobs:
       # not here (and must never be), so AGP's injected-signing properties sign it with a throwaway
       # key made in this job; nothing about the app's own signing setup is read or changed.
       - name: Build the target APK
-        if: inputs.build_apk
+        if: steps.gate.outputs.build == 'true' && inputs.build_apk
         shell: bash
         working-directory: target/${{ inputs.target_dir }}
         run: |
@@ -338,6 +364,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      # A Gradle home of its own for this job, so nothing an earlier job left in ~/.gradle (an init
+      # script, a cached plugin) runs while the Assay CLI is built.
+      - name: Use a fresh Gradle home
+        shell: bash
+        run: |
+          set -euo pipefail
+          G="$RUNNER_TEMP/assay-gradle-home"; rm -rf "$G"; mkdir -p "$G"
+          echo "GRADLE_USER_HOME=$G" >> "$GITHUB_ENV"
       # No cache: a Gradle cache can be written by any earlier job of the caller's repository,
       # including a build of untrusted code, and this job builds the CLI that later holds the token.
       - uses: gradle/actions/setup-gradle@v4
@@ -431,6 +465,7 @@ jobs:
           done < <(find "$H/tree" -type f -name gradle.lockfile -print0 2>/dev/null)
           echo "Took $taken lockfile(s)."
           if [[ -f "$H/lock-report.tsv" ]]; then echo "ASSAY_GRADLE_LOCK_REPORT=$H/lock-report.tsv" >> "$GITHUB_ENV"; fi
+          if [[ -f "$H/not-built" ]]; then echo "ASSAY_TARGET_NOT_BUILT=self-hosted-not-ephemeral" >> "$GITHUB_ENV"; fi
           if [[ -f "$H/apk-variant" ]]; then
             v="$(head -c 16 "$H/apk-variant")"
             [[ "$v" =~ ^(release|debug)$ ]] || { echo "::warning::Unexpected APK variant from the build job; ignored."; exit 0; }
@@ -529,6 +564,7 @@ jobs:
           if [[ -n "${ASSAY_GRADLE_LOCK_REPORT:-}" && -f "${ASSAY_GRADLE_LOCK_REPORT:-}" ]]; then
             ARGS+=(--gradle-lock-report "$ASSAY_GRADLE_LOCK_REPORT")
           fi
+          if [[ "${ASSAY_TARGET_NOT_BUILT:-}" == "self-hosted-not-ephemeral" ]]; then ARGS+=(--target-not-built "the runner is self-hosted and not declared ephemeral"); fi
           if [[ "$INPUT_PUSH" == "true" ]]; then ARGS+=(--push); fi
           if [[ "$INPUT_SCANNERS" == *mobsf* ]]; then
             # APKs land in build/outputs/apk/<variant>/ or, with product flavors,

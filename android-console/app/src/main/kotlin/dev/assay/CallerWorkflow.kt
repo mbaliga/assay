@@ -81,6 +81,9 @@ jobs:
       build_apk: §{{ github.event_name == 'schedule' || inputs.build_apk }}
       resolve_dependencies: true
       runs_on: §{{ inputs.runs_on || '@@RUNS_ON@@' }}
+      # The app's own build runs only on GitHub's runners, or on a self-hosted runner that takes one job and
+      # is then destroyed. Set true only for such a runner; on any other the APK and dependencies are not checked.
+      ephemeral_runner: false
   decide:
     if: §{{ inputs.decision == 'approve' || inputs.decision == 'reject' }}
     permissions:

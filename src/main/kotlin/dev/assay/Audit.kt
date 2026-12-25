@@ -50,6 +50,8 @@ data class AuditConfig(
     val fonebrewProjectHint: String? = null,
     /** TSV written by the workflow's Gradle lockfile step (rules/gradle/assay-lockfiles.init.gradle). */
     val gradleLockReport: Path? = null,
+    /** Why the workflow did not run the target's build (no APK, no resolved lockfiles); null when it ran or was not asked for. */
+    val targetNotBuilt: String? = null,
 )
 
 data class AuditResult(
@@ -124,7 +126,10 @@ class AuditRunner(
         val problems = outcomes.filter { it !is ScannerOutcome.Success }
         // A scanner that ran but could not see part of what ships (Gradle dependencies without a lockfile) is a gap:
         // the run is PARTIAL, never COMPLETE, and the explanation says what was not checked.
-        val coverageGaps = (if (successes.any { it.scanner == Scanner.OSV }) {
+        val coverageGaps = listOfNotNull(config.targetNotBuilt?.let {
+            "build: the target was not built because $it, so its APK and resolved dependencies were not checked " +
+                "(build on GitHub's runners, or on a self-hosted runner that takes one job, with ephemeral_runner: true)"
+        }) + (if (successes.any { it.scanner == Scanner.OSV }) {
             ReleaseCheck.gradleGaps(config.repo.toAbsolutePath().normalize(), config.gradleLockReport).map { "osv: $it" }
         } else {
             emptyList()
@@ -503,6 +508,9 @@ object AuditCli {
             remoteName = options.optional("--remote-name") ?: "origin",
             fonebrewProjectHint = options.optional("--fonebrew-project-hint"),
             gradleLockReport = options.optional("--gradle-lock-report")?.let(Path::of),
+            targetNotBuilt = options.optional("--target-not-built")?.also {
+                if (!it.matches(Regex("[A-Za-z0-9 ,.'()-]{1,200}"))) throw AuditConfigException("--target-not-built takes a short plain reason")
+            },
         )
     }
 
