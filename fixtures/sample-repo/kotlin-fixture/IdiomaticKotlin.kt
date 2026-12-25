@@ -70,3 +70,8 @@ class AllowAllHosts : HostnameVerifier {
 class PinnedHost(private val host: String) : HostnameVerifier {
     override fun verify(hostname: String, session: SSLSession): Boolean = hostname == host // fine
 }
+
+class Prefs : Activity() {
+    fun open() = getSharedPreferences("p", MODE_WORLD_READABLE) // finding
+    fun safe() = getSharedPreferences("p", MODE_PRIVATE) // fine
+}

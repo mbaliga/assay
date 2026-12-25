@@ -2,7 +2,7 @@ Assay tells you, before you ship, whether anything in your Android app should st
 
 WHAT IT CHECKS
 • Committed secrets: API keys, tokens and private keys in the current code (Gitleaks). Every secret found blocks. Earlier commits are not scanned, so rotate any key that was ever committed.
-• Android release mistakes: a debuggable or unminified release, cleartext traffic, exported components, risky WebView and TLS code, passwords in build files (Semgrep, 47 Android rules, most for Kotlin and 9 for Java).
+• Android release mistakes: a debuggable or unminified release, cleartext traffic, exported components, risky WebView and TLS code, passwords in build files (Semgrep, 47 Android rules, 23 for Kotlin, 9 for Java, 15 for build files).
 • Vulnerable dependencies in the libraries your release ships, read from Gradle even when you commit no lockfile (OSV-Scanner).
 • The release APK itself (MobSF), built from your repository with a throwaway signing key and none of your secrets. Your real signing key is never used, so keys your release build adds from local.properties or CI secrets are not in the APK Assay checks.
 Only these scanners create findings. AI never does.

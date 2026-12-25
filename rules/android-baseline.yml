@@ -213,6 +213,9 @@ rules:
     pattern-either:
       - pattern: Context.MODE_WORLD_READABLE
       - pattern: Context.MODE_WORLD_WRITEABLE
+      # Inside an Activity or Service the constant is usually written bare.
+      - pattern: MODE_WORLD_READABLE
+      - pattern: MODE_WORLD_WRITEABLE
     metadata:
       cwe: "CWE-276"
   - id: assay.android.kotlin.sql-string-concatenation

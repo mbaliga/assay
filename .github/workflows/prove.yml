@@ -180,31 +180,20 @@ jobs:
           sudo -n chown -R assay-test:assay-test /srv/assay-proof
 
       # Dependencies are fetched while the network is still on; the attempts below run with it off. Only the
-      # audited tree's own build runs with the network on. The fix tree's build runs online only when the fix left
-      # every build input as it was (build scripts, buildSrc, version catalogs, requirements); otherwise a proposed
-      # fix's build could reach the network with the whole repository in hand, so it warms offline from the
-      # audited tree's cache instead, and a dependency it added fails the attempt rather than being fetched.
-      - name: Warm dependencies (network on for the audited tree, nothing is judged here)
+      # audited tree (with the proving test added) is built with the network on. The fix tree is never built
+      # online: anything in it (a build script, the wrapper, an included build, a plugin) may come from the
+      # model, and online it could send the repository away. It warms offline from the audited tree's cache,
+      # so a dependency the fix added fails the attempt instead of being fetched.
+      - name: Warm dependencies (network on for the audited tree only, nothing is judged here)
         run: |
           set -uo pipefail
           ISO="$GITHUB_WORKSPACE/assay-engine/scripts/prove-isolated.sh"
-          build_inputs() {
-            (cd "$1" && find . -type f \( -name '*.gradle' -o -name '*.gradle.kts' -o -name '*.toml' -o -name 'gradle.properties' \
-              -o -name 'gradle-wrapper.properties' -o -name 'requirements*.txt' -o -name 'setup.py' -o -name 'setup.cfg' \
-              -o -name 'pyproject.toml' -o -path '*/buildSrc/*' -o -path '*/build-logic/*' \) -not -path './.git/*' -print0 \
-              | sort -z | xargs -0 -r sha256sum)
-          }
-          same_build=no
-          if [[ "$(build_inputs /srv/assay-proof/base)" == "$(build_inputs /srv/assay-proof/fix)" ]]; then same_build=yes; fi
-          echo "fix leaves every build input unchanged: $same_build"
-          for tree in base fix; do
-            mode=net
-            if [[ "$tree" == fix && "$same_build" != yes ]]; then mode=nonet; fi
-            cd "/srv/assay-proof/$tree"
-            if [[ -f gradlew ]]; then "$ISO" "$mode" -- bash ./gradlew --no-daemon testClasses -q $([[ $mode == nonet ]] && echo --offline) || true; fi
-            if [[ -f requirements.txt && "$mode" == net ]]; then "$ISO" net -- python3 -m pip install --user -r requirements.txt pytest -q || true; fi
-          done
-          cd /srv/assay-proof/base && "$ISO" net -- python3 -m pip install --user pytest -q || true
+          cd /srv/assay-proof/base
+          if [[ -f gradlew ]]; then "$ISO" net -- bash ./gradlew --no-daemon testClasses -q || true; fi
+          if [[ -f requirements.txt ]]; then "$ISO" net -- python3 -m pip install --user -r requirements.txt pytest -q || true; fi
+          "$ISO" net -- python3 -m pip install --user pytest -q || true
+          cd /srv/assay-proof/fix
+          if [[ -f gradlew ]]; then "$ISO" nonet -- bash ./gradlew --no-daemon --offline testClasses -q || true; fi
 
       - name: Run the proving test, twice before and twice after, with no network
         run: |
