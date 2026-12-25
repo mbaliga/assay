@@ -129,6 +129,14 @@
       "severity": "SEV2"
     },
     {
+      "findingFingerprint": "176ec50a2ccba9f8c4ebb793e181c0b8db936af25af567b40ee40e37384970a6",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay-android-key-assignment",
+      "scanner": "gitleaks",
+      "severity": "SEV2"
+    },
+    {
       "findingFingerprint": "17b8871c26853fe671ada96d2cd583e824d20e5314e183e654148df15a41d74b",
       "lifecycle": "detected",
       "provingId": null,
@@ -886,14 +894,6 @@
       "provingId": null,
       "ruleId": "clear_text_traffic",
       "scanner": "mobsf",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "bb42a9bda60a1845a1dda253ad3d1a21c5e4a8c53e1fb21f4cfb59aa8656fe09",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "generic-api-key",
-      "scanner": "gitleaks",
       "severity": "SEV2"
     },
     {

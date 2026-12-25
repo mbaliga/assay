@@ -148,6 +148,12 @@
        }
       },
       {
+       "id": "assay-android-key-assignment",
+       "shortDescription": {
+        "text": "A key, secret or token assigned a random value with a digit in it."
+       }
+      },
+      {
        "id": "assay-android-manifest-secret",
        "shortDescription": {
         "text": "A manifest meta-data entry named like a key, token or secret holding a random-looking value."
@@ -1523,9 +1529,9 @@
     },
     {
      "message": {
-      "text": "generic-api-key has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java."
+      "text": "assay-android-key-assignment has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java."
      },
-     "ruleId": "generic-api-key",
+     "ruleId": "assay-android-key-assignment",
      "locations": [
       {
        "physicalLocation": {
@@ -1536,7 +1542,7 @@
          "startLine": 14,
          "startColumn": 34,
          "endLine": 14,
-         "endColumn": 79,
+         "endColumn": 80,
          "snippet": {
           "text": "REDACTED"
          }
