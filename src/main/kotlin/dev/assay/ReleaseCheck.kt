@@ -55,7 +55,7 @@ object ReleaseCheck {
         val shown = notScanned.take(3).joinToString(", ")
         val more = if (notScanned.size > 3) " and ${notScanned.size - 3} more" else ""
         return "the build made more than one APK and MobSF scanned one; $shown$more ${if (notScanned.size == 1) "was" else "were"} " +
-            "not checked (audit each with the workflow's apk input)"
+            "not checked (if only one ships, name it in the apk setting of .github/workflows/assay.yml)"
     }
 
     /**

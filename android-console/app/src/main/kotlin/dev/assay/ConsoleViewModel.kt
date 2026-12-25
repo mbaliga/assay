@@ -1141,7 +1141,13 @@ class ConsoleViewModel(
             body = "Points `${CallerWorkflow.PATH}` at Assay ${ASSAY_REF.take(7)}, the engine this version of the Assay app " +
                 "reads. Results from the older engine read Not checked until this is merged and the check runs again.\n\n" +
                 "Review it before merging. Nothing runs until someone starts it.",
-        ) { current -> CallerWorkflow.render(ASSAY_REF, current?.let(CallerWorkflow::runnerLabelIn) ?: CallerWorkflow.HOSTED_RUNNER) }
+        ) { current ->
+            CallerWorkflow.render(
+                ASSAY_REF,
+                current?.let(CallerWorkflow::runnerLabelIn) ?: CallerWorkflow.HOSTED_RUNNER,
+                current?.let(CallerWorkflow::settingsIn) ?: CallerWorkflow.Settings(),
+            )
+        }
         update(key) { it.copy(hasWorkflow = true, message = UiMessage("Pull request opened. Review and merge it in GitHub, then run the check again.", false, url)) }
     }
 

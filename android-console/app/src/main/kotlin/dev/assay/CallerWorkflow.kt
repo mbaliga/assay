@@ -13,10 +13,26 @@ object CallerWorkflow {
     const val HOSTED_RUNNER = "ubuntu-latest"
 
     /** [runsOn] is the runner label the workflow defaults to: GitHub-hosted, or a self-hosted runner's label. */
-    fun render(assayRef: String, runsOn: String = HOSTED_RUNNER): String {
+    fun render(assayRef: String, runsOn: String = HOSTED_RUNNER, settings: Settings = Settings()): String {
         require(assayRef.matches(Regex("[A-Za-z0-9._/-]{1,100}")) && !assayRef.contains("..")) { "Invalid ref" }
         require(runsOn.matches(Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,63}"))) { "Invalid runner label" }
-        return TEMPLATE.replace("@@REF@@", assayRef).replace("@@RUNS_ON@@", runsOn).replace("§", "$")
+        require(settings.apk.matches(APK_PATTERN) && !settings.apk.contains("..")) { "Invalid APK pattern" }
+        return TEMPLATE.replace("@@REF@@", assayRef).replace("@@RUNS_ON@@", runsOn)
+            .replace("@@APK@@", settings.apk).replace("@@EPHEMERAL@@", settings.ephemeralRunner.toString())
+            .replace("§", "$")
+    }
+
+    /** Choices a person makes by editing the installed workflow, kept when the app updates it. */
+    data class Settings(val apk: String = "", val ephemeralRunner: Boolean = false)
+
+    private val APK_PATTERN = Regex("[A-Za-z0-9._/*-]{0,200}")
+
+    /** The [Settings] an installed caller holds; the defaults for any it does not hold or that are not valid. */
+    fun settingsIn(text: String): Settings {
+        val apk = Regex("""(?m)^\s+apk:\s*'([^'\n]*)'\s*$""").find(text)?.groupValues?.get(1)
+            ?.takeIf { it.matches(APK_PATTERN) && !it.contains("..") }.orEmpty()
+        val ephemeral = Regex("""(?m)^\s+ephemeral_runner:\s*(true|false)\s*$""").find(text)?.groupValues?.get(1) == "true"
+        return Settings(apk, ephemeral)
     }
 
     /** The runner label an existing caller defaults to, so an update keeps a self-hosted runner. Null: none found. */
@@ -83,7 +99,11 @@ jobs:
       runs_on: §{{ inputs.runs_on || '@@RUNS_ON@@' }}
       # The app's own build runs only on GitHub's runners, or on a self-hosted runner that takes one job and
       # is then destroyed. Set true only for such a runner; on any other the APK and dependencies are not checked.
-      ephemeral_runner: false
+      ephemeral_runner: @@EPHEMERAL@@
+      # When the build makes more than one APK (product flavours, a second app module), the one that ships,
+      # as a path pattern such as 'app/build/outputs/apk/prod/release/*.apk'. Empty: the app module's, and
+      # the others are reported as not checked. Kept when the Assay app updates this file.
+      apk: '@@APK@@'
   decide:
     if: §{{ inputs.decision == 'approve' || inputs.decision == 'reject' }}
     permissions:
