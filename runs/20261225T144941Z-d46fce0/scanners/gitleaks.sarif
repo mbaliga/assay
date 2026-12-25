@@ -118,9 +118,33 @@
        }
       },
       {
+       "id": "assay-android-buildconfig-secret",
+       "shortDescription": {
+        "text": "A buildConfigField named like a key, token, secret or password holding a random-looking value."
+       }
+      },
+      {
        "id": "assay-android-gcp-api-key",
        "shortDescription": {
         "text": "A Google API key (AIza...) in Android resources or a build file."
+       }
+      },
+      {
+       "id": "assay-android-header-secret",
+       "shortDescription": {
+        "text": "An API key or bearer token written into a request header."
+       }
+      },
+      {
+       "id": "assay-android-manifest-secret",
+       "shortDescription": {
+        "text": "A manifest meta-data entry named like a key, token or secret holding a random-looking value."
+       }
+      },
+      {
+       "id": "assay-android-manifest-secret-value-first",
+       "shortDescription": {
+        "text": "A manifest meta-data entry (value written before name) named like a key, token or secret."
        }
       },
       {
@@ -133,6 +157,12 @@
        "id": "assay-android-openai-key",
        "shortDescription": {
         "text": "An OpenAI API key."
+       }
+      },
+      {
+       "id": "assay-android-placeholder-secret",
+       "shortDescription": {
+        "text": "A manifestPlaceholders entry named like a key, token or secret holding a random-looking value."
        }
       },
       {
