@@ -3419,6 +3419,40 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
+                  "uri": "kotlin-fixture/IdiomaticKotlin.kt"
+                },
+                "region": {
+                  "endLine": 35,
+                  "snippet": {
+                    "text": "    override fun checkServerTrusted(chain: Array<X509Certificate>?, authType: String?) = Unit // finding"
+                  },
+                  "startLine": 35
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "checkServerTrusted accepts every certificate, so TLS can be intercepted."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "61c9c5220bb02832b30fc06a81d57047f1ad44071e93cd1559923f2d0981bde6"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.trust-all-certificates",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.trust-all-certificates"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
                   "uri": "kotlin-fixture/InsecureKotlin.kt"
                 },
                 "region": {
@@ -3480,6 +3514,74 @@
             "scannerName": "Semgrep"
           },
           "ruleId": "assay.android.kotlin.weak-cipher"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/IdiomaticKotlin.kt"
+                },
+                "region": {
+                  "endLine": 28,
+                  "snippet": {
+                    "text": "    w?.settings?.apply { allowUniversalAccessFromFileURLs = true } // finding"
+                  },
+                  "startLine": 28
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "WebView lets file:// pages read other files or any origin; a loaded page can read app data."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "e63d3737fe9ade2e6ad6b8209d9a2418b2eec39e4a2a6ddb740ba8e7b8bbace8"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.webview-file-url-access",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.webview-file-url-access"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/IdiomaticKotlin.kt"
+                },
+                "region": {
+                  "endLine": 29,
+                  "snippet": {
+                    "text": "    with(w!!.settings) { allowFileAccessFromFileURLs = true } // finding"
+                  },
+                  "startLine": 29
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "WebView lets file:// pages read other files or any origin; a loaded page can read app data."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "c218aad851bd11c6d34a65209ae98eda4a25d46718534e1d4f5436996c7e76e9"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.webview-file-url-access",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.webview-file-url-access"
         },
         {
           "level": "error",
@@ -3555,6 +3657,40 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
+                  "uri": "kotlin-fixture/IdiomaticKotlin.kt"
+                },
+                "region": {
+                  "endLine": 27,
+                  "snippet": {
+                    "text": "    w?.addJavascriptInterface(Any(), \"bridge\") // finding"
+                  },
+                  "startLine": 27
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "addJavascriptInterface exposes native methods to web content."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "51ad9039d35e22041ec1eeeabeb12008dee90a4497389a93454b2998d48ac28e"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.webview-javascript-interface",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.webview-javascript-interface"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
                   "uri": "kotlin-fixture/InsecureKotlin.kt"
                 },
                 "region": {
@@ -3618,6 +3754,74 @@
           "ruleId": "assay.android.kotlin.webview-loads-intent-data"
         },
         {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/IdiomaticKotlin.kt"
+                },
+                "region": {
+                  "endLine": 47,
+                  "snippet": {
+                    "text": "        intent.data?.let { w.loadUrl(it.toString()) } // finding"
+                  },
+                  "startLine": 47
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "62e5e4187088bc9ee730a285b282936525811bdee02007e71bdb7e80dadc2d03"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/IdiomaticKotlin.kt"
+                },
+                "region": {
+                  "endLine": 52,
+                  "snippet": {
+                    "text": "        val target = intent.getStringExtra(\"url\") ?: return\n        w.loadUrl(target) // finding (reported on the val line above)"
+                  },
+                  "startLine": 51
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "2f12b29dda7043675996e2c67584a350021ebd823412d0713bbf80d53ecbdcc2"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom"
+        },
+        {
           "level": "warning",
           "locations": [
             {
@@ -3650,6 +3854,74 @@
             "scannerName": "Semgrep"
           },
           "ruleId": "assay.android.kotlin.webview-mixed-content"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/IdiomaticKotlin.kt"
+                },
+                "region": {
+                  "endLine": 15,
+                  "snippet": {
+                    "text": "    override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) { handler?.proceed() } // finding"
+                  },
+                  "startLine": 15
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "onReceivedSslError calls proceed(), so the WebView accepts any certificate and TLS can be intercepted."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "c7975cd2f771679efdac9bb73b8f5da06138ddf55e291b533b6c26657032dc21"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.webview-ssl-error-proceed",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.webview-ssl-error-proceed"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/IdiomaticKotlin.kt"
+                },
+                "region": {
+                  "endLine": 19,
+                  "snippet": {
+                    "text": "    override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) = handler.proceed() // finding"
+                  },
+                  "startLine": 19
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "onReceivedSslError calls proceed(), so the WebView accepts any certificate and TLS can be intercepted."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "d72e5e5124120a5e034e6a2234c7040fd3954a23286c2e81270aae46a18df17e"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.webview-ssl-error-proceed",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.webview-ssl-error-proceed"
         },
         {
           "level": "error",
@@ -5275,6 +5547,17 @@
             },
             {
               "id": "assay.android.kotlin.webview-loads-intent-data",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
+              }
+            },
+            {
+              "id": "assay.android.kotlin.webview-loads-intent-data-idiom",
               "properties": {
                 "assay.severityMappingVersion": "sev-map-v1",
                 "originatingScanner": "semgrep",
