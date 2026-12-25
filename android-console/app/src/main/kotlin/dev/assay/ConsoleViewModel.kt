@@ -48,6 +48,8 @@ data class TargetState(
     val releaseHistory: List<HistoryEntry>? = null,
     /** The default branch and the commit it pointed at when results were read; null when it could not be read. */
     val sourceHead: BranchHead? = null,
+    /** True when Assay could not read where the default branch points now (a failed read, or an older cache). */
+    val headUnconfirmed: Boolean = false,
 )
 
 data class BranchHead(val branch: String, val sha: String)
@@ -163,6 +165,8 @@ class ConsoleViewModel(
             hasWorkflow = cached.hasWorkflow,
             loadedAt = cached.loadedAt,
             fromCache = true,
+            sourceHead = cached.sourceHead,
+            headUnconfirmed = cached.sourceHead == null,
         )
     }
 
@@ -734,6 +738,7 @@ class ConsoleViewModel(
                 it.copy(
                     findings = result,
                     sourceHead = head,
+                    headUnconfirmed = head == null,
                     latestRun = run,
                     hasWorkflow = hasWorkflow,
                     index = summary ?: it.index,
@@ -743,7 +748,7 @@ class ConsoleViewModel(
                     fromCache = false,
                 )
             }
-            resultCache.save(key, CachedResult(now, result, run, info.isPrivate, hasWorkflow))
+            resultCache.save(key, CachedResult(now, result, run, info.isPrivate, hasWorkflow, head))
         }
     }
 

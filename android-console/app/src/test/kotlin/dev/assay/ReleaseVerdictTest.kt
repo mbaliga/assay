@@ -134,8 +134,11 @@ class ReleaseVerdictTest {
         )
         assertEquals(Verdict.NOT_READY, blocked.verdict)
         assertTrue(blocked.runNote!!.contains("newer code has not been checked"))
-        // Without a known head nothing changes.
+        // Without a known head nothing changes, unless the read of the head failed: then Ready is not claimed.
         assertEquals(Verdict.READY, ReleaseVerdicts.forTarget(loaded).verdict)
+        val unconfirmed = ReleaseVerdicts.forTarget(loaded.copy(headUnconfirmed = true))
+        assertEquals(Verdict.NOT_CHECKED, unconfirmed.verdict)
+        assertTrue(unconfirmed.reason.contains("could not confirm"))
     }
 
     @Test

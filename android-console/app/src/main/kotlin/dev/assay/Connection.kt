@@ -117,6 +117,8 @@ data class CachedResult(
     val latestRun: WorkflowRun?,
     val isPrivate: Boolean?,
     val hasWorkflow: Boolean?,
+    /** Where the default branch pointed when this was read; null if that could not be read. */
+    val sourceHead: BranchHead? = null,
 )
 
 /** Results kept on this phone only (never backed up). A cache that cannot be read is treated as empty, never as clean. */
@@ -184,6 +186,7 @@ object CachedResultCodec {
             .put("isPrivate", r.isPrivate ?: JSONObject.NULL)
             .put("hasWorkflow", r.hasWorkflow ?: JSONObject.NULL)
             .put("latestRun", r.latestRun?.let(::run) ?: JSONObject.NULL)
+            .put("sourceHead", r.sourceHead?.let { JSONObject().put("branch", it.branch).put("sha", it.sha) } ?: JSONObject.NULL)
         when (val load = r.findings) {
             is FindingsLoad.Ready -> root.put("kind", "ready").put("snapshot", snapshot(load.snapshot))
             is FindingsLoad.NoOutput -> root.put("kind", "noOutput").put("reason", load.reason)
@@ -209,6 +212,9 @@ object CachedResultCodec {
             latestRun = if (root.isNull("latestRun")) null else run(root.getJSONObject("latestRun")),
             isPrivate = if (root.isNull("isPrivate")) null else root.getBoolean("isPrivate"),
             hasWorkflow = if (root.isNull("hasWorkflow")) null else root.getBoolean("hasWorkflow"),
+            sourceHead = root.optJSONObject("sourceHead")?.let { h ->
+                BranchHead(h.getString("branch"), h.getString("sha").also { require(it.matches(Regex("[0-9a-f]{40}"))) })
+            },
         )
     } catch (e: JSONException) {
         null

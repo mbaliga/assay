@@ -186,7 +186,17 @@ object ReleaseVerdicts {
      * and Ready becomes Not checked: the code that would ship now has not been checked (strict review M3).
      */
     fun withSourceHead(base: ReleaseCheckResult, t: TargetState): ReleaseCheckResult {
-        val head = t.sourceHead ?: return base
+        val head = t.sourceHead ?: return if (t.headUnconfirmed && base.verdict == Verdict.READY && base.sourceCommit != null) {
+            base.copy(
+                verdict = Verdict.NOT_CHECKED,
+                reason = "Assay could not confirm where the default branch is now, so this result for commit ${base.sourceCommit.take(7)} " +
+                    "may be for older code. Check again when GitHub can be reached. That commit read: Ready.",
+                notChecked = listOf("the default branch's current commit could not be read") + base.notChecked,
+                nextStep = NextStep.LOAD,
+            )
+        } else {
+            base
+        }
         val checked = base.sourceCommit ?: return base
         if (head.sha.equals(checked, ignoreCase = true)) return base
         val note = "This check is for commit ${checked.take(7)}, and ${head.branch} is now at ${head.sha.take(7)}, so the newer code has not been checked."
