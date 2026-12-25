@@ -241,6 +241,10 @@ fun main() {
         }
         check(!Redaction.containsSecret(safe)) { safe }
         check(Redaction.sanitize(safe) == safe) { "sanitizing twice changes nothing" }
+        // Redaction runs on raw scanner JSON: it must never cut an escape in half and break the document.
+        val raw = "{\"a\":\"password=abc\\\"def\\\" token=x1y2z3\\n end\",\"b\":\"storePassword \\\"pw1\\\"\",\"c\":\"secret: \",\"d\":\"x\"}"
+        Json.parse(raw)
+        Json.parse(Redaction.sanitize(raw))
         val ordinary = "val bypass = true; compass: Compass; passengers = 4"
         check(Redaction.sanitize(ordinary) == ordinary) { Redaction.sanitize(ordinary) }
         // Bounded matching: a long run of key-like text is handled quickly.

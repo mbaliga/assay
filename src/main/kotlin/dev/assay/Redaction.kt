@@ -10,10 +10,12 @@ object Redaction {
     private val keyName = "(?:api[_.-]?key|access[_.-]?token|auth[_.-]?token|token|secret|password|passwd|passphrase|credentials?|private[_.-]?key|" +
         "(?<![A-Za-z0-9])(?:[A-Za-z0-9]{0,30}[_.-])?(?:store|key|keystore)?(?:pass|pwd))"
     private val assignment = Regex(
-        "(?i)($keyName)\\s*[:=]\\s*(?:(['\"])(.{3,200}?)\\2|([^\\s'\",;)\\]}]{3,200}))",
+        "(?i)($keyName)\\s*[:=]\\s*(?:(['\"])([^'\"\\\\\\n]{3,200}?)\\2|([^\\s'\",;)\\]}\\\\]{3,200}))",
     )
+    // A value never takes a backslash: redaction runs on raw JSON and SARIF too, and dropping half of an escape such
+    // as \" would break the document.
     // Groovy's call style: storePassword "x" / keyPassword 'x'.
-    private val groovyCall = Regex("(?i)($keyName)\\s+(['\"])(.{3,200}?)\\2")
+    private val groovyCall = Regex("(?i)($keyName)\\s+(['\"])([^'\"\\\\\\n]{3,200}?)\\2")
     private val standalone = listOf(
         Regex("AKIA[0-9A-Z]{16}"),
         Regex("ASIA[0-9A-Z]{16}"),
