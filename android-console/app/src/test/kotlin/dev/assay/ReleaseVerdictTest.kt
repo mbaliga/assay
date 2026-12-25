@@ -103,7 +103,7 @@ class ReleaseVerdictTest {
     }
 
     @Test
-    fun `ready needs all four scanners as the run records them; a run without MobSF or without a record is not checked`() {
+    fun `ready needs all four scanners as the run records them, and a run without MobSF or without a record is not checked`() {
         val noMobSf = ScannerCoverage(mapOf("gitleaks" to "ran", "semgrep" to "ran", "osv" to "ran", "mobsf" to "not-run"))
         val r = ReleaseVerdicts.of(snapshot(listOf(f(1, "SEV3")), scanners = noMobSf))
         assertEquals(Verdict.NOT_CHECKED, r.verdict)
