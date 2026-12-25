@@ -64,6 +64,8 @@ fun main() {
 
     val repo = Files.createDirectory(base.resolve("scanned"))
     Files.writeString(repo.resolve("README.md"), "sample\n")
+    // The file the fake Gitleaks reports, so its finding is tied to a readable line (GitleaksAdapter.bindToValue).
+    Files.writeString(Files.createDirectories(repo.resolve("app/src")).resolve("Keys.kt"), "package app\n\nobject Keys {\n    const val apiKey = \"fixture-value-0000\"\n}\n")
     git(repo, "init", "-q", "-b", "main")
     git(repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "add", "-A")
     git(repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "init")

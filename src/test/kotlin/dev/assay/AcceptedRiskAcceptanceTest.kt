@@ -148,5 +148,28 @@ fun main() {
         rejects(file(entry(fpA).replace("}", ",\"notASecret\":\"yes\"}")), "true or false")
     }
 
+    test("a not-a-secret mark is tied to the value: a different key on the same line is a new, unaccepted finding") {
+        val repo = Files.createTempDirectory("assay-value")
+        val file = Files.createDirectories(repo.resolve("app/src/main")).resolve("Config.kt")
+        fun write(value: String) = Files.writeString(file, (1..6).joinToString("") { "// line $it\n" } + "const val mapsApiKey = \"$value\"\n")
+        write("Zq81placeholderValueFromDocs0000")
+        val first = GitleaksAdapter.normalize(gitleaksSarif("generic-api-key", "app/src/main/Config.kt"), repo).single()
+        check(first.context.startsWith("REDACTED [value ")) { first.context }
+        check(GitleaksAdapter.normalize(gitleaksSarif("generic-api-key", "app/src/main/Config.kt"), repo).single().fingerprint == first.fingerprint) { "same value, same finding" }
+        val marked = AcceptedRiskFile.parse(file(entry(first.fingerprint, reason = "Public sample value from the vendor docs").replace("}", ",\"notASecret\":true}")))
+        check(AcceptedRisk.evaluate(marked, listOf(first), today).accepted.size == 1)
+        write("Rk29realLookingKeyPastedLater7777")
+        val second = GitleaksAdapter.normalize(gitleaksSarif("generic-api-key", "app/src/main/Config.kt"), repo).single()
+        check(second.fingerprint != first.fingerprint) { "a new key on the same line must not reuse the fingerprint" }
+        val result = AcceptedRisk.evaluate(marked, listOf(second), today)
+        check(result.accepted.isEmpty() && result.unmatched.size == 1) { "the old mark no longer applies" }
+        check(second.severity == Severity.SEV2) { "and the new key blocks" }
+        // The published context round-trips, so the fingerprint survives canonical decoding.
+        check(Sarif.decodeCanonical(Sarif.encode(listOf(second))).single().fingerprint == second.fingerprint)
+        // A line that cannot be read never matches an acceptance.
+        val missing = GitleaksAdapter.normalize(gitleaksSarif("generic-api-key", "app/src/main/Gone.kt"), repo).single()
+        check(missing.fingerprint != GitleaksAdapter.normalize(gitleaksSarif("generic-api-key", "app/src/main/Gone.kt"), repo).single().fingerprint)
+    }
+
     println("$passed accepted-risk assertions passed")
 }
