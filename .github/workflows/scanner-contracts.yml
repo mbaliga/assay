@@ -208,6 +208,45 @@ jobs:
       # Strict review C4: the scanned repository must not be able to silence a scanner. Every finding below
       # carries the repository's own suppression (gitleaks:allow, nosemgrep, .semgrepignore, osv-scanner.toml),
       # and every one must still be reported.
+      - name: Keys in Android resources and buildConfigField are found by Assay's Gitleaks rules
+        shell: bash
+        run: |
+          set -euo pipefail
+          D=/tmp/assay-android-keys; rm -rf "$D"; mkdir -p "$D/app/src/main/res/values" "$D/app/src/test/res/values"
+          # The keys are assembled here, never committed: each has a real provider's shape and random characters.
+          python3 - "$D" <<'PY'
+          import random, string, sys, pathlib
+          d = pathlib.Path(sys.argv[1]); r = random.Random(7)
+          def rnd(n, alphabet=string.ascii_letters + string.digits): return ''.join(r.choice(alphabet) for _ in range(n))
+          keys = {
+              'assay-android-gcp-api-key': 'AI' + 'za' + rnd(35),
+              'assay-android-stripe-live-key': 'sk' + '_live_' + rnd(24),
+              'assay-android-openai-key': 'sk-' + 'proj-' + rnd(48),
+              'assay-android-anthropic-key': 'sk-' + 'ant-api03-' + rnd(95),
+              'assay-android-sendgrid-key': 'S' + 'G.' + rnd(22) + '.' + rnd(43),
+              'assay-android-mapbox-secret-token': 's' + 'k.eyJ' + rnd(60) + '.' + rnd(22),
+          }
+          xml = '<resources>\n' + ''.join(f'  <string name="k{i}">{v}</string>\n' for i, v in enumerate(keys.values()))
+          xml += '  <string name="backend_api_key">' + rnd(32) + '</string>\n  <string name="app_name">Sample App</string>\n</resources>\n'
+          (d / 'app/src/main/res/values/keys.xml').write_text(xml)
+          (d / 'app/build.gradle.kts').write_text(
+              'android { defaultConfig {\n    buildConfigField("String", "STRIPE", "\\"' + keys['assay-android-stripe-live-key'] + '\\"")\n} }\n')
+          (d / 'app/src/test/res/values/keys.xml').write_text('<resources><string name="test_api_key">' + rnd(32) + '</string></resources>\n')
+          (d / 'expected.txt').write_text('\n'.join(keys) + '\n')
+          PY
+          /tmp/assay-tools/gitleaks dir "$D" --config rules/gitleaks.toml --no-banner --exit-code 0 -f json -r /tmp/assay-android-keys.json
+          python3 - "$D" <<'PY'
+          import json, sys, pathlib
+          d = pathlib.Path(sys.argv[1])
+          found = {(f['RuleID'], f['File'].replace(str(d) + '/', '')) for f in json.load(open('/tmp/assay-android-keys.json'))}
+          print(sorted(found))
+          for rule in (d / 'expected.txt').read_text().split():
+              assert (rule, 'app/src/main/res/values/keys.xml') in found, ('missing in strings.xml', rule)
+          assert ('assay-android-stripe-live-key', 'app/build.gradle.kts') in found, 'missing in buildConfigField'
+          assert ('assay-android-xml-secret-string', 'app/src/main/res/values/keys.xml') in found, 'named string resource'
+          assert not any(f.startswith('app/src/test/') and r == 'assay-android-xml-secret-string' for r, f in found), 'test resources'
+          PY
+
       - name: A scanned repository cannot silence the scanners
         shell: bash
         run: |

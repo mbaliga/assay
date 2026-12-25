@@ -6,6 +6,7 @@ WHAT IT CHECKS
 • Vulnerable dependencies in the libraries your release ships, read from Gradle even when you commit no lockfile (OSV-Scanner).
 • The release APK itself (MobSF), built from your repository with a throwaway signing key and none of your secrets. Your real signing key is never used, so keys your release build adds from local.properties or CI secrets are not in the APK Assay checks.
 Only these scanners create findings. AI never does.
+Your app's release build must run from the repository alone: no local.properties, uncommitted google-services.json or signing files. React Native, Flutter and Capacitor builds are not supported yet. Otherwise the answer stays Not checked.
 
 ONE HONEST ANSWER PER APP
 • Ready: every check ran and no SEV1 or SEV2 finding is open.
@@ -23,7 +24,7 @@ ACCEPT A RISK, THE RIGHT WAY
 Accepting a finding opens a pull request that records who accepted it, why and until when. The scanner still reports it; it stops blocking until the acceptance expires. A committed secret can never be accepted; a low-confidence match can be marked not a secret, with a reason.
 
 FIXES, WITH A HUMAN IN CHARGE
-Ask your workflow to propose a fix with a proving test. A fix can be approved only after its proof passed, with a press and hold, and the decision is recorded under your GitHub login. Assay opens the pull request; you merge it.
+For a finding in your code, ask your workflow to propose a fix with a proving test. A fix can be approved only after its proof passed, with a press and hold, and the decision is recorded under your GitHub login. Assay opens the pull request; you merge it.
 
 FREE AND PRO
 Free: one public app in the release check, the sample release check, and Scan an APK.

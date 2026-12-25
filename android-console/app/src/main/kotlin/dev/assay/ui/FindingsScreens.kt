@@ -324,7 +324,7 @@ fun FindingDetailScreen(
     } else {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             AssayButton("Create issue", onClick = { actions.requestIssue(finding.fingerprint) }, enabled = !view.busy, secondary = true)
-            if (!finding.isCredential) {
+            if (!finding.isCredential && finding.scanner == "Semgrep") {
                 AssayButton("Propose a fix", onClick = { actions.askPropose(finding.fingerprint) }, enabled = !view.busy, secondary = true)
             }
             if (snapshot.acceptanceFor(finding) == null) {

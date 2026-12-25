@@ -80,7 +80,7 @@ class MobSfApiClient(
             uploadedHash = upload.hash
             postForm("scan", mapOf("hash" to upload.hash))
             val report = postForm("report_json", mapOf("hash" to upload.hash))
-            val sanitized = Redaction.sanitize(report)
+            val sanitized = MobSfReport.sanitize(report)
             val findings = MobSfNormalizer.decode(sanitized, sourceRoot)
             artifact = ScannerArtifact(
                 scanner = Scanner.MOBSF,

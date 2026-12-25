@@ -181,14 +181,14 @@ fun main() {
         check(gap != null && gap.contains("wear-release.apk was not checked")) { gap.toString() }
     }
 
-    test("a Semgrep check that did not finish is a gap; so is a syntax error that skipped more than one line") {
+    test("a Semgrep check that did not finish is a gap; so is every syntax error") {
         val root = base.resolve("sg-root")
         fun sarif(vararg notes: Pair<String, String>, ok: Boolean = true) = """{"runs":[{"results":[],"invocations":[{"executionSuccessful":$ok,""" +
             """"toolExecutionNotifications":[${notes.joinToString(",") { (id, text) -> """{"descriptor":{"id":"$id"},"level":"warning","message":{"text":"$text"}}""" }}]}]}]}"""
         check(ReleaseCheck.semgrepGap(sarif(), root) == null)
         // Real Semgrep 1.164.0 messages: a Kotlin 2.2 guard skips one line; a multi-dollar string skips the rest of the file.
         val oneLine = "Syntax error at line $root/A.kt:4:\\n `is String if x.isNotEmpty() -> 1` was unexpected"
-        check(ReleaseCheck.semgrepGap(sarif("Syntax error" to oneLine), root) == null) { "a one-line skip is not a gap" }
+        check(ReleaseCheck.semgrepGap(sarif("Syntax error" to oneLine), root)?.contains("A.kt") == true) { "a guard can drop its whole branch while quoting one line, so it is a gap too" }
         val rest = "Syntax error at line $root/app/B.kt:2:\\n `val t = $$\\\"\\\"\\\"price\\\"\\\"\\\"\\nclass B { fun f(w: WebView) { w.addJavascriptInterface(Any(), \\\"a\\\") } }` was unexpected"
         val skippedGap = ReleaseCheck.semgrepGap(sarif("Syntax error" to rest), root)
         check(skippedGap != null && skippedGap.contains("app/B.kt") && skippedGap.contains("skipped") && !skippedGap.contains(root.toString())) { skippedGap.toString() }
@@ -532,6 +532,17 @@ fun main() {
         check(ReleaseCheck.mobSfCodeGap("""{"code_analysis":{"findings":{}},"android_api":{"api_ipc":{"files":{"a/B.java":"3"}}}}""") == null)
         check(ReleaseCheck.mobSfCodeGap("""{"code_analysis":{"findings":{"android_logging":{"files":{"a/B.java":"3"},"metadata":{"severity":"info"}}}}}""") == null)
         check(ReleaseCheck.mobSfCodeGap("not json") != null)
+    }
+
+    test("a MobSF report with Python's NaN and a secret next to a quote still parses, with the secret redacted") {
+        val key = "AKIA" + "Q".repeat(16)
+        val raw = """{"average_cvss":NaN,"appsec":{"score":Infinity,"low":-Infinity},"secrets":["\"aws\" : \"$key\""],""" +
+            """"code_analysis":{"findings":{}},"android_api":{"api_ipc":{}},"title":"NaN in a string stays"}"""
+        val safe = MobSfReport.sanitize(raw)
+        val parsed = Json.parse(safe).requireObject()
+        check(parsed.value("average_cvss") == JsonValue.Null) { safe }
+        check(!safe.contains(key)) { "the key is redacted" }
+        check(parsed.string("title") == "NaN in a string stays")
     }
 
     test("assay audit CLI rejects an unknown --apk-variant") {

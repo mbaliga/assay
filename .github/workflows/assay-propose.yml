@@ -170,7 +170,9 @@ jobs:
           get() { python3 -c "import json,sys; v=json.load(open('result.json'))['$1']; print(v if isinstance(v,str) else json.dumps(v) if isinstance(v,list) else v)"; }
           PROVING="$(get provingId)"
           SCANNER="$(echo "$PROVING" | cut -d- -f2)"
-          [[ "$SCANNER" =~ ^(gitleaks|semgrep|osv)$ ]] || { echo "proving a $SCANNER finding is not supported (needs a scanner replay)"; exit 1; }
+          # Only a code finding can be proven without running the fix's own build: proving a dependency (OSV) fix
+          # would mean building the AI-written change on the runner before anyone has reviewed it.
+          [[ "$SCANNER" == "semgrep" ]] || { echo "proposing a fix for a $SCANNER finding is not supported: only code findings (Semgrep) can be proven"; exit 1; }
           {
             echo "candidate_id=$(get candidateId)"
             echo "revision=$(get revision)"

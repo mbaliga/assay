@@ -277,6 +277,12 @@ class FindingsViewModelTest {
         assertTrue(vm.ui.findingsView!!.message!!.isError)
         vm.confirmPropose(); advanceUntilIdle()
         assertEquals(1, dispatched.size)
+        // Only a code finding: a dependency fix would have to be built before anyone reviewed it.
+        snapshot.findings.firstOrNull { it.scanner == "OSV-Scanner" }?.let { osv ->
+            vm.askPropose(osv.fingerprint)
+            assertFalse(vm.ui.findingsView!!.proposeAsk)
+            assertTrue(vm.ui.findingsView!!.message!!.text.contains("code finding"))
+        }
     }
 
     @Test

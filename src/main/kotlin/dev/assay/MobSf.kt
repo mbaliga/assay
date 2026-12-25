@@ -208,3 +208,46 @@ object MobSfNormalizer {
         }
     }
 }
+
+/**
+ * Makes a MobSF report safe to keep and to parse. MobSF writes its report with Python's json module, which emits the
+ * bare tokens NaN and Infinity (not JSON) for a missing score, so those become null. Credentials are then redacted
+ * value by value inside the parsed report: redacting the raw text could cut across a string's closing quote and
+ * leave a report that no longer parses.
+ */
+object MobSfReport {
+    fun sanitize(raw: String): String {
+        val strict = nonFiniteToNull(raw)
+        val parsed = Json.parse(strict)
+        return Json.stringify(redact(parsed))
+    }
+
+    private fun redact(value: JsonValue): JsonValue = when (value) {
+        is JsonValue.Str -> JsonValue.Str(Redaction.sanitize(value.value))
+        is JsonValue.Arr -> JsonValue.Arr(value.values.map(::redact).toMutableList())
+        is JsonValue.Obj -> JsonValue.Obj(LinkedHashMap(value.values.mapValues { (_, v) -> redact(v) }))
+        else -> value
+    }
+
+    /** Replaces NaN, Infinity and -Infinity outside strings with null. */
+    fun nonFiniteToNull(raw: String): String {
+        val out = StringBuilder(raw.length)
+        var i = 0
+        var inString = false
+        while (i < raw.length) {
+            val c = raw[i]
+            if (inString) {
+                out.append(c)
+                if (c == '\\' && i + 1 < raw.length) { out.append(raw[i + 1]); i += 2; continue }
+                if (c == '"') inString = false
+                i++
+                continue
+            }
+            if (c == '"') { inString = true; out.append(c); i++; continue }
+            val token = listOf("-Infinity", "Infinity", "NaN").firstOrNull { raw.startsWith(it, i) }
+            if (token != null) { out.append("null"); i += token.length; continue }
+            out.append(c); i++
+        }
+        return out.toString()
+    }
+}

@@ -51,7 +51,7 @@ object ScanPipeline {
         require(reportedVersion == pin.version) { "MobSF server version does not match the pin" }
         require(configDigest.matches(Regex("[0-9a-f]{64}"))) { "invalid MobSF config digest" }
         require(exitCode in setOf(0, 1)) { "invalid MobSF exit code" }
-        val safe = Redaction.sanitize(report)
+        val safe = MobSfReport.sanitize(report)
         require(!Redaction.containsSecret(safe)) { "MobSF report contains an unredacted secret" }
         val findings = MobSfAdapter.normalize(safe, sourceRoot)
         ScannerOutcome.Success(

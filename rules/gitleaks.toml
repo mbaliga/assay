@@ -57,3 +57,62 @@ paths = [
     '''(?i)(?:^|/)debug\.keystore$''',
     '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
 ]
+
+# Gitleaks' provider rules require the key to end at a quote, a space, a semicolon or the end of the
+# line. In Android resources (<string name="maps_key">AIza...</string>) and in buildConfigField
+# ("\"sk_live_...\"") a key ends at '<' or at '\', so those rules miss it. These rules match the same
+# key formats wherever the key ends. Each is provider-specific, so each blocks at SEV1 like Gitleaks'
+# own; the last one is low-confidence like generic-api-key.
+[[rules]]
+id = "assay-android-gcp-api-key"
+description = "A Google API key (AIza...) in Android resources or a build file."
+regex = '''\b(AIza[0-9A-Za-z_-]{35})(?:[^0-9A-Za-z_-]|$)'''
+keywords = ["aiza"]
+
+[[rules]]
+id = "assay-android-stripe-live-key"
+description = "A Stripe live secret or restricted key."
+regex = '''\b((?:sk|rk)_(?:live|prod)_[0-9A-Za-z]{10,99})(?:[^0-9A-Za-z]|$)'''
+keywords = ["sk_live", "rk_live", "sk_prod", "rk_prod"]
+
+[[rules]]
+id = "assay-android-openai-key"
+description = "An OpenAI API key."
+regex = '''\b(sk-(?:proj|svcacct|admin)-[0-9A-Za-z_-]{20,}|sk-[0-9A-Za-z]{20}T3BlbkFJ[0-9A-Za-z]{20})(?:[^0-9A-Za-z_-]|$)'''
+keywords = ["sk-proj", "sk-svcacct", "sk-admin", "t3blbkfj"]
+
+[[rules]]
+id = "assay-android-anthropic-key"
+description = "An Anthropic API key."
+regex = '''\b(sk-ant-(?:api|admin)\d{2}-[0-9A-Za-z_-]{80,})(?:[^0-9A-Za-z_-]|$)'''
+keywords = ["sk-ant-"]
+
+[[rules]]
+id = "assay-android-sendgrid-key"
+description = "A SendGrid API key."
+regex = '''\b(SG\.[0-9A-Za-z_-]{20,24}\.[0-9A-Za-z_-]{39,50})(?:[^0-9A-Za-z_-]|$)'''
+keywords = ["sg."]
+
+[[rules]]
+id = "assay-android-mapbox-secret-token"
+description = "A Mapbox secret token (sk.)."
+regex = '''\b(sk\.eyJ[0-9A-Za-z_-]{20,}\.[0-9A-Za-z_-]{20,})(?:[^0-9A-Za-z_.-]|$)'''
+keywords = ["sk.eyj"]
+
+[[rules]]
+id = "assay-android-twilio-api-key"
+description = "A Twilio API key SID."
+regex = '''\b(SK[0-9a-fA-F]{32})(?:[^0-9A-Za-z]|$)'''
+keywords = ["sk"]
+
+[[rules]]
+id = "assay-android-xml-secret-string"
+description = "A string resource named like a key, secret, token or password holding a high-entropy value."
+regex = '''(?i)<string\s+name\s*=\s*"[^"]*(?:api[_-]?key|secret|token|password|passwd|client[_-]?key|private[_-]?key)[^"]*"[^>]*>\s*([0-9A-Za-z_+/=.-]{16,})\s*</string>'''
+entropy = 3.5
+keywords = ["<string"]
+[[rules.allowlists]]
+description = "Assay: test source sets (low-confidence rule only)"
+paths = [
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+]

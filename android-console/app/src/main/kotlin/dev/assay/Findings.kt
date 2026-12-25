@@ -34,7 +34,7 @@ data class AuditFinding(
      * Mirrors the engine's SeverityPolicy.LOW_CONFIDENCE_SECRET_RULES.
      */
     val canBeMarkedNotASecret: Boolean get() = isSecret &&
-        (ruleId in LOW_CONFIDENCE_SECRET_RULES || (ruleId == "gcp-api-key" && (file == "google-services.json" || file.endsWith("/google-services.json"))))
+        (ruleId in LOW_CONFIDENCE_SECRET_RULES || ((ruleId == "gcp-api-key" || ruleId == "assay-android-gcp-api-key") && (file == "google-services.json" || file.endsWith("/google-services.json"))))
 
     /**
      * A finding whose evidence is a password or key: every secret, Assay's committed-password and admin-key rules, and
@@ -81,7 +81,7 @@ data class AuditFinding(
 
     companion object {
         const val SCANNER_GITLEAKS = "Gitleaks"
-        val LOW_CONFIDENCE_SECRET_RULES = setOf("generic-api-key")
+        val LOW_CONFIDENCE_SECRET_RULES = setOf("generic-api-key", "assay-android-xml-secret-string")
         val CREDENTIAL_RULES = setOf(
             "assay.android.gradle.signing-password-committed",
             "assay.android.gradle.groovy-signing-password-committed",

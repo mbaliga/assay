@@ -8,7 +8,7 @@ object SeverityPolicy {
      * still treated as secrets (SEV2, blocking) until a person marks one "not a secret" in the accepted-risk file.
      * Every other Gitleaks rule is provider-specific (AWS, GitHub, Stripe, private keys, ...) and is floored at SEV1.
      */
-    val LOW_CONFIDENCE_SECRET_RULES: Set<String> = setOf("generic-api-key")
+    val LOW_CONFIDENCE_SECRET_RULES: Set<String> = setOf("generic-api-key", "assay-android-xml-secret-string")
 
     fun isLowConfidenceSecret(finding: Finding): Boolean =
         finding.scanner == Scanner.GITLEAKS &&
@@ -21,7 +21,8 @@ object SeverityPolicy {
      * an AIza... key is a provider-format key and must be rotated.
      */
     fun isFirebaseClientKey(ruleId: String, file: String): Boolean =
-        ruleId == "gcp-api-key" && (file == "google-services.json" || file.endsWith("/google-services.json"))
+        (ruleId == "gcp-api-key" || ruleId == "assay-android-gcp-api-key") &&
+            (file == "google-services.json" || file.endsWith("/google-services.json"))
 
     fun map(finding: Finding): Severity {
         val generic = finding.securitySeverity?.let {

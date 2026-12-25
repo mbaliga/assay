@@ -498,6 +498,10 @@ class ConsoleViewModel(
             mutateView { it.copy(message = UiMessage("Findings about a password or key are never sent to a model.", true)) }
             return
         }
+        if (finding.scanner != "Semgrep") {
+            mutateView { it.copy(message = UiMessage("A fix can be proposed only for a code finding. Update or remove the library, or change the app, yourself.", true)) }
+            return
+        }
         mutateView { it.copy(proposeAsk = true, detail = fingerprint, message = null) }
     }
 
