@@ -560,6 +560,9 @@ fun main() {
         // A real key block inside one string is still redacted.
         val pem = "-----BEGIN PRIVATE KEY-----\\nMIIB" + "A".repeat(40) + "\\n-----END PRIVATE KEY-----"
         check(!MobSfReport.sanitize("""{"code_analysis":{"findings":{}},"k":"$pem"}""").contains("MIIB")) { "a key block in one value is redacted" }
+        // A report that is not JSON says so, with the text near the fault for the log.
+        val broken = runCatching { MobSfReport.sanitize("""{"a":[1,2 3]}""") }.exceptionOrNull()?.message.orEmpty()
+        check(broken.contains("not valid JSON") && broken.contains("near:")) { broken }
     }
 
     test("MobSF: a provider key in its secrets list blocks; each exported provider is its own blocking finding") {

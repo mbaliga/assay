@@ -265,7 +265,13 @@ object MobSfReport {
 
     fun sanitize(raw: String): String {
         val strict = nonFiniteToNull(raw)
-        val original = Json.parse(strict)
+        val original = try {
+            Json.parse(strict)
+        } catch (e: IllegalStateException) {
+            throw IllegalStateException("MobSF's report is not valid JSON (${e.message}${near(strict, e.message)})", e)
+        } catch (e: IllegalArgumentException) {
+            throw IllegalStateException("MobSF's report is not valid JSON (${e.message}${near(strict, e.message)})", e)
+        }
         val kinds = secretKinds(original)
         val parsed = if (original is JsonValue.Obj && kinds.isNotEmpty()) {
             JsonValue.Obj(LinkedHashMap(original.values).also { it[SECRET_KINDS_KEY] = JsonValue.Arr(kinds.map { k -> JsonValue.Str(k) }.toMutableList()) })
@@ -277,8 +283,34 @@ object MobSfReport {
         // A credential that only shows once the report is written out (split across a key and its value): redact the
         // written text as well, and keep it only if it still parses.
         val whole = Redaction.sanitize(redacted)
-        Json.parse(whole)
-        return whole
+        if (runCatching { Json.parse(whole) }.isSuccess) return whole
+        // Redacting the written text broke the JSON. Blank every string that names a credential instead, so the match
+        // can no longer be made across values, and keep that if nothing is left.
+        val blanked = Json.stringify(blankCredentialWords(redact(parsed)))
+        check(!Redaction.containsSecret(blanked)) {
+            "MobSF's report holds a credential that spans its values (${Redaction.secretKinds(blanked).joinToString()}), so it was not kept"
+        }
+        return blanked
+    }
+
+    private val CREDENTIAL_WORD = Regex("(?i)pass|pwd|secret|token|api[_.-]?key|credential|private[_.-]?key")
+
+    private fun blankCredentialWords(value: JsonValue): JsonValue = when (value) {
+        is JsonValue.Str -> if (CREDENTIAL_WORD.containsMatchIn(value.value)) JsonValue.Str("[REDACTED]") else value
+        is JsonValue.Arr -> JsonValue.Arr(value.values.map(::blankCredentialWords).toMutableList())
+        is JsonValue.Obj -> JsonValue.Obj(LinkedHashMap(value.values.entries.associate { (k, v) ->
+            (if (CREDENTIAL_WORD.containsMatchIn(k)) "[REDACTED]-${k.hashCode().toUInt()}" else k) to blankCredentialWords(v)
+        }))
+        else -> value
+    }
+
+    /** The text around a parse error's offset, redacted and with odd characters shown as '?', for the log. */
+    private fun near(text: String, message: String?): String {
+        val at = Regex("offset (\\d+)").find(message.orEmpty())?.groupValues?.get(1)?.toIntOrNull() ?: return ""
+        val from = (at - 40).coerceAtLeast(0)
+        val to = (at + 40).coerceAtMost(text.length)
+        val window = Redaction.sanitize(text.substring(from, to)).map { if (it.code in 0x20..0x7e) it else '?' }.joinToString("")
+        return "; near: $window"
     }
 
     private fun redact(value: JsonValue): JsonValue = when (value) {
