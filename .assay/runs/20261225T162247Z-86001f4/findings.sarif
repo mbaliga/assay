@@ -220,7 +220,7 @@
                 "region": {
                   "endLine": 1,
                   "snippet": {
-                    "text": "This flag allows anyone to backup your application data via adb. It allows users who have enabled USB debugging to copy application data off of the device."
+                    "text": "Application Data can be Backed up [android:allowBackup=true]. This flag allows anyone to backup your application data via adb. It allows users who have enabled USB debugging to copy application data off of the device."
                   },
                   "startLine": 1
                 }
@@ -228,10 +228,10 @@
             }
           ],
           "message": {
-            "text": "This flag allows anyone to backup your application data via adb. It allows users who have enabled USB debugging to copy application data off of the device."
+            "text": "Application Data can be Backed up [android:allowBackup=true]. This flag allows anyone to backup your application data via adb. It allows users who have enabled USB debugging to copy application data off of the device."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "e2f210e2bcaab5b579d37c839930ed7c4606cf8fb2df61f9375fd0057b07a6b5"
+            "assayFingerprint/v1": "dd7cc7c611b1d82aa845f1940baec83a36cfddfd3f6b136e0e13b79437c7a3e2"
           },
           "properties": {
             "assay.apkVariant": "release",
@@ -257,7 +257,7 @@
                 "region": {
                   "endLine": 1,
                   "snippet": {
-                    "text": "Debugging was enabled on the app which makes it easier for reverse engineers to hook a debugger to it. This allows dumping a stack trace and accessing debugging helper classes."
+                    "text": "Debug Enabled For App [android:debuggable=true]. Debugging was enabled on the app which makes it easier for reverse engineers to hook a debugger to it. This allows dumping a stack trace and accessing debugging helper classes."
                   },
                   "startLine": 1
                 }
@@ -265,10 +265,10 @@
             }
           ],
           "message": {
-            "text": "Debugging was enabled on the app which makes it easier for reverse engineers to hook a debugger to it. This allows dumping a stack trace and accessing debugging helper classes."
+            "text": "Debug Enabled For App [android:debuggable=true]. Debugging was enabled on the app which makes it easier for reverse engineers to hook a debugger to it. This allows dumping a stack trace and accessing debugging helper classes."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "22d8ec5b75f8bcc73aeb58e070963bc70a89860ac04661af81352a917a3320f7"
+            "assayFingerprint/v1": "1a3fdce470e269b0a804bee8926a0e90b931bcd150ab40df8b55742e3fe03e19"
           },
           "properties": {
             "assay.apkVariant": "release",
@@ -294,7 +294,7 @@
                 "region": {
                   "endLine": 1,
                   "snippet": {
-                    "text": "The app intends to use cleartext network traffic, such as cleartext HTTP, FTP stacks, DownloadManager, and MediaPlayer. The default value for apps that target API level 27 or lower is \"true\". Apps that target API level 28 or higher default to \"false\". The key reason for avoiding cleartext traffic is the lack of confidentiality, authenticity, and protections against tampering; a network attacker can eavesdrop on transmitted data and also modify it without being detected."
+                    "text": "Clear text traffic is Enabled For App[android:usesCleartextTraffic=true]. The app intends to use cleartext network traffic, such as cleartext HTTP, FTP stacks, DownloadManager, and MediaPlayer. The default value for apps that target API level 27 or lower is \"true\". Apps that target API level 28 or higher default to \"false\". The key reason for avoiding cleartext traffic is the lack of confidentiality, authenticity, and protections against tampering; a network attacker can eavesdrop on transmitted data and also modify it without being detected."
                   },
                   "startLine": 1
                 }
@@ -302,10 +302,10 @@
             }
           ],
           "message": {
-            "text": "The app intends to use cleartext network traffic, such as cleartext HTTP, FTP stacks, DownloadManager, and MediaPlayer. The default value for apps that target API level 27 or lower is \"true\". Apps that target API level 28 or higher default to \"false\". The key reason for avoiding cleartext traffic is the lack of confidentiality, authenticity, and protections against tampering; a network attacker can eavesdrop on transmitted data and also modify it without being detected."
+            "text": "Clear text traffic is Enabled For App[android:usesCleartextTraffic=true]. The app intends to use cleartext network traffic, such as cleartext HTTP, FTP stacks, DownloadManager, and MediaPlayer. The default value for apps that target API level 27 or lower is \"true\". Apps that target API level 28 or higher default to \"false\". The key reason for avoiding cleartext traffic is the lack of confidentiality, authenticity, and protections against tampering; a network attacker can eavesdrop on transmitted data and also modify it without being detected."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "542b37cad0060597622d93a7e4db7691c5de86491bde1ec4d7a5dd9959cd9570"
+            "assayFingerprint/v1": "b7a7bcd1f978ddf699f12c78fc6cbf97191f23065d5c749000a56ecfa0a21f80"
           },
           "properties": {
             "assay.apkVariant": "release",
@@ -3252,11 +3252,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 58,
+                  "endLine": 60,
                   "snippet": {
                     "text": "val objectVerifier = object : HostnameVerifier { override fun verify(hostname: String?, session: SSLSession?) = true } // finding"
                   },
-                  "startLine": 58
+                  "startLine": 60
                 }
               }
             }
@@ -3265,7 +3265,7 @@
             "text": "The hostname verifier accepts every host, so TLS can be intercepted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "5b73c68630c4d86640eb13eab0aea95c2bfd3626767cd99b12e06e70356d8060"
+            "assayFingerprint/v1": "b27482ee602d0f9a0bfbc5e6bef5f67aac918630512da1c83676a61824863108"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3286,11 +3286,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 63,
+                  "endLine": 65,
                   "snippet": {
                     "text": "    override fun verify(hostname: String?, session: SSLSession?): Boolean { // finding\n        return true\n    }"
                   },
-                  "startLine": 61
+                  "startLine": 63
                 }
               }
             }
@@ -3299,7 +3299,7 @@
             "text": "The hostname verifier accepts every host, so TLS can be intercepted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "e904f40d9ea55dd1299f07b4e7d3c80cd11c7e38e3a2b3cd86149ecd861c813e"
+            "assayFingerprint/v1": "fb78f8dfac7e70af7555c9f6d37b33463f66f831dd02aa6c85df907b739b3b80"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3320,11 +3320,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 67,
+                  "endLine": 69,
                   "snippet": {
                     "text": "    override fun verify(hostname: String, session: SSLSession): Boolean = true // finding"
                   },
-                  "startLine": 67
+                  "startLine": 69
                 }
               }
             }
@@ -3333,7 +3333,7 @@
             "text": "The hostname verifier accepts every host, so TLS can be intercepted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "8ceb66044aa84353511ee8423adec8125c5f8d1e408e42862fad54a8fb6407a5"
+            "assayFingerprint/v1": "5dc366c5cd40a640fb5dfee07aa07b6a395e94f679c7be0a57e6374c988be66c"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3558,11 +3558,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 37,
+                  "endLine": 39,
                   "snippet": {
                     "text": "    override fun checkServerTrusted(chain: Array<X509Certificate>?, authType: String?) = Unit // finding"
                   },
-                  "startLine": 37
+                  "startLine": 39
                 }
               }
             }
@@ -3571,7 +3571,7 @@
             "text": "checkServerTrusted accepts every certificate, so TLS can be intercepted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "abb428b7f7326188c0b52a317af848bacf3750a89861d9093406cf807f4690ad"
+            "assayFingerprint/v1": "aa381244b67f86c442a1729ac377c5e1f41aa252807f0c21392879bedf53b8a4"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3660,11 +3660,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 30,
+                  "endLine": 32,
                   "snippet": {
                     "text": "    w?.settings?.apply { allowUniversalAccessFromFileURLs = true } // finding"
                   },
-                  "startLine": 30
+                  "startLine": 32
                 }
               }
             }
@@ -3673,7 +3673,7 @@
             "text": "WebView lets file:// pages read other files or any origin; a loaded page can read app data."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "924530c325b13e2abf91d7fd696e20fcf323e3a3781cdae979ab4f5c7db9d6cd"
+            "assayFingerprint/v1": "839a5bf49c7a3949a0784894143e610e08ddb341c2c1f0aee295c0921021fb16"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3694,11 +3694,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 31,
+                  "endLine": 33,
                   "snippet": {
                     "text": "    with(w!!.settings) { allowFileAccessFromFileURLs = true } // finding"
                   },
-                  "startLine": 31
+                  "startLine": 33
                 }
               }
             }
@@ -3707,7 +3707,7 @@
             "text": "WebView lets file:// pages read other files or any origin; a loaded page can read app data."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "a9880d76b01c03dd055460178ac9238bc34e28fa9f69aa93c082c16d720f0092"
+            "assayFingerprint/v1": "d1f2c8d6e4d64c3bf1e6422d95dde7c0dfd773ae1a25c4104e2b8a3ab1293a9e"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3796,11 +3796,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 29,
+                  "endLine": 31,
                   "snippet": {
                     "text": "    w?.addJavascriptInterface(Any(), \"bridge\") // finding"
                   },
-                  "startLine": 29
+                  "startLine": 31
                 }
               }
             }
@@ -3809,7 +3809,7 @@
             "text": "addJavascriptInterface exposes native methods to web content."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "658ba0f659a02fcd059bdf07e8b23ab2572a8109bf30a30c5fc87ebcdda7f332"
+            "assayFingerprint/v1": "96f8f709c0ea67820a73de35f8d44586525ae14c73cfdd716e325189e407907e"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3861,6 +3861,40 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
+                  "uri": "kotlin-fixture/IdiomaticKotlin.kt"
+                },
+                "region": {
+                  "endLine": 94,
+                  "snippet": {
+                    "text": "    web.loadUrl(launch.data.toString()) // finding"
+                  },
+                  "startLine": 94
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "deb3270969eb5efb180a85446e551966a67ef452c3bc3fec97cd5ec4dc7e728a"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.webview-loads-intent-data",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.webview-loads-intent-data"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
                   "uri": "kotlin-fixture/InsecureReleaseKotlin.kt"
                 },
                 "region": {
@@ -3898,11 +3932,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 49,
+                  "endLine": 51,
                   "snippet": {
                     "text": "        intent.data?.let { w.loadUrl(it.toString()) } // finding"
                   },
-                  "startLine": 49
+                  "startLine": 51
                 }
               }
             }
@@ -3911,7 +3945,7 @@
             "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "7d65cbc47440e313a362cc3e318798755cf78bcfe3ebdd9112db20342b266f9b"
+            "assayFingerprint/v1": "010fae6b461cab8bcf88bcf9a9797bb2c4dacd653046d1454ce0d97b86948d25"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3932,11 +3966,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 54,
+                  "endLine": 56,
                   "snippet": {
                     "text": "        val target = intent.getStringExtra(\"url\") ?: return\n        w.loadUrl(target) // finding (reported on the val line above)"
                   },
-                  "startLine": 53
+                  "startLine": 55
                 }
               }
             }
@@ -3945,7 +3979,177 @@
             "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "ca252f772372f185b5f75d4110f76954b5685f5a4938882ce5596f359f228bc5"
+            "assayFingerprint/v1": "c25254d641baa91bc10c644ab953fcc141c0919deb91856dbbaad7a399a385e7"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/IdiomaticKotlin.kt"
+                },
+                "region": {
+                  "endLine": 83,
+                  "snippet": {
+                    "text": "    fun query() { intent.data?.getQueryParameter(\"url\")?.let { web.loadUrl(it) } } // finding"
+                  },
+                  "startLine": 83
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "f5afc16fd96371d8cd91757c4b7dad808c980fc0fcbbf82e884029fdf131e493"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/IdiomaticKotlin.kt"
+                },
+                "region": {
+                  "endLine": 86,
+                  "snippet": {
+                    "text": "        val url = intent.data?.getQueryParameter(\"url\") ?: return // finding\n        web.loadUrl(url)"
+                  },
+                  "startLine": 85
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "44c9947943162aa006926f1fa155de4a9dd2ef1bf89b31d85d9e952474db8ecb"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/IdiomaticKotlin.kt"
+                },
+                "region": {
+                  "endLine": 88,
+                  "snippet": {
+                    "text": "    fun nullableIntent() { intent?.data?.let { web.loadUrl(it.toString()) } } // finding"
+                  },
+                  "startLine": 88
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "11ed50d1513ed74ed51cb2abdb9acf20a7a793e0dc8be007c7116b8ea22ec724"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/IdiomaticKotlin.kt"
+                },
+                "region": {
+                  "endLine": 89,
+                  "snippet": {
+                    "text": "    fun asString() { intent.data?.toString()?.let { web.loadUrl(it) } } // finding"
+                  },
+                  "startLine": 89
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "3957299d33d763575cb414c883d193d7091943aead31d34270fad05f645323ab"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/IdiomaticKotlin.kt"
+                },
+                "region": {
+                  "endLine": 94,
+                  "snippet": {
+                    "text": "    web.loadUrl(launch.data.toString()) // finding"
+                  },
+                  "startLine": 94
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "ec6d3fcd3ebd79f15714d4fbf18a70e32574d34bb4c73e7868ba56f30cd52b5a"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4000,11 +4204,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 17,
+                  "endLine": 19,
                   "snippet": {
                     "text": "    override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) { handler?.proceed() } // finding"
                   },
-                  "startLine": 17
+                  "startLine": 19
                 }
               }
             }
@@ -4013,7 +4217,7 @@
             "text": "onReceivedSslError calls proceed(), so the WebView accepts any certificate and TLS can be intercepted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "549caf26f2b991216e827ae4fc4e506eff1fd70bde284aed89f398d28155e3b6"
+            "assayFingerprint/v1": "e7dfd11456b33e328a2526551efeed6abbc28f84f3d047ef9caeb453ec1bccd9"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4034,11 +4238,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 21,
+                  "endLine": 23,
                   "snippet": {
                     "text": "    override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) = handler.proceed() // finding"
                   },
-                  "startLine": 21
+                  "startLine": 23
                 }
               }
             }
@@ -4047,7 +4251,7 @@
             "text": "onReceivedSslError calls proceed(), so the WebView accepts any certificate and TLS can be intercepted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "badd40085b6088646987529167b04bfffafb82240a3ca5643a6e7ab207011408"
+            "assayFingerprint/v1": "b3ed4e3dcd4fb46d51221f8c244b66247db00aec6e81d1813c07263820627f1a"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4102,11 +4306,11 @@
                   "uri": "kotlin-fixture/IdiomaticKotlin.kt"
                 },
                 "region": {
-                  "endLine": 75,
+                  "endLine": 77,
                   "snippet": {
                     "text": "    fun open() = getSharedPreferences(\"p\", MODE_WORLD_READABLE) // finding"
                   },
-                  "startLine": 75
+                  "startLine": 77
                 }
               }
             }
@@ -4115,7 +4319,7 @@
             "text": "World-readable or world-writable files can be read or changed by any app."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "39a74cc7fc81c29ff42b2d5aa74f9acfc436269ef01a8b9b87d9c8adf894e000"
+            "assayFingerprint/v1": "5c1d6599544ed01fc369fc0d1e999d4267b6483c0d8dbd36a08f6d90750e90d6"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -5381,7 +5585,7 @@
                 "security-severity": "5.0"
               },
               "shortDescription": {
-                "text": "This flag allows anyone to backup your application data via adb. It allows users who have enabled USB debugging to copy application data off of the device."
+                "text": "Application Data can be Backed up [android:allowBackup=true]. This flag allows anyone to backup your application data via adb. It allows users who have enabled USB debugging to copy application data off of the device."
               }
             },
             {
@@ -5394,7 +5598,7 @@
                 "security-severity": "8.0"
               },
               "shortDescription": {
-                "text": "Debugging was enabled on the app which makes it easier for reverse engineers to hook a debugger to it. This allows dumping a stack trace and accessing debugging helper classes."
+                "text": "Debug Enabled For App [android:debuggable=true]. Debugging was enabled on the app which makes it easier for reverse engineers to hook a debugger to it. This allows dumping a stack trace and accessing debugging helper classes."
               }
             },
             {
@@ -5934,7 +6138,7 @@
                 "security-severity": "8.0"
               },
               "shortDescription": {
-                "text": "The app intends to use cleartext network traffic, such as cleartext HTTP, FTP stacks, DownloadManager, and MediaPlayer. The default value for apps that target API level 27 or lower is \"true\". Apps that target API level 28 or higher default to \"false\". The key reason for avoiding cleartext traffic is the lack of confidentiality, authenticity, and protections against tampering; a network attacker can eavesdrop on transmitted data and also modify it without being detected."
+                "text": "Clear text traffic is Enabled For App[android:usesCleartextTraffic=true]. The app intends to use cleartext network traffic, such as cleartext HTTP, FTP stacks, DownloadManager, and MediaPlayer. The default value for apps that target API level 27 or lower is \"true\". Apps that target API level 28 or higher default to \"false\". The key reason for avoiding cleartext traffic is the lack of confidentiality, authenticity, and protections against tampering; a network attacker can eavesdrop on transmitted data and also modify it without being detected."
               }
             },
             {
