@@ -28,7 +28,7 @@
     <string name="local_finding_cleartext_title">Cleartext traffic is allowed</string>
     <string name="local_finding_cleartext_body">The application permits unencrypted network traffic. Confirm that production traffic is restricted to protected transports.</string>
     <string name="local_finding_exported_title">Exported components need review</string>
-    <string name="local_finding_exported_body">%1$d exported components do not declare a guarding permission. Some may be intentional, but each entry should be reviewed.</string>
+    <string name="local_finding_exported_body">%1$d exported services, receivers or providers do not declare a guarding permission, so any app can start them in the background. Some may be intentional, but each entry should be reviewed. Exported screens, like the launcher, are counted but not flagged.</string>
     <string name="local_finding_broad_permissions_title">Broad platform access requested</string>
     <string name="local_finding_broad_permissions_body">The APK requests %1$d broad or special-access permissions that warrant explicit product and security review.</string>
     <string name="local_finding_dangerous_permissions_title">Runtime-sensitive permissions requested</string>
