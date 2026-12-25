@@ -193,6 +193,12 @@ fun main() {
         val skippedGap = ReleaseCheck.semgrepGap(sarif("Syntax error" to rest), root)
         check(skippedGap != null && skippedGap.contains("app/B.kt") && skippedGap.contains("skipped") && !skippedGap.contains(root.toString())) { skippedGap.toString() }
         check(ReleaseCheck.semgrepGap(sarif("Lexical error" to "Lexical error at line $root/C.kt:9: unrecognized symbol"), root)?.contains("C.kt") == true) { "a skip of unknown size is a gap" }
+        // A file in which no blocking rule's subject appears could not have hidden a blocking finding: no gap.
+        Files.createDirectories(root.resolve("app"))
+        Files.writeString(root.resolve("app/Plain.kt"), "fun pick(x: Int) = when (x) {\n    in 0..9 -> \"small\"\n    else -> \"big\"\n}\n")
+        Files.writeString(root.resolve("app/Web.kt"), "fun f(w: WebView) = when (w) {\n    is X if ok -> w.addJavascriptInterface(Any(), \"a\")\n    else -> Unit\n}\n")
+        check(ReleaseCheck.semgrepGap(sarif("Syntax error" to "Syntax error at line $root/app/Plain.kt:2:\\n `->` was unexpected"), root) == null)
+        check(ReleaseCheck.semgrepGap(sarif("Syntax error" to "Syntax error at line $root/app/Web.kt:2:\\n `->` was unexpected"), root)?.contains("app/Web.kt") == true)
         val gap = ReleaseCheck.semgrepGap(sarif("Timeout" to "Timeout when running no-log on $root/src/Big.kt:\\n "), root)
         check(gap != null && gap.contains("src/Big.kt") && !gap.contains(root.toString())) { gap.toString() }
         check(ReleaseCheck.semgrepGap(sarif(ok = false), root) != null) { "an unsuccessful run is a gap" }
@@ -546,6 +552,29 @@ fun main() {
         val hook = "https://hooks.slack.com/services/" + "T0000/B0000/" + "x".repeat(24)
         val keyed = MobSfReport.sanitize("""{"urls":{"$hook":["a/B.java"]},"code_analysis":{"findings":{}}}""")
         check(!keyed.contains(hook) && !Redaction.containsSecret(keyed)) { keyed }
+    }
+
+    test("every blocking code rule is one ReleaseCheck.BLOCKING_SUBJECTS was written for") {
+        // A new blocking Kotlin, Java or JSON rule must have its subject added to BLOCKING_SUBJECTS, or a parse error
+        // in a file holding only that subject would not be a gap. Update this list when you do.
+        val known = setOf(
+            "assay.android.gradle.release-debuggable", "assay.android.gradle.signing-password-committed",
+            "assay.android.java.hostname-verifier-always-true", "assay.android.java.trust-all-certificates",
+            "assay.android.java.webview-file-url-access", "assay.android.java.webview-loads-intent-data",
+            "assay.android.java.webview-ssl-error-proceed", "assay.android.java.world-readable-file",
+            "assay.android.kotlin.hostname-verifier-always-true", "assay.android.kotlin.pending-intent-mutable-implicit",
+            "assay.android.kotlin.trust-all-certificates", "assay.android.kotlin.webview-file-url-access",
+            "assay.android.kotlin.webview-javascript-interface", "assay.android.kotlin.webview-loads-intent-data",
+            "assay.android.kotlin.webview-loads-intent-data-idiom", "assay.android.kotlin.webview-ssl-error-proceed",
+            "assay.android.kotlin.world-readable-file", "assay.android.webview-javascript-interface",
+            "assay.backend.admin-key-in-client", "assay.backend.service-account-key-file",
+        )
+        val rules = Files.readString(Path.of("rules/android-baseline.yml")).split(Regex("(?m)^  - id: ")).drop(1)
+        val blockingCode = rules.filter { block ->
+            Regex("(?m)^    severity: ERROR\\s*$").containsMatchIn(block) &&
+                Regex("(?m)^    languages: \\[([^\\]]*)\\]").find(block)?.groupValues?.get(1).orEmpty().split(',').map(String::trim).any { it in setOf("kotlin", "java", "json") }
+        }.map { it.lineSequence().first().trim() }.toSet()
+        check(blockingCode == known) { "blocking code rules changed; update BLOCKING_SUBJECTS and this list: ${blockingCode - known} added, ${known - blockingCode} removed" }
     }
 
     test("assay audit CLI rejects an unknown --apk-variant") {

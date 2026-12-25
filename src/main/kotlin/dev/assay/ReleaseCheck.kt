@@ -63,9 +63,13 @@ object ReleaseCheck {
      * Semgrep reports, in its SARIF, the checks it could not finish (a rule that timed out on a file, a file it ran out
      * of memory on) and still exits as if the scan were complete. Those files were not fully checked, so they are a gap.
      *
-     * Every syntax or lexical error is a gap too, naming the file. Semgrep quotes only part of what it could not
-     * parse: newer Kotlin syntax can make it skip the rest of a file (a multi-dollar string) or a whole branch while
-     * quoting one line (a `when` guard), and the code it skipped was never checked.
+     * A syntax or lexical error is a gap too, naming the file, unless the file holds nothing any blocking rule looks
+     * for. Semgrep quotes only part of what it could not parse: newer Kotlin syntax can make it skip the rest of a file
+     * (a multi-dollar string) or a whole branch while quoting one line (a `when` guard), so the extent of a skip is
+     * unknown. Its parser also stumbles on ordinary Kotlin now and then (a `->` or a `<` in real apps), and a file in
+     * which no blocking rule's subject appears at all (no WebView, TLS, file-mode, PendingIntent, signing or admin-key
+     * code) could not have produced a blocking finding, skipped part or not, so that file is no gap. A file that can't
+     * be read is a gap.
      */
     fun semgrepGap(rawSarif: String?, root: Path): String? {
         val runs = rawSarif?.let { raw -> runCatching { Json.parse(raw).requireObject().value("runs") as? JsonValue.Arr }.getOrNull() }
@@ -78,7 +82,8 @@ object ReleaseCheck {
             .map { n -> ((n.value("descriptor") as? JsonValue.Obj)?.stringOrNull("id").orEmpty()) to ((n.value("message") as? JsonValue.Obj)?.stringOrNull("text").orEmpty()) }
         val prefix = root.toAbsolutePath().normalize().toString().trimEnd('/') + "/"
         val parse = notes.filter { (id, _) -> id.equals("Syntax error", ignoreCase = true) || id.equals("Lexical error", ignoreCase = true) }
-        val skipped = parse.mapNotNull { (_, text) -> skippedRegion(text) }.map { it.removePrefix(prefix) }.distinct()
+        val skipped = parse.map { (_, text) -> skippedRegion(text) }.map { it.removePrefix(prefix) }.distinct()
+            .filter { file -> mayHideBlockingFinding(root, file) }
         val unfinished = notes.filterNot { it in parse }
         val unfinishedFiles = unfinished.mapNotNull { (_, text) -> SEMGREP_FILE.find(text)?.groupValues?.get(1)?.removePrefix(prefix) }.distinct()
         fun list(files: List<String>) = files.take(3).joinToString(", ") + if (files.size > 3) " and ${files.size - 3} more" else ""
@@ -118,6 +123,23 @@ object ReleaseCheck {
                 }
             }
     }.getOrElse { emptyList() }
+
+    // What any blocking (ERROR) Kotlin, Java or JSON rule in rules/android-baseline.yml looks for. A file with none of
+    // these could not have produced a blocking finding however much of it Semgrep skipped. Kept beside the rules:
+    // sample-e2e checks every blocking rule's fixture contains one of them.
+    val BLOCKING_SUBJECTS = Regex(
+        "(?i)addJavascriptInterface|FileAccessFromFileURLs|checkServerTrusted|HostnameVerifier|onReceivedSslError|" +
+            "\\.proceed\\(|loadUrl|MODE_WORLD_|debuggable|storePassword|keyPassword|FLAG_MUTABLE|PendingIntent|private_key|" +
+            "service_?role|admin_?(?:api_?)?(?:key|secret)|master_?key|server_?(?:api_?)?key|secret_?key",
+    )
+
+    private fun mayHideBlockingFinding(root: Path, file: String): Boolean {
+        if (file == "a file") return true
+        val path = root.toAbsolutePath().normalize().resolve(file).normalize()
+        if (!path.startsWith(root.toAbsolutePath().normalize())) return true
+        val text = runCatching { Files.readString(path) }.getOrNull() ?: return true
+        return BLOCKING_SUBJECTS.containsMatchIn(text)
+    }
 
     /** The file of a Semgrep parse error ("Syntax error at line FILE:LINE: ..."), or "a file" when it names none. */
     private fun skippedRegion(text: String): String =
