@@ -233,6 +233,7 @@ object CachedResultCodec {
     private fun index(i: FindingsIndex) = JSONObject().put("runId", i.runId).put("sourceCommit", i.sourceCommit).put("completeness", i.completeness)
         .put("explanation", i.explanation ?: JSONObject.NULL).put("finishedAt", i.finishedAt)
         .put("findingsPath", i.findingsPath ?: JSONObject.NULL).put("findingsSha256", i.findingsSha256 ?: JSONObject.NULL).put("findingsCount", i.findingsCount)
+        .put("toolVersion", i.toolVersion ?: JSONObject.NULL)
 
     private fun index(o: JSONObject): FindingsIndex {
         val completeness = o.getString("completeness")
@@ -242,6 +243,8 @@ object CachedResultCodec {
             if (o.isNull("explanation")) null else o.getString("explanation"), o.getString("finishedAt"),
             if (o.isNull("findingsPath")) null else o.getString("findingsPath"),
             if (o.isNull("findingsSha256")) null else o.getString("findingsSha256"), o.getInt("findingsCount"),
+            // Absent in caches written before the app read the engine version: unknown, so not Ready until reloaded.
+            toolVersion = if (!o.has("toolVersion") || o.isNull("toolVersion")) null else o.getString("toolVersion"),
         )
     }
 

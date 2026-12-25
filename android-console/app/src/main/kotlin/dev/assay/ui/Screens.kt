@@ -121,6 +121,9 @@ interface ConsoleActions {
     fun selectTarget(key: String)
     fun checkWorkflow(key: String)
     fun proposeWorkflow(key: String)
+
+    /** Opens a pull request that points the app's Assay workflow at the engine this app was built for. */
+    fun updateWorkflow(key: String)
     fun runAudit(key: String, scanners: String, buildApk: Boolean)
     fun refresh(key: String)
     fun loadCandidates(key: String)

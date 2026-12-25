@@ -14,6 +14,7 @@ object DemoData {
     private fun index(runId: String, completeness: String, explanation: String?, count: Int) = FindingsIndex(
         runId = runId, sourceCommit = "e".repeat(40), completeness = completeness, explanation = explanation,
         finishedAt = "2026-12-20T09:14:00Z", findingsPath = "findings.sarif", findingsSha256 = "f".repeat(64), findingsCount = count,
+        toolVersion = ReleaseVerdicts.MIN_ENGINE_VERSION,
     )
 
     /**

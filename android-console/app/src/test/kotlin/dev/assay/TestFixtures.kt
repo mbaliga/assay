@@ -245,6 +245,7 @@ object TestFixtures {
         override fun selectTarget(key: String) = Unit
         override fun checkWorkflow(key: String) = Unit
         override fun proposeWorkflow(key: String) = Unit
+        override fun updateWorkflow(key: String) = Unit
         override fun runAudit(key: String, scanners: String, buildApk: Boolean) = Unit
         override fun refresh(key: String) = Unit
         override fun loadCandidates(key: String) = Unit

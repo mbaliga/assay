@@ -19,6 +19,7 @@ enum class NextStep(val label: String) {
     RECONNECT("Reconnect GitHub"),
     ADD_WORKFLOW("Add the workflow"),
     RUN_CHECK("Run a release check"),
+    UPDATE_WORKFLOW("Update the workflow"),
     RETRY("Try again"),
     UPGRADE("Unlock with Pro"),
 }
@@ -58,6 +59,24 @@ enum class ProLock(val text: String) {
 }
 
 object ReleaseVerdicts {
+    /**
+     * The oldest engine whose results can read Ready: the one [ConsoleViewModel.ASSAY_REF] runs. An older engine
+     * misses checks this app's verdict relies on (secrets on one line, Semgrep's skipped files, unscanned APKs), so
+     * its Ready is never taken at its word.
+     */
+    const val MIN_ENGINE_VERSION = "1.2.0"
+
+    fun engineIsCurrent(version: String?): Boolean {
+        fun parts(v: String) = v.substringBefore('-').substringBefore('+').split('.').map { it.toIntOrNull() ?: return null }
+        val have = version?.let(::parts) ?: return false
+        val need = parts(MIN_ENGINE_VERSION) ?: return false
+        for (i in 0 until maxOf(have.size, need.size)) {
+            val a = have.getOrElse(i) { 0 }; val b = need.getOrElse(i) { 0 }
+            if (a != b) return a > b
+        }
+        return true
+    }
+
     private val BLOCKING = setOf("SEV1", "SEV2")
     private val SCANNER_WORDS = Regex("^(gitleaks|semgrep|osv|mobsf)\\b")
 
@@ -89,9 +108,11 @@ object ReleaseVerdicts {
                 coverage == null -> listOf("this run does not record which scanners ran, so it cannot be called ready; run the check again")
                 else -> coverage.notRequested.map { "$it was not part of this check" }
             }
+        val engineCurrent = engineIsCurrent(index.toolVersion)
         val verdict = when {
             blocking.isNotEmpty() -> Verdict.NOT_READY
             !complete -> Verdict.NOT_CHECKED
+            !engineCurrent -> Verdict.NOT_CHECKED
             else -> Verdict.READY
         }
         val reason = when (verdict) {
@@ -100,7 +121,12 @@ object ReleaseVerdicts {
                 "${count(blocking.size, "blocking finding")}, the worst a ${first.severity} ${first.scanner} finding (${first.ruleId})." +
                     if (!complete) " Part of the check also did not run." else ""
             }
-            Verdict.NOT_CHECKED -> "Part of the check did not run, so this build cannot be called ready: ${gaps.firstOrNull() ?: "the engine gave no detail"}."
+            Verdict.NOT_CHECKED -> if (complete && !engineCurrent) {
+                "This result came from an older Assay workflow (engine ${index.toolVersion ?: "of unknown version"}), which misses " +
+                    "checks this app relies on, so it cannot be called ready. Update the workflow, then run the check again."
+            } else {
+                "Part of the check did not run, so this build cannot be called ready: ${gaps.firstOrNull() ?: "the engine gave no detail"}."
+            }
             Verdict.READY -> buildString {
                 append("All four scanners ran and nothing blocks this release.")
                 if (toReview.isNotEmpty()) append(" ${count(toReview.size, "finding")} to review.")
@@ -114,8 +140,9 @@ object ReleaseVerdicts {
             toReview = toReview,
             accepted = accepted,
             notChecked = gaps,
-            nextStep = when (verdict) {
-                Verdict.NOT_CHECKED -> NextStep.RUN_CHECK
+            nextStep = when {
+                verdict == Verdict.NOT_CHECKED && !engineCurrent -> NextStep.UPDATE_WORKFLOW
+                verdict == Verdict.NOT_CHECKED -> NextStep.RUN_CHECK
                 else -> null
             },
             runId = index.runId,

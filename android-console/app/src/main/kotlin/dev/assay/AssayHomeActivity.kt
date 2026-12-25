@@ -74,6 +74,7 @@ class AssayHomeActivity : ComponentActivity() {
         override fun selectTarget(key: String) = viewModel.selectTarget(key)
         override fun checkWorkflow(key: String) = viewModel.checkWorkflow(key)
         override fun proposeWorkflow(key: String) = viewModel.proposeWorkflow(key)
+        override fun updateWorkflow(key: String) = viewModel.updateWorkflow(key)
         override fun runAudit(key: String, scanners: String, buildApk: Boolean) = viewModel.runAudit(key, scanners, buildApk)
         override fun refresh(key: String) = viewModel.refresh(key)
         override fun loadCandidates(key: String) = viewModel.loadCandidates(key)

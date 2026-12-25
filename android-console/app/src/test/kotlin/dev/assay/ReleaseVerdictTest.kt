@@ -21,8 +21,9 @@ class ReleaseVerdictTest {
         accepted: List<AuditFinding> = emptyList(),
         expired: List<AuditFinding> = emptyList(),
         scanners: ScannerCoverage? = ScannerCoverage.ALL,
+        toolVersion: String? = ReleaseVerdicts.MIN_ENGINE_VERSION,
     ) = FindingsSnapshot(
-        FindingsIndex("20261222T000000Z-aaaaaaa", sha, completeness, explanation, "2026-12-22T00:10:00Z", "findings.sarif", "b".repeat(64), findings.size),
+        FindingsIndex("20261222T000000Z-aaaaaaa", sha, completeness, explanation, "2026-12-22T00:10:00Z", "findings.sarif", "b".repeat(64), findings.size, toolVersion),
         findings, null, null, sha,
         AcceptedRiskReport(
             accepted.associate { it.fingerprint to AcceptedRiskEntry(it.fingerprint, "a reason that is long enough", "human:octocat", "2026-12-01", "2099-03-01") },
@@ -31,6 +32,26 @@ class ReleaseVerdictTest {
         ),
         scanners,
     )
+
+    @Test
+    fun `a result from an engine older than the app's is Not checked, with the workflow update as the next step`() {
+        listOf("1.1.0", null, "garbage").forEach { v ->
+            val r = ReleaseVerdicts.of(snapshot(emptyList(), toolVersion = v))
+            assertEquals(Verdict.NOT_CHECKED, r.verdict)
+            assertEquals(NextStep.UPDATE_WORKFLOW, r.nextStep)
+        }
+        assertEquals(Verdict.READY, ReleaseVerdicts.of(snapshot(emptyList(), toolVersion = "1.10.0")).verdict)
+        assertEquals(Verdict.READY, ReleaseVerdicts.of(snapshot(emptyList(), toolVersion = ReleaseVerdicts.MIN_ENGINE_VERSION)).verdict)
+        // An older engine's blocking finding is still real.
+        assertEquals(Verdict.NOT_READY, ReleaseVerdicts.of(snapshot(listOf(f(1, "SEV1")), toolVersion = "1.1.0")).verdict)
+    }
+
+    @Test
+    fun `an update keeps the runner label the installed workflow uses`() {
+        assertEquals("my-runner", CallerWorkflow.runnerLabelIn(CallerWorkflow.render("a".repeat(40), "my-runner")))
+        assertEquals(CallerWorkflow.HOSTED_RUNNER, CallerWorkflow.runnerLabelIn(CallerWorkflow.render("a".repeat(40))))
+        assertEquals(null, CallerWorkflow.runnerLabelIn("name: x\n"))
+    }
 
     @Test
     fun `complete with nothing above SEV3 is ready, and SEV3 and SEV4 are listed to review`() {

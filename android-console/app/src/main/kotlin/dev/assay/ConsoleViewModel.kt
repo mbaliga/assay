@@ -1125,6 +1125,26 @@ class ConsoleViewModel(
         update(key) { it.copy(hasWorkflow = true, message = UiMessage("Pull request opened. Review and merge it in GitHub.", false, url)) }
     }
 
+    /**
+     * Opens a pull request that rewrites the app's Assay workflow to call the engine this app was built for
+     * ([ASSAY_REF]). Results from an older engine read Not checked until it is merged and a check has run again.
+     * The runner label already in the file is kept.
+     */
+    @NetworkAction
+    fun updateWorkflow(key: String) = withTarget(key) { target ->
+        val url = client.proposeFileChange(
+            target.repo,
+            CallerWorkflow.PATH,
+            branchPrefix = "assay/update-audit-workflow",
+            commitMessage = "Update the Assay audit workflow",
+            title = "Update the Assay audit workflow",
+            body = "Points `${CallerWorkflow.PATH}` at Assay ${ASSAY_REF.take(7)}, the engine this version of the Assay app " +
+                "reads. Results from the older engine read Not checked until this is merged and the check runs again.\n\n" +
+                "Review it before merging. Nothing runs until someone starts it.",
+        ) { current -> CallerWorkflow.render(ASSAY_REF, current?.let(CallerWorkflow::runnerLabelIn) ?: CallerWorkflow.HOSTED_RUNNER) }
+        update(key) { it.copy(hasWorkflow = true, message = UiMessage("Pull request opened. Review and merge it in GitHub, then run the check again.", false, url)) }
+    }
+
     @NetworkAction
     fun runAudit(key: String, scanners: String, buildApk: Boolean) = withTarget(key) { target ->
         val branch = client.defaultBranch(target.repo)
@@ -1243,12 +1263,12 @@ class ConsoleViewModel(
         const val CANDIDATES_BRANCH = "assay/candidates"
 
         /**
-         * The commit of mbaliga/assay whose reusable workflows the proposed caller runs: e3b2ac1, the head of the release
-         * check (PR #36: release-APK scan, Gradle lockfiles for OSV, the Android rule pack, accepted risks that do not
-         * block), whose sample and fleet audits CI ran green. Never a branch: the caller grants that workflow a write
-         * token, so it must not change underneath a merged pull request. Update it deliberately when a newer workflow is
-         * verified (after #36 merges, its merge commit).
+         * The commit of mbaliga/assay whose reusable workflows the proposed (or updated) caller runs: 11db021, engine
+         * 1.2.0 with the fixes from both strict reviews (PR #39). Never a branch: the caller grants that workflow a write
+         * token, so it must not change underneath a merged pull request. Results from an older engine read Not checked
+         * ([ReleaseVerdicts.MIN_ENGINE_VERSION]) and offer "Update the workflow". Raise both together, deliberately,
+         * when a newer engine is verified (after #39 merges, its merge commit).
          */
-        const val ASSAY_REF = "e3b2ac168de1a2225a454d80fb4a01b155c0eb65"
+        const val ASSAY_REF = "11db02167f7f20b475d14ec287879f06c013f0f8"
     }
 }

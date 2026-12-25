@@ -122,7 +122,7 @@ private fun ReleaseLine(ui: ConsoleUiState, t: TargetState, actions: ConsoleActi
 @Composable
 private fun NextStepButton(step: NextStep, t: TargetState, actions: ConsoleActions, goTo: (Tab) -> Unit, busy: Boolean) {
     val key = t.target.key
-    val primary = step == NextStep.RUN_CHECK || step == NextStep.LOAD || step == NextStep.ADD_WORKFLOW
+    val primary = step == NextStep.RUN_CHECK || step == NextStep.LOAD || step == NextStep.ADD_WORKFLOW || step == NextStep.UPDATE_WORKFLOW
     AssayButton(
         step.label,
         onClick = {
@@ -130,6 +130,7 @@ private fun NextStepButton(step: NextStep, t: TargetState, actions: ConsoleActio
                 NextStep.LOAD, NextStep.RETRY -> actions.loadFindings(key)
                 NextStep.CONNECT, NextStep.RECONNECT -> goTo(Tab.SETTINGS)
                 NextStep.ADD_WORKFLOW -> actions.proposeWorkflow(key)
+                NextStep.UPDATE_WORKFLOW -> actions.updateWorkflow(key)
                 NextStep.RUN_CHECK -> actions.runReleaseCheck(key)
                 NextStep.UPGRADE -> actions.openPro()
             }

@@ -116,6 +116,8 @@ data class FindingsIndex(
     val findingsPath: String?,
     val findingsSha256: String?,
     val findingsCount: Int,
+    /** The engine version that made the run (tool.version); null when the index does not say. */
+    val toolVersion: String? = null,
 ) {
     /** `.assay/runs/<runId>/<path>` on the output branch. */
     val findingsFile: String? get() = findingsPath?.let { ".assay/runs/$runId/$it" }
@@ -158,7 +160,8 @@ object FindingsParser {
             count = file.getInt("count")
             require(count in 0..100_000) { "invalid findings count" }
         }
-        FindingsIndex(id, source, completeness, explanation, root.getString("finishedAt"), path, digest, count)
+        val toolVersion = root.optJSONObject("tool")?.optString("version")?.takeIf { it.matches(Regex("[0-9A-Za-z.+-]{1,40}")) }
+        FindingsIndex(id, source, completeness, explanation, root.getString("finishedAt"), path, digest, count, toolVersion)
     }
 
     /**
