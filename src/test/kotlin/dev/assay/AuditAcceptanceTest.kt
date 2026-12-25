@@ -308,6 +308,7 @@ out=""
 while [ ${'$'}# -gt 0 ]; do
   case "${'$'}1" in
     --report-path|--output|--output-file) out="${'$'}2"; shift;;
+    --exit-code) leak="${'$'}2"; shift;;
   esac
   shift
 done
@@ -315,6 +316,7 @@ if [ $exitCode -eq 7 ]; then exit 7; fi
 cat > "${'$'}out" <<'SARIF_EOF'
 $sarif
 SARIF_EOF
+if [ $exitCode -eq 1 ] && [ -n "${'$'}leak" ]; then exit ${'$'}leak; fi
 exit $exitCode
 """
 

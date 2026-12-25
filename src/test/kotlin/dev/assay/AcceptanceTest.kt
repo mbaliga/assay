@@ -73,7 +73,7 @@ fun main() {
                 CommandResult(0, "gitleaks ${ToolCatalog.GITLEAKS_VERSION}", "", Duration.ZERO)
             } else {
                 Files.writeString(output, raw)
-                CommandResult(1, "", "", Duration.ZERO)
+                CommandResult(GitleaksAdapter.LEAKS_FOUND, "", "", Duration.ZERO)
             }
         }
         val pin = ToolPin(Scanner.GITLEAKS, ToolCatalog.GITLEAKS_VERSION, Fingerprints.sha256(Files.readAllBytes(tool)))

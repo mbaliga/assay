@@ -387,6 +387,31 @@ fun main() {
         check(audit(clean, cleanCommit, "work-no-gitleaksignore").coverageGaps.none { it.startsWith("gitleaks:") }) { "a nested .gitleaksignore is not read, so it is no gap" }
     }
 
+    test("a Gitleaks scan that stops early (exit 1 with a valid, empty report) fails; found leaks use their own code") {
+        check(GitleaksAdapter.command(ScannerCommandContext(base.resolve("g"), base, base.resolve("g-out/o.sarif"))).let {
+            it.arguments.containsAll(listOf("--exit-code", "7")) && it.allowedExitCodes == setOf(0, 7)
+        })
+        val timedOut = tools.resolve("gitleaks")
+        val saved = Files.readString(timedOut)
+        // What real Gitleaks 8.30.1 does on --timeout: logs a partial scan, writes a valid SARIF with no results, exits 1.
+        Files.writeString(
+            timedOut,
+            "#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then echo 'gitleaks 8.30.1'; exit 0; fi\nout=\"\"\n" +
+                "while [ $# -gt 0 ]; do case \"$1\" in --report-path) out=\"$2\"; shift;; esac; shift; done\n" +
+                "printf '%s' '{\"version\":\"2.1.0\",\"runs\":[{\"tool\":{\"driver\":{\"name\":\"gitleaks\",\"rules\":[]}},\"results\":[]}]}' > \"${'$'}out\"\n" +
+                "echo 'partial scan completed' >&2\nexit 1\n",
+        )
+        try {
+            install("osv-scanner", "osv-scanner version 2.3.8", sarifOf("CVE-2024-0005", "app/gradle.lockfile", "error"))
+            val (repo, commit) = repoWith("timeout", mapOf("README.md" to "x\n", "app/gradle.lockfile" to "# lock\n"))
+            val result = audit(repo, commit, "work-timeout")
+            check(result.completeness == AssayCompletenessV1.PARTIAL) { "a partial secret scan must never read COMPLETE: ${result.completeness}" }
+            check(result.explanation.orEmpty().contains("gitleaks failed: Gitleaks stopped before it finished")) { result.explanation.orEmpty() }
+        } finally {
+            Files.writeString(timedOut, saved)
+        }
+    }
+
     test("assay audit CLI rejects an unknown --apk-variant") {
         val (repo, commit) = repoWith("cli", mapOf("README.md" to "x\n"))
         val code = AuditCli.run(
@@ -418,6 +443,7 @@ out=""; fmt=""
 while [ ${'$'}# -gt 0 ]; do
   case "${'$'}1" in
     --report-path|--output|--output-file) out="${'$'}2"; shift;;
+    --exit-code) leak="${'$'}2"; shift;;
     --format) fmt="${'$'}2"; shift;;
   esac
   shift
@@ -431,6 +457,7 @@ fi
 cat > "${'$'}out" <<'SARIF_EOF'
 $sarif
 SARIF_EOF
+if [ -n "${'$'}leak" ]; then exit ${'$'}leak; fi
 exit 1
 """
 

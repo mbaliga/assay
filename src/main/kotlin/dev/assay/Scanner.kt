@@ -31,6 +31,9 @@ interface ExternalScannerAdapter {
     /** A plain reason for an exit code the adapter knows, or null for the generic message. */
     fun failureReason(exitCode: Int): String? = null
 
+    /** The exit code as the run record states it: 0 clean, 1 findings (bus 1.1.0 allows only those two). */
+    fun recordedExitCode(exitCode: Int): Int = exitCode
+
     fun versionCommand(executable: Path, workingDirectory: Path): ScannerCommand = ScannerCommand(
         executable = executable,
         arguments = listOf("--version"),
@@ -58,6 +61,16 @@ object GitleaksAdapter : ExternalScannerAdapter {
     override val expectedVersion = ToolCatalog.GITLEAKS_VERSION
     override val outputFormat = "sarif"
 
+    /** The exit code Gitleaks is told to use when it found leaks (`--exit-code`). */
+    const val LEAKS_FOUND = 7
+
+    override fun recordedExitCode(exitCode: Int): Int = if (exitCode == LEAKS_FOUND) 1 else exitCode
+
+    override fun failureReason(exitCode: Int): String? = when (exitCode) {
+        1 -> "Gitleaks stopped before it finished (it timed out or hit an error), so secrets were not fully checked"
+        else -> null
+    }
+
     override fun command(context: ScannerCommandContext): ScannerCommand {
         val args = mutableListOf(
             "dir",
@@ -67,6 +80,9 @@ object GitleaksAdapter : ExternalScannerAdapter {
             "--report-format", "sarif",
             "--report-path", context.output.toAbsolutePath().toString(),
             "--timeout", context.timeout.seconds.toString(),
+            // Gitleaks exits 1 both for "leaks found" and for an error or a timeout, and on a timeout it writes a valid
+            // report of whatever it scanned. Found leaks get their own code, so 1 can only mean it did not finish.
+            "--exit-code", LEAKS_FOUND.toString(),
         )
         // The scanned repository must not be able to silence the check (strict review C4). Always pass Assay's own
         // config, or a scanned .gitleaks.toml (or GITLEAKS_CONFIG) would be used; ignore inline gitleaks:allow
@@ -81,7 +97,7 @@ object GitleaksAdapter : ExternalScannerAdapter {
             executable = context.executable,
             arguments = args,
             workingDirectory = context.target,
-            allowedExitCodes = setOf(0, 1),
+            allowedExitCodes = setOf(0, LEAKS_FOUND),
             timeout = context.timeout,
         )
     }
@@ -384,7 +400,7 @@ class ScannerOrchestrator(
                 version = pin.version,
                 executableDigest = executableDigest,
                 configDigest = configDigest,
-                exitCode = result.exitCode,
+                exitCode = adapter.recordedExitCode(result.exitCode),
                 format = adapter.outputFormat,
                 content = safeRaw,
                 findings = findings,
