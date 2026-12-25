@@ -216,6 +216,17 @@ object ReleaseVerdicts {
      * and Ready becomes Not checked: the code that would ship now has not been checked (strict review M3).
      */
     fun withSourceHead(base: ReleaseCheckResult, t: TargetState): ReleaseCheckResult {
+        // A result kept on this phone from an earlier session says nothing about where the branch is now: the code
+        // may have moved since. It never reads Ready until it is read again in this session.
+        if (t.fromCache && base.verdict == Verdict.READY && base.sourceCommit != null) {
+            return base.copy(
+                verdict = Verdict.NOT_CHECKED,
+                reason = "This is the result kept on this phone from an earlier visit, for commit ${base.sourceCommit.take(7)}. " +
+                    "Check now to see whether the code has moved since. That commit read: Ready.",
+                notChecked = listOf("the result was not read again since the app was opened") + base.notChecked,
+                nextStep = NextStep.LOAD,
+            )
+        }
         val head = t.sourceHead ?: return if (t.headUnconfirmed && base.verdict == Verdict.READY && base.sourceCommit != null) {
             base.copy(
                 verdict = Verdict.NOT_CHECKED,

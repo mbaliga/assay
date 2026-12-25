@@ -264,6 +264,12 @@ class RobustnessTest {
         val t = vm.widgetState()
         assertTrue(t.fromCache && t.sourceHead != null)
         assertEquals(Verdict.NOT_CHECKED, vm.ui.releaseCheck(t).verdict)
+        // Even with the head it was checked at, a kept result is not Ready until it is read again this session.
+        cache.save(widget.key, CachedResult(5L, FindingsLoad.Ready(clean), null, false, true, BranchHead("main", index.sourceCommit)))
+        val same = viewModel(cache = cache)
+        val kept = same.ui.releaseCheck(same.widgetState())
+        assertEquals(Verdict.NOT_CHECKED, kept.verdict)
+        assertEquals(NextStep.LOAD, kept.nextStep)
         // An older cache that never recorded the branch head is not Ready either.
         cache.save(widget.key, CachedResult(5L, FindingsLoad.Ready(clean), null, false, true, null))
         val old = viewModel(cache = cache)
