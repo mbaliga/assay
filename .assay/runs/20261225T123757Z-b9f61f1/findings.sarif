@@ -141,6 +141,80 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
+                  "uri": "dev/assaysample/MainActivity.java"
+                },
+                "region": {
+                  "endLine": 10,
+                  "snippet": {
+                    "text": "Files may contain hardcoded sensitive information like usernames, passwords, keys etc."
+                  },
+                  "startLine": 10
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Files may contain hardcoded sensitive information like usernames, passwords, keys etc."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "414227ab2906ca2aac3be0784387ea74048f29239a4e283edfd7f581135bbd4d"
+          },
+          "properties": {
+            "assay.apkVariant": "release",
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "mobsf.section": "code_analysis",
+            "mobsf.severity": "warning",
+            "originatingScanner": "mobsf",
+            "ruleId": "android_hardcoded",
+            "scannerName": "MobSF",
+            "security-severity": "5.0"
+          },
+          "ruleId": "android_hardcoded"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dev/assaysample/MainActivity.java"
+                },
+                "region": {
+                  "endLine": 17,
+                  "snippet": {
+                    "text": "Insecure WebView Implementation. Execution of user controlled code in WebView is a critical Security Hole."
+                  },
+                  "startLine": 17
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Insecure WebView Implementation. Execution of user controlled code in WebView is a critical Security Hole."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "24b749ba13fc1d2febb3a28bedff31916ae7347e801d48f50a7ebb6c28c1b106"
+          },
+          "properties": {
+            "assay.apkVariant": "release",
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "mobsf.section": "code_analysis",
+            "mobsf.severity": "warning",
+            "originatingScanner": "mobsf",
+            "ruleId": "android_webview",
+            "scannerName": "MobSF",
+            "security-severity": "5.0"
+          },
+          "ruleId": "android_webview"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
                   "uri": "mobsf/manifest_analysis.json"
                 },
                 "region": {
@@ -4827,6 +4901,32 @@
               },
               "shortDescription": {
                 "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2026-91777' (also known as 'GHSA-cxp5-3px4-pw24')."
+              }
+            },
+            {
+              "id": "android_hardcoded",
+              "properties": {
+                "assay.apkVariant": "release",
+                "assay.severityMappingVersion": "sev-map-v1",
+                "mobsf.section": "code_analysis",
+                "mobsf.severity": "warning",
+                "security-severity": "5.0"
+              },
+              "shortDescription": {
+                "text": "Files may contain hardcoded sensitive information like usernames, passwords, keys etc."
+              }
+            },
+            {
+              "id": "android_webview",
+              "properties": {
+                "assay.apkVariant": "release",
+                "assay.severityMappingVersion": "sev-map-v1",
+                "mobsf.section": "code_analysis",
+                "mobsf.severity": "warning",
+                "security-severity": "5.0"
+              },
+              "shortDescription": {
+                "text": "Insecure WebView Implementation. Execution of user controlled code in WebView is a critical Security Hole."
               }
             },
             {
