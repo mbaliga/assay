@@ -1,0 +1,4953 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "runs": [
+    {
+      "results": [
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/dev/assaysample/MainActivity.java"
+                },
+                "region": {
+                  "endLine": 14,
+                  "snippet": {
+                    "text": "REDACTED"
+                  },
+                  "startLine": 14
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "generic-api-key has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "c8e2e04c1e46ee7de4443576c84b9056ce4e27c3e3c977f7bbf6340465d69a5f"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "gitleaks",
+            "ruleId": "generic-api-key",
+            "scannerName": "Gitleaks"
+          },
+          "ruleId": "generic-api-key"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureReleaseKotlin.kt"
+                },
+                "region": {
+                  "endLine": 23,
+                  "snippet": {
+                    "text": "REDACTED"
+                  },
+                  "startLine": 23
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "jwt has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/InsecureReleaseKotlin.kt."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "11d068c0eacc634be07aaf9d9505dbf6dd03682759074d20d66b7dea89513cad"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV1",
+            "originatingScanner": "gitleaks",
+            "ruleId": "jwt",
+            "scannerName": "Gitleaks"
+          },
+          "ruleId": "jwt"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/src/test/FakeCredentialsTest.kt"
+                },
+                "region": {
+                  "endLine": 11,
+                  "snippet": {
+                    "text": "REDACTED"
+                  },
+                  "startLine": 11
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "sidekiq-secret has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/src/test/FakeCredentialsTest.kt."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "c7711995935fecab821aba44c6034fadfd57bc18c0f47c7bd9d27ee9ec9a1c81"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV1",
+            "originatingScanner": "gitleaks",
+            "ruleId": "sidekiq-secret",
+            "scannerName": "Gitleaks"
+          },
+          "ruleId": "sidekiq-secret"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "mobsf/manifest_analysis.json"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "This flag allows anyone to backup your application data via adb. It allows users who have enabled USB debugging to copy application data off of the device."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "This flag allows anyone to backup your application data via adb. It allows users who have enabled USB debugging to copy application data off of the device."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "e2f210e2bcaab5b579d37c839930ed7c4606cf8fb2df61f9375fd0057b07a6b5"
+          },
+          "properties": {
+            "assay.apkVariant": "release",
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "mobsf.section": "manifest_analysis",
+            "mobsf.severity": "warning",
+            "originatingScanner": "mobsf",
+            "ruleId": "app_allowbackup",
+            "scannerName": "MobSF",
+            "security-severity": "5.0"
+          },
+          "ruleId": "app_allowbackup"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "mobsf/manifest_analysis.json"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Debugging was enabled on the app which makes it easier for reverse engineers to hook a debugger to it. This allows dumping a stack trace and accessing debugging helper classes."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Debugging was enabled on the app which makes it easier for reverse engineers to hook a debugger to it. This allows dumping a stack trace and accessing debugging helper classes."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "22d8ec5b75f8bcc73aeb58e070963bc70a89860ac04661af81352a917a3320f7"
+          },
+          "properties": {
+            "assay.apkVariant": "release",
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "mobsf.section": "manifest_analysis",
+            "mobsf.severity": "high",
+            "originatingScanner": "mobsf",
+            "ruleId": "app_is_debuggable",
+            "scannerName": "MobSF",
+            "security-severity": "8.0"
+          },
+          "ruleId": "app_is_debuggable"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "mobsf/manifest_analysis.json"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "The app intends to use cleartext network traffic, such as cleartext HTTP, FTP stacks, DownloadManager, and MediaPlayer. The default value for apps that target API level 27 or lower is \"true\". Apps that target API level 28 or higher default to \"false\". The key reason for avoiding cleartext traffic is the lack of confidentiality, authenticity, and protections against tampering; a network attacker can eavesdrop on transmitted data and also modify it without being detected."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "The app intends to use cleartext network traffic, such as cleartext HTTP, FTP stacks, DownloadManager, and MediaPlayer. The default value for apps that target API level 27 or lower is \"true\". Apps that target API level 28 or higher default to \"false\". The key reason for avoiding cleartext traffic is the lack of confidentiality, authenticity, and protections against tampering; a network attacker can eavesdrop on transmitted data and also modify it without being detected."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "542b37cad0060597622d93a7e4db7691c5de86491bde1ec4d7a5dd9959cd9570"
+          },
+          "properties": {
+            "assay.apkVariant": "release",
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "mobsf.section": "manifest_analysis",
+            "mobsf.severity": "high",
+            "originatingScanner": "mobsf",
+            "ruleId": "clear_text_traffic",
+            "scannerName": "MobSF",
+            "security-severity": "8.0"
+          },
+          "ruleId": "clear_text_traffic"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-12086' (also known as 'GHSA-5ww9-j83m-q7qx')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-12086' (also known as 'GHSA-5ww9-j83m-q7qx')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "43b4ce5abdd901745b5c1484b116f53bf3fa975f8656d103ff270c253012407e"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2019-12086",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "7.5"
+          },
+          "ruleId": "CVE-2019-12086"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-12384' (also known as 'GHSA-mph4-vhrx-mv67')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-12384' (also known as 'GHSA-mph4-vhrx-mv67')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "58721b0026ff96bf5aa536d999282f4f1259e9a34f376b44ef3b73366d0c7787"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2019-12384",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "5.9"
+          },
+          "ruleId": "CVE-2019-12384"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-12814' (also known as 'GHSA-cmfg-87vq-g5g4')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-12814' (also known as 'GHSA-cmfg-87vq-g5g4')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "de08e98be108e96d6605beeb62fc9bf1645a22f15b81242c57f3c71410e0a7f0"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2019-12814",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "5.9"
+          },
+          "ruleId": "CVE-2019-12814"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-14379' (also known as 'GHSA-6fpp-rgj9-8rwc')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-14379' (also known as 'GHSA-6fpp-rgj9-8rwc')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "46221a93614a5ced0c92b29391b0079eb14c26a95825c81a8c7e0546f8a9bd94"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV1",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2019-14379",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "9.8"
+          },
+          "ruleId": "CVE-2019-14379"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-14439' (also known as 'GHSA-gwp4-hfv6-p7hw')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-14439' (also known as 'GHSA-gwp4-hfv6-p7hw')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "215278686d778d3fb20617c75513c6044d481b6f6d83b078de68ee018d3d1262"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2019-14439",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "7.5"
+          },
+          "ruleId": "CVE-2019-14439"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-14540' (also known as 'GHSA-h822-r4r5-v8jg')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-14540' (also known as 'GHSA-h822-r4r5-v8jg')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "03410ba96b5c1ee4a026daa73bf806e45bbea47eca831f349ddeb8b2d60eca73"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV1",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2019-14540",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "9.8"
+          },
+          "ruleId": "CVE-2019-14540"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-14892' (also known as 'GHSA-cf6r-3wgc-h863')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-14892' (also known as 'GHSA-cf6r-3wgc-h863')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "27f59dd2ceb6a926a5bee46893fbe5ca61269a87b10017484559ca7d19727b20"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2019-14892",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "7.5"
+          },
+          "ruleId": "CVE-2019-14892"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-14893' (also known as 'GHSA-qmqc-x3r4-6v39')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-14893' (also known as 'GHSA-qmqc-x3r4-6v39')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "8a44d9b3740a9da19cb645f9cd53141e8e68178ab2cc6fcdc957e8ad72e1ae6b"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2019-14893",
+            "scannerName": "OSV-Scanner"
+          },
+          "ruleId": "CVE-2019-14893"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-16335' (also known as 'GHSA-85cw-hj65-qqv9')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-16335' (also known as 'GHSA-85cw-hj65-qqv9')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "2c3842da26780c300c45919c87caf0577822d978ff4f11212e9d201fd80ee1d9"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV1",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2019-16335",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "9.8"
+          },
+          "ruleId": "CVE-2019-16335"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-16942' (also known as 'GHSA-mx7p-6679-8g3q')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-16942' (also known as 'GHSA-mx7p-6679-8g3q')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "1c9d88ac53f44049bccd465f42e4a2a0c078bbc5c832ad73ad88cc209dc99380"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV1",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2019-16942",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "9.8"
+          },
+          "ruleId": "CVE-2019-16942"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-16943' (also known as 'GHSA-fmmc-742q-jg75')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-16943' (also known as 'GHSA-fmmc-742q-jg75')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "e52f2182a4c137787466aab3119f07180bf2e26c2fc35b7d6b8d36f595ad2549"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV1",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2019-16943",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "9.8"
+          },
+          "ruleId": "CVE-2019-16943"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-17267' (also known as 'GHSA-f3j5-rmmp-3fc5')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-17267' (also known as 'GHSA-f3j5-rmmp-3fc5')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "f17a624b6e0984f51d3f6ea4d66d041e278617e9a127e4887301404695a9f125"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV1",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2019-17267",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "9.8"
+          },
+          "ruleId": "CVE-2019-17267"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-17531' (also known as 'GHSA-gjmw-vf9h-g25v')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-17531' (also known as 'GHSA-gjmw-vf9h-g25v')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "d91ff434e9b8eaa5136c2be0830101aabfa37cf76587389b4c097f6c52e5786c"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV1",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2019-17531",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "9.8"
+          },
+          "ruleId": "CVE-2019-17531"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-20330' (also known as 'GHSA-gww7-p5w4-wrfv')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-20330' (also known as 'GHSA-gww7-p5w4-wrfv')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "72002e01569ce3f835419af989aeb8c731a4b2b09462c4592fd6457ae86e172f"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV1",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2019-20330",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "9.8"
+          },
+          "ruleId": "CVE-2019-20330"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-10650' (also known as 'GHSA-rpr3-cw39-3pxh')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-10650' (also known as 'GHSA-rpr3-cw39-3pxh')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "8ead2a3541bbd46a928f97355349277dddb962e9a8852935b7997477c2c78c1c"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-10650",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.1"
+          },
+          "ruleId": "CVE-2020-10650"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-10672' (also known as 'GHSA-95cm-88f5-f2c7')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-10672' (also known as 'GHSA-95cm-88f5-f2c7')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "020f1260c7cb1a6f4b46f9dc04a003ac2aa2f64d7e494b74167911e475fbc103"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-10672",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.8"
+          },
+          "ruleId": "CVE-2020-10672"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-10673' (also known as 'GHSA-fqwf-pjwf-7vqv')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-10673' (also known as 'GHSA-fqwf-pjwf-7vqv')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "57ed4660731adb884539c828ef8b51e91794ef0a6f79262ab09b0e08cb51f231"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-10673",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.8"
+          },
+          "ruleId": "CVE-2020-10673"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-10968' (also known as 'GHSA-rf6r-2c4q-2vwg')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-10968' (also known as 'GHSA-rf6r-2c4q-2vwg')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "5ed13864c79d46fedfb08fe795cdc135042ce09a090243bb4a0ff44b3f26183c"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-10968",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.8"
+          },
+          "ruleId": "CVE-2020-10968"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-10969' (also known as 'GHSA-758m-v56v-grj4')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-10969' (also known as 'GHSA-758m-v56v-grj4')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "1e94598726703ee4571daffbbdfb05989b77de356682b8ec035c451023058636"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-10969",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.8"
+          },
+          "ruleId": "CVE-2020-10969"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-11111' (also known as 'GHSA-v3xw-c963-f5hc')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-11111' (also known as 'GHSA-v3xw-c963-f5hc')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "26749aba9f945c3f7a884e4df72c7b0e866bf790ec95a5249a264711621f0bb2"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-11111",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.8"
+          },
+          "ruleId": "CVE-2020-11111"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-11112' (also known as 'GHSA-58pp-9c76-5625')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-11112' (also known as 'GHSA-58pp-9c76-5625')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "c06fbcd23621460e575ca02723e900fbcdc7ca22fa0d20dd33743b18a3f1b902"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-11112",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.8"
+          },
+          "ruleId": "CVE-2020-11112"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-11113' (also known as 'GHSA-9vvp-fxw6-jcxr')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-11113' (also known as 'GHSA-9vvp-fxw6-jcxr')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "ec4ce99b4275d7ecb6bab009c69f04bf7121126fb8928ea5799ef2997952a04b"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-11113",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.8"
+          },
+          "ruleId": "CVE-2020-11113"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-11619' (also known as 'GHSA-27xj-rqx5-2255')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-11619' (also known as 'GHSA-27xj-rqx5-2255')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "81829296fb683f2b31c330ec1a62d7fc65906e05ef0a7b28af02ad7245c4eb97"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-11619",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.1"
+          },
+          "ruleId": "CVE-2020-11619"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-11620' (also known as 'GHSA-h4rc-386g-6m85')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-11620' (also known as 'GHSA-h4rc-386g-6m85')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "ff5b5fa5fa731db67c24f67761aaefc0a84b1adf6cd3ab943aa37decb82a9ba0"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-11620",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.1"
+          },
+          "ruleId": "CVE-2020-11620"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-14060' (also known as 'GHSA-j823-4qch-3rgm')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-14060' (also known as 'GHSA-j823-4qch-3rgm')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "56a96067b380cf5de552e3f33c8f9f3150cc0d06da87179e113ea39148af0a5c"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-14060",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.1"
+          },
+          "ruleId": "CVE-2020-14060"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-14061' (also known as 'GHSA-c2q3-4qrh-fm48')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-14061' (also known as 'GHSA-c2q3-4qrh-fm48')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "a94342543319f1094e7e87391bee069358b78ec34e2acd9add0e3deeb91e61fa"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-14061",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.1"
+          },
+          "ruleId": "CVE-2020-14061"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-14062' (also known as 'GHSA-c265-37vj-cwcc')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-14062' (also known as 'GHSA-c265-37vj-cwcc')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "ab02424dab23a80a6ab3ce7a7f26a3405601e21ce277750dbfb58a6ce76f2449"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-14062",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.1"
+          },
+          "ruleId": "CVE-2020-14062"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-14195' (also known as 'GHSA-mc6h-4qgp-37qh')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-14195' (also known as 'GHSA-mc6h-4qgp-37qh')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "aaef67337a9a3fb1cfd129757f19b505a3fc1c6257e90868488faffc4435f0de"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-14195",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.1"
+          },
+          "ruleId": "CVE-2020-14195"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-24616' (also known as 'GHSA-h3cw-g4mq-c5x2')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-24616' (also known as 'GHSA-h3cw-g4mq-c5x2')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "32d2307345d57cd6d2c321a82d954b59df2e34fe216e8689b3f83940b44ab731"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-24616",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.1"
+          },
+          "ruleId": "CVE-2020-24616"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-24750' (also known as 'GHSA-qjw2-hr98-qgfh')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-24750' (also known as 'GHSA-qjw2-hr98-qgfh')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "799925c80e227d259f4e16eab8f86d35abae13cd7d6d289d6153a69576c0c397"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-24750",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.1"
+          },
+          "ruleId": "CVE-2020-24750"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-25649' (also known as 'GHSA-288c-cq4h-88gq')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-25649' (also known as 'GHSA-288c-cq4h-88gq')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "3aaa0162ecb61c13142e17e07a0bfc2d197099b9fc994523c46e12ed0d1b9c2e"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-25649",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "7.5"
+          },
+          "ruleId": "CVE-2020-25649"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-35490' (also known as 'GHSA-wh8g-3j2c-rqj5')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-35490' (also known as 'GHSA-wh8g-3j2c-rqj5')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "715626084a0cb779832063f6d90532e7e2b17e890c3cce7bc332e961d4022697"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-35490",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.1"
+          },
+          "ruleId": "CVE-2020-35490"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-35491' (also known as 'GHSA-r3gr-cxrf-hg25')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-35491' (also known as 'GHSA-r3gr-cxrf-hg25')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "7ea6e48a282cfd78426048a96b1fb5fb10e4ccdf109737d52294cfa76eefc72d"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-35491",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.1"
+          },
+          "ruleId": "CVE-2020-35491"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-35728' (also known as 'GHSA-5r5r-6hpj-8gg9')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-35728' (also known as 'GHSA-5r5r-6hpj-8gg9')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "4fb1c1beb1a5f23eb3f839bf51a5788fac8437579f34eb5379e4a0821927f191"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-35728",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.1"
+          },
+          "ruleId": "CVE-2020-35728"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36179' (also known as 'GHSA-9gph-22xh-8x98')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36179' (also known as 'GHSA-9gph-22xh-8x98')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "8552715cf8711122fc84e322446a8c87968c69aa3a6d3f5df6805927925e03ab"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-36179",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.1"
+          },
+          "ruleId": "CVE-2020-36179"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36180' (also known as 'GHSA-8c4j-34r4-xr8g')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36180' (also known as 'GHSA-8c4j-34r4-xr8g')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "81b6288c7b7c5b1be04fa968e5274e0380f8da50fde1d8ea33ba07522b8e391c"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-36180",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.1"
+          },
+          "ruleId": "CVE-2020-36180"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36181' (also known as 'GHSA-cvm9-fjm9-3572')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36181' (also known as 'GHSA-cvm9-fjm9-3572')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "5a0225717243ce31aca029600321d9d22ad2b3277439889c4db85a202a0492d8"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-36181",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.1"
+          },
+          "ruleId": "CVE-2020-36181"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36182' (also known as 'GHSA-89qr-369f-5m5x')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36182' (also known as 'GHSA-89qr-369f-5m5x')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "261609fd141b2a77f462154e615fd261a164faed76a78c9acb6010ee1f226a18"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-36182",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.1"
+          },
+          "ruleId": "CVE-2020-36182"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36183' (also known as 'GHSA-9m6f-7xcq-8vf8')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36183' (also known as 'GHSA-9m6f-7xcq-8vf8')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "fc76e468fe3c5d000b96f651c7e045dab26c3d894f5f1aed5b1561b333b331f0"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-36183",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.1"
+          },
+          "ruleId": "CVE-2020-36183"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36184' (also known as 'GHSA-m6x4-97wx-4q27')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36184' (also known as 'GHSA-m6x4-97wx-4q27')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "025657a10370adc0b8f793ab7c1aac2fadfdb5d6a7c1ed1582c6eb7b287390e3"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-36184",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.1"
+          },
+          "ruleId": "CVE-2020-36184"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36185' (also known as 'GHSA-8w26-6f25-cm9x')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36185' (also known as 'GHSA-8w26-6f25-cm9x')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "2ec172ff75321e0d84faad7ebaa735d4b511a7cf095eba82a522212857dad873"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-36185",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.1"
+          },
+          "ruleId": "CVE-2020-36185"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36186' (also known as 'GHSA-v585-23hc-c647')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36186' (also known as 'GHSA-v585-23hc-c647')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "e8cf62bef24f2724f2e9b3e59be2e19ad4689ca31aeac94ec63695512d2e4bb0"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-36186",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.1"
+          },
+          "ruleId": "CVE-2020-36186"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36187' (also known as 'GHSA-r695-7vr9-jgc2')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36187' (also known as 'GHSA-r695-7vr9-jgc2')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "06381c7126bafad1684453a44bd95d3ec6a968cf3314c2ba86f483f0d93b1ea7"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-36187",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.1"
+          },
+          "ruleId": "CVE-2020-36187"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36188' (also known as 'GHSA-f9xh-2qgp-cq57')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36188' (also known as 'GHSA-f9xh-2qgp-cq57')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "39dce3331591bec5c6ff6402501c4ee652156abb04ec203173c97da6cf5f15cc"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-36188",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.1"
+          },
+          "ruleId": "CVE-2020-36188"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36189' (also known as 'GHSA-vfqx-33qm-g869')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36189' (also known as 'GHSA-vfqx-33qm-g869')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "617522aeb6d3043a62455526422040c6bc1188d1c3c37e2b229348926e44a4f3"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-36189",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.1"
+          },
+          "ruleId": "CVE-2020-36189"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36518' (also known as 'GHSA-57j2-w4cx-62h2')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36518' (also known as 'GHSA-57j2-w4cx-62h2')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "0efa1bb98f9461ca893c8569caf7955660e7e598d85625ef2e563f2fbc0bc3c9"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-36518",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "7.5"
+          },
+          "ruleId": "CVE-2020-36518"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-8840' (also known as 'GHSA-4w82-r329-3q67')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-8840' (also known as 'GHSA-4w82-r329-3q67')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "c76ec95891ae73fc0eb24e353daf04b4d5b47a46d261f22cfe637188f7700f66"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV1",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-8840",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "9.8"
+          },
+          "ruleId": "CVE-2020-8840"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-9546' (also known as 'GHSA-5p34-5m6p-p58g')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-9546' (also known as 'GHSA-5p34-5m6p-p58g')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "92dca48e3d682222e7d5bda744cad44bdcb63149073b2fc36c80e69d79c30cd6"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV1",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-9546",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "9.8"
+          },
+          "ruleId": "CVE-2020-9546"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-9547' (also known as 'GHSA-q93h-jc49-78gg')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-9547' (also known as 'GHSA-q93h-jc49-78gg')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "ecf6647792d1f41a985528c163e4610bb03698c39c6746460c0be261849d946c"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV1",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-9547",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "9.8"
+          },
+          "ruleId": "CVE-2020-9547"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-9548' (also known as 'GHSA-p43x-xfjf-5jhr')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-9548' (also known as 'GHSA-p43x-xfjf-5jhr')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "68f4ff9572abecaf417c4a6e38f694535a7a7a7fe17c7e2d731ee1f1c827d4ec"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV1",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2020-9548",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "9.8"
+          },
+          "ruleId": "CVE-2020-9548"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2021-20190' (also known as 'BIT-nifi-2021-20190', 'GHSA-5949-rw7g-wx7w')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2021-20190' (also known as 'BIT-nifi-2021-20190', 'GHSA-5949-rw7g-wx7w')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "9e11c56fa47fd9228db9a0f4a6f7e435564506ed80b2f4ae0e01b3f73da37689"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2021-20190",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.1"
+          },
+          "ruleId": "CVE-2021-20190"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2022-42003' (also known as 'GHSA-jjjh-jjxp-wpff')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2022-42003' (also known as 'GHSA-jjjh-jjxp-wpff')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "4064a44b7b3d82263e7dfd44e9185504cdcefb4761b5b4204bb88e07933e1b1d"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2022-42003",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "7.5"
+          },
+          "ruleId": "CVE-2022-42003"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2022-42004' (also known as 'GHSA-rgv9-q543-rqg4')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2022-42004' (also known as 'GHSA-rgv9-q543-rqg4')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "e4967374ae9e2c551b6e04fac8b6d5dab6c1eb6b50c9c3cf27f29d643ad0b526"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2022-42004",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.2"
+          },
+          "ruleId": "CVE-2022-42004"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-core@2.9.8' is vulnerable to 'CVE-2025-49128' (also known as 'GHSA-wf8f-6423-gfxg')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-core@2.9.8' is vulnerable to 'CVE-2025-49128' (also known as 'GHSA-wf8f-6423-gfxg')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "f272620001701a18cfff407b6a9bcc0ad39d514d8e3abfb08b2b791c4cc181a3"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2025-49128",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "4.0"
+          },
+          "ruleId": "CVE-2025-49128"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-core@2.9.8' is vulnerable to 'CVE-2025-52999' (also known as 'GHSA-h46c-h94j-95f3')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-core@2.9.8' is vulnerable to 'CVE-2025-52999' (also known as 'GHSA-h46c-h94j-95f3')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "dbcbcfd4c3c9dd4333d3b51eafb368fcd35649daf9ceadefc9249a6ef78acde5"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2025-52999",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.7"
+          },
+          "ruleId": "CVE-2025-52999"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2026-19032' (also known as 'GHSA-wjgm-6hv5-3cvf')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2026-19032' (also known as 'GHSA-wjgm-6hv5-3cvf')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "9c741f86baa0ef54d58535e5978a19298dc13e98ba0b474122645c1e3685c3ee"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2026-19032",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "5.3"
+          },
+          "ruleId": "CVE-2026-19032"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2026-54514' (also known as 'GHSA-hgj6-7826-r7m5')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2026-54514' (also known as 'GHSA-hgj6-7826-r7m5')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "0aa9a02a12b3886ce8986aa1cbce7919856ea580e13ae4eb20b75c19d47a2d55"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2026-54514",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "5.3"
+          },
+          "ruleId": "CVE-2026-54514"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2026-54515' (also known as 'GHSA-5jmj-h7xm-6q6v')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2026-54515' (also known as 'GHSA-5jmj-h7xm-6q6v')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "fb056b30df49991dde636b31c2503beefc9f57cbc5d870f1c5c0bff43e7b142a"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2026-54515",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "5.3"
+          },
+          "ruleId": "CVE-2026-54515"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2026-59889' (also known as 'GHSA-5gvw-p9qm-jgwh')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2026-59889' (also known as 'GHSA-5gvw-p9qm-jgwh')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "78d3c56b5f144a850a1e11c2a18ff1d26f078617c87472c16f84f0f9bd6bf9ba"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2026-59889",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "6.5"
+          },
+          "ruleId": "CVE-2026-59889"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-core@2.9.8' is vulnerable to 'CVE-2026-68494' (also known as 'GHSA-r7wm-3cxj-wff9')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-core@2.9.8' is vulnerable to 'CVE-2026-68494' (also known as 'GHSA-r7wm-3cxj-wff9')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "070fb2a46a204c1b0608e2f58453616d11b50674e9172018fdfc3893f06a3cad"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2026-68494",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "8.7"
+          },
+          "ruleId": "CVE-2026-68494"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2026-77310' (also known as 'GHSA-vvgp-rfg2-7rr6')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2026-77310' (also known as 'GHSA-vvgp-rfg2-7rr6')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "8d214cdba48ea7d1d123886d466e3a5c419a886c0db05393d573219f198ff17a"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2026-77310",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "5.3"
+          },
+          "ruleId": "CVE-2026-77310"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-core@2.9.8' is vulnerable to 'CVE-2026-89425' (also known as 'GHSA-7hhh-6rmp-j9qf')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-core@2.9.8' is vulnerable to 'CVE-2026-89425' (also known as 'GHSA-7hhh-6rmp-j9qf')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "7a3076be6d128826dabd426bb0283184274cb473a7bad505d618ce36918b9e9f"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2026-89425",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "7.5"
+          },
+          "ruleId": "CVE-2026-89425"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2026-91776' (also known as 'GHSA-wv8q-qhhj-9h54')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2026-91776' (also known as 'GHSA-wv8q-qhhj-9h54')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "9d8dc50e13f12a9d6c61c2effdf8f674fe649c1cc3c2320509104e1193085ba8"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2026-91776",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "7.5"
+          },
+          "ruleId": "CVE-2026-91776"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/gradle.lockfile"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2026-91777' (also known as 'GHSA-cxp5-3px4-pw24')."
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2026-91777' (also known as 'GHSA-cxp5-3px4-pw24')."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "4e21dc8c9b861a0b45e1f2a150239ac60591e9ada5da67a709130ff2ca340187"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "osv",
+            "ruleId": "CVE-2026-91777",
+            "scannerName": "OSV-Scanner",
+            "security-severity": "7.5"
+          },
+          "ruleId": "CVE-2026-91777"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/gradle/gradle.properties"
+                },
+                "region": {
+                  "endLine": 3,
+                  "snippet": {
+                    "text": "UPLOAD_STORE_PASSWORD=[REDACTED]"
+                  },
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "gradle.properties in the repository holds a signing password; move it to ~/.gradle/gradle.properties or the CI secret store."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "1212bf21e2007e2547991889eca80d02d56039706d32e5bd6c4a5a6d0d749780"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.gradle-properties-signing-password",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.gradle-properties-signing-password"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/gradle/release-build.gradle"
+                },
+                "region": {
+                  "endLine": 14,
+                  "snippet": {
+                    "text": "        release {\n            minifyEnabled false\n            debuggable true"
+                  },
+                  "startLine": 12
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "The release build type sets debuggable true; anyone with the APK can attach a debugger."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "1284c707365602d073cb02a24155a839dd68be3afdf0c8e1681f2cc2d32b188e"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.gradle.groovy-release-debuggable",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.gradle.groovy-release-debuggable"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/gradle/release-build.gradle"
+                },
+                "region": {
+                  "endLine": 13,
+                  "snippet": {
+                    "text": "        release {\n            minifyEnabled false"
+                  },
+                  "startLine": 12
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "The release build type sets minifyEnabled false, so R8 neither shrinks nor obfuscates the shipped code."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "17b8cefc2fac17a62217e744a1700398515ffa07b84f808e77d3c49b6dfe79c9"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.gradle.groovy-release-minify-disabled",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.gradle.groovy-release-minify-disabled"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/gradle/release-build.gradle"
+                },
+                "region": {
+                  "endLine": 6,
+                  "snippet": {
+                    "text": "            storePassword [REDACTED]"
+                  },
+                  "startLine": 6
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A signing password is written into the build file; anyone with the repository can sign as you. Read it from an environment variable or a file outside the repository."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "855df602702fb96580bf14e57c48f86c053eb00d6dafc3a19dedcd083bfc426e"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.gradle.groovy-signing-password-committed",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.gradle.groovy-signing-password-committed"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/gradle/release-build.gradle"
+                },
+                "region": {
+                  "endLine": 8,
+                  "snippet": {
+                    "text": "            keyPassword [REDACTED]"
+                  },
+                  "startLine": 8
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A signing password is written into the build file; anyone with the repository can sign as you. Read it from an environment variable or a file outside the repository."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "36fc1a81441a94d1a8e8730e2b57c197f7695ab50503b5b56398e16f1df277f7"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.gradle.groovy-signing-password-committed",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.gradle.groovy-signing-password-committed"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/gradle/release-build.gradle.kts"
+                },
+                "region": {
+                  "endLine": 15,
+                  "snippet": {
+                    "text": "            isDebuggable = true"
+                  },
+                  "startLine": 15
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "The release build type sets isDebuggable = true; anyone with the APK can attach a debugger."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "ed4dce4c22d05a030ed5e4bf3c3a8c4b0aafe23563652c6bf56241f5ef6e3715"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.gradle.release-debuggable",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.gradle.release-debuggable"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/gradle/release-build.gradle.kts"
+                },
+                "region": {
+                  "endLine": 14,
+                  "snippet": {
+                    "text": "            isMinifyEnabled = false"
+                  },
+                  "startLine": 14
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "The release build type sets isMinifyEnabled = false, so R8 neither shrinks nor obfuscates the shipped code."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "ff629a6072dd8a5cd28a42d5ba0b375eb535a7e3eb5b7ec745b919e22225fe4e"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.gradle.release-minify-disabled",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.gradle.release-minify-disabled"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/gradle/release-build.gradle.kts"
+                },
+                "region": {
+                  "endLine": 16,
+                  "snippet": {
+                    "text": "            signingConfig = signingConfigs.getByName(\"debug\")"
+                  },
+                  "startLine": 16
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "The release build is signed with the debug key. Google Play rejects it, and users who install it cannot update to a build signed with your real key."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "05636679f8bff918a569428057ba06bdbec343b2a1af1494b113eb58c2fc0c70"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.gradle.release-signed-with-debug-key",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.gradle.release-signed-with-debug-key"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/gradle/release-build.gradle.kts"
+                },
+                "region": {
+                  "endLine": 7,
+                  "snippet": {
+                    "text": "            storePassword=[REDACTED]"
+                  },
+                  "startLine": 7
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A signing password is written into the build file; anyone with the repository can sign as you. Read it from an environment variable or a file outside the repository."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "0d0fe09514a826617c7248e82f51f9592c9b04f390e4d213af97e30103b4d03c"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.gradle.signing-password-committed",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.gradle.signing-password-committed"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/gradle/release-build.gradle.kts"
+                },
+                "region": {
+                  "endLine": 9,
+                  "snippet": {
+                    "text": "            keyPassword=[REDACTED]"
+                  },
+                  "startLine": 9
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A signing password is written into the build file; anyone with the repository can sign as you. Read it from an environment variable or a file outside the repository."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "a6ab1eb46b14f70ccb9c56af5403b0fdb05b6cc95f1cd2d7cae52859c38f96e8"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.gradle.signing-password-committed",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.gradle.signing-password-committed"
+        },
+        {
+          "level": "note",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureReleaseKotlin.kt"
+                },
+                "region": {
+                  "endLine": 47,
+                  "snippet": {
+                    "text": "        send(URL(\"http://api.assaysample.example.net/login\"), token)"
+                  },
+                  "startLine": 47
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A hard-coded http:// endpoint sends traffic unencrypted. Use https:// unless this host is deliberately local."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "aa62471af4b55377b6a28a86f7314600a03a6f16e59b2338db8294b0956b1d20"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV4",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.cleartext-http-endpoint",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.cleartext-http-endpoint"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureReleaseKotlin.kt"
+                },
+                "region": {
+                  "endLine": 53,
+                  "snippet": {
+                    "text": "    fun plugin(path: String) = DexClassLoader(path, context.cacheDir.path, null, javaClass.classLoader)"
+                  },
+                  "startLine": 53
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Code is loaded at run time from a file (DexClassLoader); if that file can be replaced, so can your code. Google Play also restricts this."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "b3aa8c17f176ea2ffc530b290a4b12a5fb74b1d794c552a5552df98a15991740"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.dynamic-code-loading",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.dynamic-code-loading"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureKotlin.kt"
+                },
+                "region": {
+                  "endLine": 24,
+                  "snippet": {
+                    "text": "    fun anyHost() = HttpsURLConnection.setDefaultHostnameVerifier(HostnameVerifier { hostname, session -> true })"
+                  },
+                  "startLine": 24
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "The hostname verifier accepts every host, so TLS can be intercepted."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "712f5433a5ec19e51f5056f11f56bbd9684c8ebcfb566d5d075c9d57f342d06c"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.hostname-verifier-always-true",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.hostname-verifier-always-true"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureReleaseKotlin.kt"
+                },
+                "region": {
+                  "endLine": 45,
+                  "snippet": {
+                    "text": "        val token=[REDACTED]).toString(16)"
+                  },
+                  "startLine": 45
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A token, nonce, key or password comes from a predictable random generator; use java.security.SecureRandom."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "55958da802ce503ee89b3178cd53d5fd7500ae7838a8951703e3fa8a7be80683"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.insecure-random-secret",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.insecure-random-secret"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureReleaseKotlin.kt"
+                },
+                "region": {
+                  "endLine": 51,
+                  "snippet": {
+                    "text": "    fun tls(): SSLContext = SSLContext.getInstance(\"TLSv1\")"
+                  },
+                  "startLine": 51
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "SSL or TLS 1.0/1.1 is requested explicitly; these protocols are broken. Use TLS (the platform default) or TLSv1.2+."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "ea7cdd78f61db9f66b38bde3dfd1c86545ddb091782e27cc15e035397396898d"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.insecure-tls-protocol",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.insecure-tls-protocol"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureReleaseKotlin.kt"
+                },
+                "region": {
+                  "endLine": 44,
+                  "snippet": {
+                    "text": "        Log.d(\"Auth\", \"login $user with $password\")"
+                  },
+                  "startLine": 44
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A password, token or secret is written to the system log, which other tools and bug reports can read."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "a2439138d9ffabdaa2184a9fae1271e85433b601a1c47c04eedc8f484253b56a"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.log-sensitive-value",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.log-sensitive-value"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureReleaseKotlin.kt"
+                },
+                "region": {
+                  "endLine": 27,
+                  "snippet": {
+                    "text": "        PendingIntent.getActivity(context, 0, Intent(\"dev.assaysample.OPEN\"), PendingIntent.FLAG_MUTABLE)"
+                  },
+                  "startLine": 27
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A mutable PendingIntent wraps an implicit Intent; the app that receives it can redirect it to your private components. Use an explicit Intent or FLAG_IMMUTABLE."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "296c95196272631da351e4db4a951688cb157bfc0c0ec451980afc5dfd26244e"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.pending-intent-mutable-implicit",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.pending-intent-mutable-implicit"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureReleaseKotlin.kt"
+                },
+                "region": {
+                  "endLine": 56,
+                  "snippet": {
+                    "text": "        db.rawQuery(\"SELECT * FROM notes WHERE title = '\" + name + \"'\", null)"
+                  },
+                  "startLine": 56
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "SQL built by joining strings or string templates can be injected; pass values as selection arguments."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "0430abd74a41d8518bc9f74edcfaa8820d8c2f3cf5a132ae9365823c66083c26"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.sql-string-concatenation",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.sql-string-concatenation"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureKotlin.kt"
+                },
+                "region": {
+                  "endLine": 28,
+                  "snippet": {
+                    "text": "        override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {}"
+                  },
+                  "startLine": 28
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "checkServerTrusted accepts every certificate, so TLS can be intercepted."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "df04ae85bf2476da8cc9358b2e7ad7800197d917c9f276b456d1750e121f449d"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.trust-all-certificates",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.trust-all-certificates"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureKotlin.kt"
+                },
+                "region": {
+                  "endLine": 20,
+                  "snippet": {
+                    "text": "    fun cipher(): Cipher = Cipher.getInstance(\"AES/ECB/PKCS5Padding\")"
+                  },
+                  "startLine": 20
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "ECB mode, DES or RC4 do not protect data; use AES/GCM."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "bf413cc343b24ef455ef182d9a7aa764928c3617bb1218db75ab450f9139f5c9"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.weak-cipher",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.weak-cipher"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureKotlin.kt"
+                },
+                "region": {
+                  "endLine": 16,
+                  "snippet": {
+                    "text": "        view.settings.allowUniversalAccessFromFileURLs = true"
+                  },
+                  "startLine": 16
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "WebView lets file:// pages read other files or any origin; a loaded page can read app data."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "e06365a1db010313bc9da2af4bba80c406c15ae2c7362165121db60a53d7bad5"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.webview-file-url-access",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.webview-file-url-access"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureKotlin.kt"
+                },
+                "region": {
+                  "endLine": 15,
+                  "snippet": {
+                    "text": "        view.settings.javaScriptEnabled = true"
+                  },
+                  "startLine": 15
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "WebView enables JavaScript; untrusted content can run script in the app context."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "3dbbcad25cad79cfa8071e8ded4103449d7e2b39d5ae3ed64d6e83d5687f2968"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.webview-javascript-enabled",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.webview-javascript-enabled"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureKotlin.kt"
+                },
+                "region": {
+                  "endLine": 17,
+                  "snippet": {
+                    "text": "        view.addJavascriptInterface(Any(), \"bridge\")"
+                  },
+                  "startLine": 17
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "addJavascriptInterface exposes native methods to web content."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "1ba4d112ae22b91f0d8e9d504e5549ee85329731084d72258a78fabc14a3fa6d"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.webview-javascript-interface",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.webview-javascript-interface"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureReleaseKotlin.kt"
+                },
+                "region": {
+                  "endLine": 34,
+                  "snippet": {
+                    "text": "        view.loadUrl(target!!)"
+                  },
+                  "startLine": 34
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "54c1e45373a2dddbe06b2e1ed14311a9aa18082ca51df7debc0726b27701e446"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.webview-loads-intent-data",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.webview-loads-intent-data"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureReleaseKotlin.kt"
+                },
+                "region": {
+                  "endLine": 35,
+                  "snippet": {
+                    "text": "        view.settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW"
+                  },
+                  "startLine": 35
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "The WebView loads HTTP content into HTTPS pages (MIXED_CONTENT_ALWAYS_ALLOW), so a network attacker can inject script."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "8d0a3f5798c1505f383df8fe17092ab9b17caf5f6d47e0b5c5c711e45bd946b5"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.webview-mixed-content",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.webview-mixed-content"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureReleaseKotlin.kt"
+                },
+                "region": {
+                  "endLine": 39,
+                  "snippet": {
+                    "text": "            override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {\n                handler.proceed()\n            }"
+                  },
+                  "startLine": 37
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "onReceivedSslError calls proceed(), so the WebView accepts any certificate and TLS can be intercepted."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "b11e8e9317caeb20cedc9c2f350746ea61bffb42884274520b2573e1f67466e6"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.webview-ssl-error-proceed",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.webview-ssl-error-proceed"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureKotlin.kt"
+                },
+                "region": {
+                  "endLine": 22,
+                  "snippet": {
+                    "text": "    fun file() = context.openFileOutput(\"x\", Context.MODE_WORLD_READABLE)"
+                  },
+                  "startLine": 22
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "World-readable or world-writable files can be read or changed by any app."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "4b22d4154b247cff2574f0220760583804699432de55fea3337461d2de24ae0d"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.world-readable-file",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.world-readable-file"
+        },
+        {
+          "level": "note",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/AndroidManifest.xml"
+                },
+                "region": {
+                  "endLine": 6,
+                  "snippet": {
+                    "text": "        android:allowBackup=\"true\""
+                  },
+                  "startLine": 6
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "android:allowBackup=\"true\" copies app data into device backups; check that nothing sensitive is stored unencrypted."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "9ca555fb4111c88a6450ef3d4bcc32b310706db6e873cb49d441d5e68124175b"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV4",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.manifest-allow-backup",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.manifest-allow-backup"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/AndroidManifest.xml"
+                },
+                "region": {
+                  "endLine": 9,
+                  "snippet": {
+                    "text": "        android:usesCleartextTraffic=\"true\">"
+                  },
+                  "startLine": 9
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "android:usesCleartextTraffic=\"true\" allows unencrypted HTTP for the whole app."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "0b4ad32098f59706d9f80014bc21829bf32d9c9f5dbdf2eb086ca0a6237236b6"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.manifest-cleartext-traffic",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.manifest-cleartext-traffic"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/AndroidManifest.xml"
+                },
+                "region": {
+                  "endLine": 7,
+                  "snippet": {
+                    "text": "        android:debuggable=\"true\""
+                  },
+                  "startLine": 7
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "android:debuggable=\"true\" lets anyone with USB access attach a debugger to the released app."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "d194651887488bd066862d8364d384e64a53909405ae89ccae39cd33631f2a26"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.manifest-debuggable",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.manifest-debuggable"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/manifest/AndroidManifest.xml"
+                },
+                "region": {
+                  "endLine": 8,
+                  "snippet": {
+                    "text": "        <provider\n            android:name=\".OpenProvider\"\n            android:authorities=\"dev.assaysample.open\"\n            android:exported=\"true\" />"
+                  },
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A content provider is exported with no permission, so any installed app can query or change its data."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "3298d7e460dce7e04618f7620fab455bf2c4402ef6569b38730b046666e9a984"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.manifest-exported-provider-no-permission",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.manifest-exported-provider-no-permission"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/manifest/AndroidManifest.xml"
+                },
+                "region": {
+                  "endLine": 16,
+                  "snippet": {
+                    "text": "        <service\n            android:name=\".OpenService\"\n            android:exported=\"true\" />"
+                  },
+                  "startLine": 14
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A service is exported with no permission, so any installed app can start or bind to it."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "a15923a944c79056b931a47e6c47c506752b4b746abbd06040c4e72bc59ceef7"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.manifest-exported-service-no-permission",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.manifest-exported-service-no-permission"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/manifest/AndroidManifest.xml"
+                },
+                "region": {
+                  "endLine": 3,
+                  "snippet": {
+                    "text": "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" android:testOnly=\"true\">"
+                  },
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "android:testOnly=\"true\" marks a test build; Google Play rejects it and it should never ship."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "e04de392b6e1758b1175c4e4a00858c83ce5eb6451eca1fa161c6c2f97f2dab3"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.manifest-test-only",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.manifest-test-only"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/res/xml/network_security_config.xml"
+                },
+                "region": {
+                  "endLine": 4,
+                  "snippet": {
+                    "text": "    <base-config cleartextTrafficPermitted=\"true\">"
+                  },
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "The network security config allows cleartext HTTP for every host (base-config cleartextTrafficPermitted=\"true\"). If this is deliberate (for example a user-configured server), record it in .assay-accepted-risk.json."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "e787ef3b291901f276e87d76974f574e03218753e5bf45ad3389c2ab2752f7cc"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.network-config-cleartext-base",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.network-config-cleartext-base"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/res/xml/network_security_config.xml"
+                },
+                "region": {
+                  "endLine": 7,
+                  "snippet": {
+                    "text": "            <certificates src=\"user\" />"
+                  },
+                  "startLine": 7
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "The network security config trusts user-installed CA certificates outside debug-overrides, so anyone who can add a certificate to the device can read the app's TLS traffic."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "e97068c9622b9040546f9080520bd9a49c9701bf6735abfd2cd88308037f44cc"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.network-config-user-certificates",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.network-config-user-certificates"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/dev/assaysample/MainActivity.java"
+                },
+                "region": {
+                  "endLine": 21,
+                  "snippet": {
+                    "text": "        view.getSettings().setJavaScriptEnabled(true);"
+                  },
+                  "startLine": 21
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "WebView enables JavaScript; untrusted content can run script in the app context."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "70436d8cd53e91fb775856e3658fa1eed38b3db6b15489f791ec6b6c923b2978"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.webview-javascript-enabled",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.webview-javascript-enabled"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/dev/assaysample/MainActivity.java"
+                },
+                "region": {
+                  "endLine": 22,
+                  "snippet": {
+                    "text": "        view.addJavascriptInterface(new Bridge(), \"native\");"
+                  },
+                  "startLine": 22
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "addJavascriptInterface exposes native methods to web content."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "884a415726012b429a73260f15a16f0b5fe20d179dd91666800a77da51911182"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.webview-javascript-interface",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.webview-javascript-interface"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureReleaseKotlin.kt"
+                },
+                "region": {
+                  "endLine": 24,
+                  "snippet": {
+                    "text": "    private val serviceRoleKey = \"not-a-real-service-role-key-0001\""
+                  },
+                  "startLine": 24
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A value named as a service-role, admin or server secret key is written into app code. Keys with admin rights belong on a server, never in the APK."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "9a19de7c727b42bc1cc5a4dc09b6fbe06a00218e97e1477160b21a67c7a99adc"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.backend.admin-key-in-client",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.backend.admin-key-in-client"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/assets/firebase-admin.json"
+                },
+                "region": {
+                  "endLine": 5,
+                  "snippet": {
+                    "text": "{\n  \"type\": \"service_account\",\n  \"project_id\": \"assay-sample-fake\",\n  \"client_email\": \"fake@assay-sample-fake.iam.gserviceaccount.com\"\n}"
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A Google service-account key file is bundled with the app. It grants server-side (admin) access to your Firebase or Google Cloud project to anyone who unpacks the APK."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "b4021bc5257b10fb7d8f5eb6ac93c00467b48d7af68aad8ebdac11846747a461"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.backend.service-account-key-file",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.backend.service-account-key-file"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureReleaseKotlin.kt"
+                },
+                "region": {
+                  "endLine": 23,
+                  "snippet": {
+                    "text": "    private val supabaseKey = \"[REDACTED]\""
+                  },
+                  "startLine": 23
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A Supabase service_role key (a JWT whose role is service_role) is in the app. It bypasses every row-level security policy; anyone who unpacks the APK gets full database access. Ship only the anon key."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "6302f746387849717ffaf8761035f9dfe9a4a7eda0d524601f03eb63397f49d2"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.backend.service-role-jwt",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.backend.service-role-jwt"
+        }
+      ],
+      "tool": {
+        "driver": {
+          "name": "Assay deterministic normalizer",
+          "rules": [
+            {
+              "id": "CVE-2019-12086",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "7.5"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-12086' (also known as 'GHSA-5ww9-j83m-q7qx')."
+              }
+            },
+            {
+              "id": "CVE-2019-12384",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "5.9"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-12384' (also known as 'GHSA-mph4-vhrx-mv67')."
+              }
+            },
+            {
+              "id": "CVE-2019-12814",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "5.9"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-12814' (also known as 'GHSA-cmfg-87vq-g5g4')."
+              }
+            },
+            {
+              "id": "CVE-2019-14379",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "9.8"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-14379' (also known as 'GHSA-6fpp-rgj9-8rwc')."
+              }
+            },
+            {
+              "id": "CVE-2019-14439",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "7.5"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-14439' (also known as 'GHSA-gwp4-hfv6-p7hw')."
+              }
+            },
+            {
+              "id": "CVE-2019-14540",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "9.8"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-14540' (also known as 'GHSA-h822-r4r5-v8jg')."
+              }
+            },
+            {
+              "id": "CVE-2019-14892",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "7.5"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-14892' (also known as 'GHSA-cf6r-3wgc-h863')."
+              }
+            },
+            {
+              "id": "CVE-2019-14893",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-14893' (also known as 'GHSA-qmqc-x3r4-6v39')."
+              }
+            },
+            {
+              "id": "CVE-2019-16335",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "9.8"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-16335' (also known as 'GHSA-85cw-hj65-qqv9')."
+              }
+            },
+            {
+              "id": "CVE-2019-16942",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "9.8"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-16942' (also known as 'GHSA-mx7p-6679-8g3q')."
+              }
+            },
+            {
+              "id": "CVE-2019-16943",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "9.8"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-16943' (also known as 'GHSA-fmmc-742q-jg75')."
+              }
+            },
+            {
+              "id": "CVE-2019-17267",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "9.8"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-17267' (also known as 'GHSA-f3j5-rmmp-3fc5')."
+              }
+            },
+            {
+              "id": "CVE-2019-17531",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "9.8"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-17531' (also known as 'GHSA-gjmw-vf9h-g25v')."
+              }
+            },
+            {
+              "id": "CVE-2019-20330",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "9.8"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2019-20330' (also known as 'GHSA-gww7-p5w4-wrfv')."
+              }
+            },
+            {
+              "id": "CVE-2020-10650",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.1"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-10650' (also known as 'GHSA-rpr3-cw39-3pxh')."
+              }
+            },
+            {
+              "id": "CVE-2020-10672",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.8"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-10672' (also known as 'GHSA-95cm-88f5-f2c7')."
+              }
+            },
+            {
+              "id": "CVE-2020-10673",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.8"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-10673' (also known as 'GHSA-fqwf-pjwf-7vqv')."
+              }
+            },
+            {
+              "id": "CVE-2020-10968",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.8"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-10968' (also known as 'GHSA-rf6r-2c4q-2vwg')."
+              }
+            },
+            {
+              "id": "CVE-2020-10969",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.8"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-10969' (also known as 'GHSA-758m-v56v-grj4')."
+              }
+            },
+            {
+              "id": "CVE-2020-11111",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.8"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-11111' (also known as 'GHSA-v3xw-c963-f5hc')."
+              }
+            },
+            {
+              "id": "CVE-2020-11112",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.8"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-11112' (also known as 'GHSA-58pp-9c76-5625')."
+              }
+            },
+            {
+              "id": "CVE-2020-11113",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.8"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-11113' (also known as 'GHSA-9vvp-fxw6-jcxr')."
+              }
+            },
+            {
+              "id": "CVE-2020-11619",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.1"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-11619' (also known as 'GHSA-27xj-rqx5-2255')."
+              }
+            },
+            {
+              "id": "CVE-2020-11620",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.1"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-11620' (also known as 'GHSA-h4rc-386g-6m85')."
+              }
+            },
+            {
+              "id": "CVE-2020-14060",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.1"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-14060' (also known as 'GHSA-j823-4qch-3rgm')."
+              }
+            },
+            {
+              "id": "CVE-2020-14061",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.1"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-14061' (also known as 'GHSA-c2q3-4qrh-fm48')."
+              }
+            },
+            {
+              "id": "CVE-2020-14062",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.1"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-14062' (also known as 'GHSA-c265-37vj-cwcc')."
+              }
+            },
+            {
+              "id": "CVE-2020-14195",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.1"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-14195' (also known as 'GHSA-mc6h-4qgp-37qh')."
+              }
+            },
+            {
+              "id": "CVE-2020-24616",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.1"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-24616' (also known as 'GHSA-h3cw-g4mq-c5x2')."
+              }
+            },
+            {
+              "id": "CVE-2020-24750",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.1"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-24750' (also known as 'GHSA-qjw2-hr98-qgfh')."
+              }
+            },
+            {
+              "id": "CVE-2020-25649",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "7.5"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-25649' (also known as 'GHSA-288c-cq4h-88gq')."
+              }
+            },
+            {
+              "id": "CVE-2020-35490",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.1"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-35490' (also known as 'GHSA-wh8g-3j2c-rqj5')."
+              }
+            },
+            {
+              "id": "CVE-2020-35491",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.1"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-35491' (also known as 'GHSA-r3gr-cxrf-hg25')."
+              }
+            },
+            {
+              "id": "CVE-2020-35728",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.1"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-35728' (also known as 'GHSA-5r5r-6hpj-8gg9')."
+              }
+            },
+            {
+              "id": "CVE-2020-36179",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.1"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36179' (also known as 'GHSA-9gph-22xh-8x98')."
+              }
+            },
+            {
+              "id": "CVE-2020-36180",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.1"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36180' (also known as 'GHSA-8c4j-34r4-xr8g')."
+              }
+            },
+            {
+              "id": "CVE-2020-36181",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.1"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36181' (also known as 'GHSA-cvm9-fjm9-3572')."
+              }
+            },
+            {
+              "id": "CVE-2020-36182",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.1"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36182' (also known as 'GHSA-89qr-369f-5m5x')."
+              }
+            },
+            {
+              "id": "CVE-2020-36183",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.1"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36183' (also known as 'GHSA-9m6f-7xcq-8vf8')."
+              }
+            },
+            {
+              "id": "CVE-2020-36184",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.1"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36184' (also known as 'GHSA-m6x4-97wx-4q27')."
+              }
+            },
+            {
+              "id": "CVE-2020-36185",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.1"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36185' (also known as 'GHSA-8w26-6f25-cm9x')."
+              }
+            },
+            {
+              "id": "CVE-2020-36186",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.1"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36186' (also known as 'GHSA-v585-23hc-c647')."
+              }
+            },
+            {
+              "id": "CVE-2020-36187",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.1"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36187' (also known as 'GHSA-r695-7vr9-jgc2')."
+              }
+            },
+            {
+              "id": "CVE-2020-36188",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.1"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36188' (also known as 'GHSA-f9xh-2qgp-cq57')."
+              }
+            },
+            {
+              "id": "CVE-2020-36189",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.1"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36189' (also known as 'GHSA-vfqx-33qm-g869')."
+              }
+            },
+            {
+              "id": "CVE-2020-36518",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "7.5"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-36518' (also known as 'GHSA-57j2-w4cx-62h2')."
+              }
+            },
+            {
+              "id": "CVE-2020-8840",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "9.8"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-8840' (also known as 'GHSA-4w82-r329-3q67')."
+              }
+            },
+            {
+              "id": "CVE-2020-9546",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "9.8"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-9546' (also known as 'GHSA-5p34-5m6p-p58g')."
+              }
+            },
+            {
+              "id": "CVE-2020-9547",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "9.8"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-9547' (also known as 'GHSA-q93h-jc49-78gg')."
+              }
+            },
+            {
+              "id": "CVE-2020-9548",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "9.8"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2020-9548' (also known as 'GHSA-p43x-xfjf-5jhr')."
+              }
+            },
+            {
+              "id": "CVE-2021-20190",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.1"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2021-20190' (also known as 'BIT-nifi-2021-20190', 'GHSA-5949-rw7g-wx7w')."
+              }
+            },
+            {
+              "id": "CVE-2022-42003",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "7.5"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2022-42003' (also known as 'GHSA-jjjh-jjxp-wpff')."
+              }
+            },
+            {
+              "id": "CVE-2022-42004",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.2"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2022-42004' (also known as 'GHSA-rgv9-q543-rqg4')."
+              }
+            },
+            {
+              "id": "CVE-2025-49128",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "4.0"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-core@2.9.8' is vulnerable to 'CVE-2025-49128' (also known as 'GHSA-wf8f-6423-gfxg')."
+              }
+            },
+            {
+              "id": "CVE-2025-52999",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.7"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-core@2.9.8' is vulnerable to 'CVE-2025-52999' (also known as 'GHSA-h46c-h94j-95f3')."
+              }
+            },
+            {
+              "id": "CVE-2026-19032",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "5.3"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2026-19032' (also known as 'GHSA-wjgm-6hv5-3cvf')."
+              }
+            },
+            {
+              "id": "CVE-2026-54514",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "5.3"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2026-54514' (also known as 'GHSA-hgj6-7826-r7m5')."
+              }
+            },
+            {
+              "id": "CVE-2026-54515",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "5.3"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2026-54515' (also known as 'GHSA-5jmj-h7xm-6q6v')."
+              }
+            },
+            {
+              "id": "CVE-2026-59889",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "6.5"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2026-59889' (also known as 'GHSA-5gvw-p9qm-jgwh')."
+              }
+            },
+            {
+              "id": "CVE-2026-68494",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "8.7"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-core@2.9.8' is vulnerable to 'CVE-2026-68494' (also known as 'GHSA-r7wm-3cxj-wff9')."
+              }
+            },
+            {
+              "id": "CVE-2026-77310",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "5.3"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2026-77310' (also known as 'GHSA-vvgp-rfg2-7rr6')."
+              }
+            },
+            {
+              "id": "CVE-2026-89425",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "7.5"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-core@2.9.8' is vulnerable to 'CVE-2026-89425' (also known as 'GHSA-7hhh-6rmp-j9qf')."
+              }
+            },
+            {
+              "id": "CVE-2026-91776",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "7.5"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2026-91776' (also known as 'GHSA-wv8q-qhhj-9h54')."
+              }
+            },
+            {
+              "id": "CVE-2026-91777",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "osv",
+                "security-severity": "7.5"
+              },
+              "shortDescription": {
+                "text": "Package 'com.fasterxml.jackson.core:jackson-databind@2.9.8' is vulnerable to 'CVE-2026-91777' (also known as 'GHSA-cxp5-3px4-pw24')."
+              }
+            },
+            {
+              "id": "app_allowbackup",
+              "properties": {
+                "assay.apkVariant": "release",
+                "assay.severityMappingVersion": "sev-map-v1",
+                "mobsf.section": "manifest_analysis",
+                "mobsf.severity": "warning",
+                "security-severity": "5.0"
+              },
+              "shortDescription": {
+                "text": "This flag allows anyone to backup your application data via adb. It allows users who have enabled USB debugging to copy application data off of the device."
+              }
+            },
+            {
+              "id": "app_is_debuggable",
+              "properties": {
+                "assay.apkVariant": "release",
+                "assay.severityMappingVersion": "sev-map-v1",
+                "mobsf.section": "manifest_analysis",
+                "mobsf.severity": "high",
+                "security-severity": "8.0"
+              },
+              "shortDescription": {
+                "text": "Debugging was enabled on the app which makes it easier for reverse engineers to hook a debugger to it. This allows dumping a stack trace and accessing debugging helper classes."
+              }
+            },
+            {
+              "id": "assay.android.gradle-properties-signing-password",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "gradle.properties in the repository holds a signing password; move it to ~/.gradle/gradle.properties or the CI secret store."
+              }
+            },
+            {
+              "id": "assay.android.gradle.groovy-release-debuggable",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "The release build type sets debuggable true; anyone with the APK can attach a debugger."
+              }
+            },
+            {
+              "id": "assay.android.gradle.groovy-release-minify-disabled",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "The release build type sets minifyEnabled false, so R8 neither shrinks nor obfuscates the shipped code."
+              }
+            },
+            {
+              "id": "assay.android.gradle.groovy-signing-password-committed",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "A signing password is written into the build file; anyone with the repository can sign as you. Read it from an environment variable or a file outside the repository."
+              }
+            },
+            {
+              "id": "assay.android.gradle.release-debuggable",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "The release build type sets isDebuggable = true; anyone with the APK can attach a debugger."
+              }
+            },
+            {
+              "id": "assay.android.gradle.release-minify-disabled",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "The release build type sets isMinifyEnabled = false, so R8 neither shrinks nor obfuscates the shipped code."
+              }
+            },
+            {
+              "id": "assay.android.gradle.release-signed-with-debug-key",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "The release build is signed with the debug key. Google Play rejects it, and users who install it cannot update to a build signed with your real key."
+              }
+            },
+            {
+              "id": "assay.android.gradle.signing-password-committed",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "A signing password is written into the build file; anyone with the repository can sign as you. Read it from an environment variable or a file outside the repository."
+              }
+            },
+            {
+              "id": "assay.android.kotlin.cleartext-http-endpoint",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "A hard-coded http:// endpoint sends traffic unencrypted. Use https:// unless this host is deliberately local."
+              }
+            },
+            {
+              "id": "assay.android.kotlin.dynamic-code-loading",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "Code is loaded at run time from a file (DexClassLoader); if that file can be replaced, so can your code. Google Play also restricts this."
+              }
+            },
+            {
+              "id": "assay.android.kotlin.hostname-verifier-always-true",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "The hostname verifier accepts every host, so TLS can be intercepted."
+              }
+            },
+            {
+              "id": "assay.android.kotlin.insecure-random-secret",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "A token, nonce, key or password comes from a predictable random generator; use java.security.SecureRandom."
+              }
+            },
+            {
+              "id": "assay.android.kotlin.insecure-tls-protocol",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "SSL or TLS 1.0/1.1 is requested explicitly; these protocols are broken. Use TLS (the platform default) or TLSv1.2+."
+              }
+            },
+            {
+              "id": "assay.android.kotlin.log-sensitive-value",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "A password, token or secret is written to the system log, which other tools and bug reports can read."
+              }
+            },
+            {
+              "id": "assay.android.kotlin.pending-intent-mutable-implicit",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "A mutable PendingIntent wraps an implicit Intent; the app that receives it can redirect it to your private components. Use an explicit Intent or FLAG_IMMUTABLE."
+              }
+            },
+            {
+              "id": "assay.android.kotlin.sql-string-concatenation",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "SQL built by joining strings or string templates can be injected; pass values as selection arguments."
+              }
+            },
+            {
+              "id": "assay.android.kotlin.trust-all-certificates",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "checkServerTrusted accepts every certificate, so TLS can be intercepted."
+              }
+            },
+            {
+              "id": "assay.android.kotlin.weak-cipher",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "ECB mode, DES or RC4 do not protect data; use AES/GCM."
+              }
+            },
+            {
+              "id": "assay.android.kotlin.webview-file-url-access",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "WebView lets file:// pages read other files or any origin; a loaded page can read app data."
+              }
+            },
+            {
+              "id": "assay.android.kotlin.webview-javascript-enabled",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "WebView enables JavaScript; untrusted content can run script in the app context."
+              }
+            },
+            {
+              "id": "assay.android.kotlin.webview-javascript-interface",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "addJavascriptInterface exposes native methods to web content."
+              }
+            },
+            {
+              "id": "assay.android.kotlin.webview-loads-intent-data",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
+              }
+            },
+            {
+              "id": "assay.android.kotlin.webview-mixed-content",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "The WebView loads HTTP content into HTTPS pages (MIXED_CONTENT_ALWAYS_ALLOW), so a network attacker can inject script."
+              }
+            },
+            {
+              "id": "assay.android.kotlin.webview-ssl-error-proceed",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "onReceivedSslError calls proceed(), so the WebView accepts any certificate and TLS can be intercepted."
+              }
+            },
+            {
+              "id": "assay.android.kotlin.world-readable-file",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "World-readable or world-writable files can be read or changed by any app."
+              }
+            },
+            {
+              "id": "assay.android.manifest-allow-backup",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "android:allowBackup=\"true\" copies app data into device backups; check that nothing sensitive is stored unencrypted."
+              }
+            },
+            {
+              "id": "assay.android.manifest-cleartext-traffic",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "android:usesCleartextTraffic=\"true\" allows unencrypted HTTP for the whole app."
+              }
+            },
+            {
+              "id": "assay.android.manifest-debuggable",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "android:debuggable=\"true\" lets anyone with USB access attach a debugger to the released app."
+              }
+            },
+            {
+              "id": "assay.android.manifest-exported-provider-no-permission",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "A content provider is exported with no permission, so any installed app can query or change its data."
+              }
+            },
+            {
+              "id": "assay.android.manifest-exported-service-no-permission",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "A service is exported with no permission, so any installed app can start or bind to it."
+              }
+            },
+            {
+              "id": "assay.android.manifest-test-only",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "android:testOnly=\"true\" marks a test build; Google Play rejects it and it should never ship."
+              }
+            },
+            {
+              "id": "assay.android.network-config-cleartext-base",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "The network security config allows cleartext HTTP for every host (base-config cleartextTrafficPermitted=\"true\"). If this is deliberate (for example a user-configured server), record it in .assay-accepted-risk.json."
+              }
+            },
+            {
+              "id": "assay.android.network-config-user-certificates",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "The network security config trusts user-installed CA certificates outside debug-overrides, so anyone who can add a certificate to the device can read the app's TLS traffic."
+              }
+            },
+            {
+              "id": "assay.android.webview-javascript-enabled",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "WebView enables JavaScript; untrusted content can run script in the app context."
+              }
+            },
+            {
+              "id": "assay.android.webview-javascript-interface",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "addJavascriptInterface exposes native methods to web content."
+              }
+            },
+            {
+              "id": "assay.backend.admin-key-in-client",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "A value named as a service-role, admin or server secret key is written into app code. Keys with admin rights belong on a server, never in the APK."
+              }
+            },
+            {
+              "id": "assay.backend.service-account-key-file",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "A Google service-account key file is bundled with the app. It grants server-side (admin) access to your Firebase or Google Cloud project to anyone who unpacks the APK."
+              }
+            },
+            {
+              "id": "assay.backend.service-role-jwt",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "A Supabase service_role key (a JWT whose role is service_role) is in the app. It bypasses every row-level security policy; anyone who unpacks the APK gets full database access. Ship only the anon key."
+              }
+            },
+            {
+              "id": "clear_text_traffic",
+              "properties": {
+                "assay.apkVariant": "release",
+                "assay.severityMappingVersion": "sev-map-v1",
+                "mobsf.section": "manifest_analysis",
+                "mobsf.severity": "high",
+                "security-severity": "8.0"
+              },
+              "shortDescription": {
+                "text": "The app intends to use cleartext network traffic, such as cleartext HTTP, FTP stacks, DownloadManager, and MediaPlayer. The default value for apps that target API level 27 or lower is \"true\". Apps that target API level 28 or higher default to \"false\". The key reason for avoiding cleartext traffic is the lack of confidentiality, authenticity, and protections against tampering; a network attacker can eavesdrop on transmitted data and also modify it without being detected."
+              }
+            },
+            {
+              "id": "generic-api-key",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "gitleaks"
+              },
+              "shortDescription": {
+                "text": "generic-api-key has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java."
+              }
+            },
+            {
+              "id": "jwt",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "gitleaks"
+              },
+              "shortDescription": {
+                "text": "jwt has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/InsecureReleaseKotlin.kt."
+              }
+            },
+            {
+              "id": "sidekiq-secret",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "gitleaks"
+              },
+              "shortDescription": {
+                "text": "sidekiq-secret has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/src/test/FakeCredentialsTest.kt."
+              }
+            }
+          ],
+          "version": "1.1.0"
+        }
+      }
+    }
+  ],
+  "version": "2.1.0"
+}

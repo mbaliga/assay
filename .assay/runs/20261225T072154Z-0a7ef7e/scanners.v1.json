@@ -2,7 +2,7 @@
   "scanners": {
     "gitleaks": "ran",
     "mobsf": "ran",
-    "osv": "failed",
+    "osv": "ran",
     "semgrep": "ran"
   },
   "schemaVersion": "1.0.0"
