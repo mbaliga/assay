@@ -274,7 +274,7 @@ class AuditRunner(
                         rel to installation?.let {
                             val out = rawDir.resolve("osv-advisories-$i.json")
                             val args = mutableListOf(
-                                "scan", "source", "--lockfile", repo.resolve(rel).toString(),
+                                "scan", "source", "--no-ignore", "--lockfile", repo.resolve(rel).toString(),
                                 "--format", "json", "--output-file", out.toAbsolutePath().toString(), "--verbosity", "error",
                             )
                             if (!config.online) args += "--offline"

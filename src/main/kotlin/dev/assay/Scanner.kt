@@ -252,6 +252,9 @@ object OsvAdapter : ExternalScannerAdapter {
         val args = mutableListOf(
             "scan", "source",
             "--recursive",
+            // OSV-Scanner skips every path the scanned repository's .gitignore matches, committed or not, so a
+            // .gitignore line could hide a lockfile while the audit counts it as checked.
+            "--no-ignore",
             "--format", "sarif",
             "--output-file", context.output.toAbsolutePath().toString(),
             "--verbosity", "error",

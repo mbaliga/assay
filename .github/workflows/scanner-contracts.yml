@@ -224,6 +224,8 @@ jobs:
           python3 -c "open('$TARGET/large.py','w').write('# ' + 'x' * 1100000 + '\\neval(large_input)\\n')"
           mkdir -p "$TARGET/src/build"; printf 'eval(in_build_package)\n' > "$TARGET/src/build/config.py"
           cp /tmp/assay-fixtures/osv/package-lock.json "$TARGET/"
+          # A .gitignore line that names the lockfile must not hide it from OSV-Scanner.
+          printf 'package-lock.json\n' > "$TARGET/.gitignore"
           cat > "$TARGET/osv-scanner.toml" <<'FIXTURE'
           [[PackageOverrides]]
           name = "lodash"
@@ -233,6 +235,7 @@ jobs:
           FIXTURE
           git -C "$TARGET" init -q -b main
           git -C "$TARGET" -c user.name=ci -c user.email=ci@example.invalid add -A
+          git -C "$TARGET" add -f package-lock.json
           git -C "$TARGET" -c user.name=ci -c user.email=ci@example.invalid commit -q -m fixture
           COMMIT="$(git -C "$TARGET" rev-parse HEAD)"
           set +e

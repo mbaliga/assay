@@ -22,10 +22,14 @@ object SeverityPolicy {
                 it > 0.0 -> Severity.SEV4
                 else -> Severity.SEV4
             }
-        } ?: when (finding.level) {
-            SarifLevel.ERROR -> Severity.SEV2
-            SarifLevel.WARNING -> Severity.SEV3
-            SarifLevel.NOTE, SarifLevel.NONE -> Severity.SEV4
+        } ?: when {
+            // OSV-Scanner writes level "warning" on every advisory and a score only when the advisory carries a CVSS
+            // vector. An advisory with no score (OpenSSF malicious-package records, advisories rated only by name) is
+            // of unknown severity, so it blocks until a person accepts it with a reason; it never passes as SEV3.
+            finding.scanner == Scanner.OSV -> Severity.SEV2
+            finding.level == SarifLevel.ERROR -> Severity.SEV2
+            finding.level == SarifLevel.WARNING -> Severity.SEV3
+            else -> Severity.SEV4
         }
 
         // Every Gitleaks match is a secret in the scanned tree and blocks a release. Gitleaks' SARIF carries no level
@@ -36,6 +40,8 @@ object SeverityPolicy {
             finding.scanner == Scanner.GITLEAKS -> Severity.SEV1
             finding.scanner == Scanner.OSV &&
                 finding.properties["cisaKev"].equals("true", ignoreCase = true) -> Severity.SEV1
+            // A known malicious package (OpenSSF MAL- record), whatever else the advisory says.
+            finding.scanner == Scanner.OSV && isMaliciousPackage(finding) -> Severity.SEV1
             finding.scanner == Scanner.MOBSF &&
                 finding.properties["assay.ruleClass"] == "exported-component-no-permission" -> Severity.SEV2
             else -> null
@@ -53,6 +59,11 @@ object SeverityPolicy {
         val adjusted = context ?: generic
         return if (floor == null) adjusted else moreSevere(adjusted, floor)
     }
+
+    private val MALICIOUS_ID = Regex("""\bMAL-\d{4}-\d+\b""")
+
+    fun isMaliciousPackage(finding: Finding): Boolean =
+        finding.ruleId.startsWith("MAL-") || MALICIOUS_ID.containsMatchIn(finding.message)
 
     private fun moreSevere(a: Severity, b: Severity): Severity = if (a.ordinal <= b.ordinal) a else b
 }

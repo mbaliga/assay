@@ -37,6 +37,11 @@ fun main() {
         val osv = OsvAdapter.command(ScannerCommandContext(root.resolve("osv"), root, output, offline = true))
         check("--offline" in osv.arguments)
         check(OsvAdapter.versionCommand(root.resolve("osv"), root).arguments == listOf("--version"))
+        // A .gitignore in the scanned repository must not hide a lockfile from OSV-Scanner.
+        val osvCommand = OsvAdapter.command(
+            ScannerCommandContext(Path.of("/tmp/osv"), Path.of("/tmp/target"), Path.of("/tmp/out/osv.sarif"), Path.of("/tmp/osv.toml"), offline = true, timeout = Duration.ofMinutes(1)),
+        )
+        check("--no-ignore" in osvCommand.arguments) { osvCommand.arguments.toString() }
         // OSV exit 128 (no package inventory) is named as unchecked dependencies, never a pass.
         check(OsvAdapter.failureReason(128)!!.contains("dependencies were not checked"))
         check(OsvAdapter.failureReason(127) == null)
@@ -50,6 +55,11 @@ fun main() {
         check(gitleaks.severity == Severity.SEV1)
         val osv = Sarif.decode(Scanner.OSV, sarif("CVE-1", file, "warning", mapOf("cisaKev" to "true")), root).single()
         check(osv.severity == Severity.SEV1)
+        // An advisory with no CVSS score blocks (SEV2); a malicious-package record is SEV1, even with a low score.
+        val unrated = Sarif.decode(Scanner.OSV, sarif("GHSA-aaaa-bbbb-cccc", file, "warning"), root).single()
+        check(unrated.severity == Severity.SEV2) { unrated.severity.toString() }
+        val malicious = Sarif.decode(Scanner.OSV, sarif("MAL-2099-1", file, "warning"), root).single()
+        check(malicious.severity == Severity.SEV1) { malicious.severity.toString() }
         val roundTrip = Sarif.decodeCanonical(Sarif.encode(listOf(gitleaks, osv)))
         check(roundTrip.map { it.fingerprint } == Sarif.merge(listOf(gitleaks, osv)).map { it.fingerprint })
     }

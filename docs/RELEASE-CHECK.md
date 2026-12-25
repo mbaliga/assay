@@ -118,7 +118,7 @@ raw output as evidence. A finding is lowered to **SEV4** only when **all** of th
 
 The finding keeps its location and fingerprint and gains `assay.packageSource`,
 `assay.versionPastAdvisoryRange` and a plain-language `assay.severityReason`. Anything less keeps the
-severity and adds `assay.packageSourceNote` saying why. A CISA KEV floor still wins.
+severity and adds `assay.packageSourceNote` saying why.
 
 ## What the secret check does not cover
 
