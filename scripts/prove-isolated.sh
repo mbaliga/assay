@@ -22,6 +22,9 @@ U=assay-test
 id "$U" >/dev/null 2>&1 || sudo -n useradd --create-home --shell /bin/bash "$U"
 ENV=(env -i "PATH=$PATH" "HOME=/home/$U" "JAVA_HOME=${JAVA_HOME:-}" "LANG=C.UTF-8" "GRADLE_USER_HOME=/home/$U/.gradle")
 DROP=(setpriv "--reuid=$U" "--regid=$U" --init-groups --)
+# Nothing assay-test started earlier (a daemon left by the networked warm-up, a Gradle daemon) may keep running into
+# an attempt: it would sit outside this attempt's network namespace and could write its results.
+if [[ "$mode" == "nonet" ]]; then sudo -n pkill -KILL -u "$U" 2>/dev/null || true; fi
 if [[ -n "$clear" ]]; then sudo -n -- "${DROP[@]}" rm -rf -- "$clear"; fi
 if [[ "$mode" == "net" ]]; then
   exec sudo -n -- "${DROP[@]}" "${ENV[@]}" "$@"

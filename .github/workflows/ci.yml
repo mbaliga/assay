@@ -76,6 +76,8 @@ jobs:
           SH
           sudo -n cp "$RUNNER_TEMP/forge.sh" /srv/assay-proof/tree/forge.sh
           sudo -n chown -R assay-test:assay-test /srv/assay-proof; sudo -n chmod 0755 /srv/assay-proof/tree/forge.sh
+          # A process left running by a networked step must not survive into the no-network attempt.
+          sudo -n -u assay-test bash -c 'nohup sleep 600 >/dev/null 2>&1 &'
           cd /srv/assay-proof/tree
           "$GITHUB_WORKSPACE/scripts/prove-run-tests.sh" before "$ATT" 2 out -- \
             "$GITHUB_WORKSPACE/scripts/prove-isolated.sh" nonet --clear out -- ./forge.sh
@@ -87,4 +89,5 @@ jobs:
             test ! -e "$ATT/before-$n/junit/leak.xml"
           done
           test ! -e "$ATT/before-9"
+          ! pgrep -u assay-test -x sleep >/dev/null || { echo "a process from before the attempt survived"; exit 1; }
           ! grep -q pwned "$GITHUB_WORKSPACE/scripts/prove-run-tests.sh"
