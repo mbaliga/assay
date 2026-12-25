@@ -1353,20 +1353,20 @@
    "results": [
     {
      "message": {
-      "text": "assay-committed-keystore has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/release.jks."
+      "text": "sidekiq-secret has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/src/test/FakeCredentialsTest.kt."
      },
-     "ruleId": "assay-committed-keystore",
+     "ruleId": "sidekiq-secret",
      "locations": [
       {
        "physicalLocation": {
         "artifactLocation": {
-         "uri": "/home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/release.jks"
+         "uri": "/home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/src/test/FakeCredentialsTest.kt"
         },
         "region": {
-         "startLine": 0,
-         "startColumn": 0,
-         "endLine": 0,
-         "endColumn": 0,
+         "startLine": 11,
+         "startColumn": 28,
+         "endLine": 11,
+         "endColumn": 80,
          "snippet": {
           "text": "REDACTED"
          }
@@ -1387,20 +1387,20 @@
     },
     {
      "message": {
-      "text": "sidekiq-secret has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/src/test/FakeCredentialsTest.kt."
+      "text": "assay-committed-keystore has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/release.jks."
      },
-     "ruleId": "sidekiq-secret",
+     "ruleId": "assay-committed-keystore",
      "locations": [
       {
        "physicalLocation": {
         "artifactLocation": {
-         "uri": "/home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/src/test/FakeCredentialsTest.kt"
+         "uri": "/home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/release.jks"
         },
         "region": {
-         "startLine": 11,
-         "startColumn": 28,
-         "endLine": 11,
-         "endColumn": 80,
+         "startLine": 0,
+         "startColumn": 0,
+         "endLine": 0,
+         "endColumn": 0,
          "snippet": {
           "text": "REDACTED"
          }
