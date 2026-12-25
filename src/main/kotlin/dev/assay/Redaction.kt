@@ -1,30 +1,93 @@
 package dev.assay
 
 object Redaction {
+    // A credential-named key (password, STORE_PASS, keyPassword, api_key, client_secret, ...) assigned a value, in
+    // code, properties or env files. Any value of three or more characters is redacted, quoted or not, symbols
+    // included (strict review m2: short and symbol passwords slipped through).
+    // Strong names match anywhere in a key (clientSecret, RELEASE_KEYSTORE_PASSWORD); the short ones (pass, pwd)
+    // only as a whole word or after a separator or store/key prefix (STORE_PASS, keyPass), so bypass or compass
+    // stay readable. Bounded repetition only, so no input can make the match slow.
+    private val keyName = "(?:api[_.-]?key|access[_.-]?token|auth[_.-]?token|token|secret|password|passwd|passphrase|credentials?|private[_.-]?key|" +
+        "(?<![A-Za-z0-9])(?:[A-Za-z0-9]{0,30}[_.-])?(?:store|key|keystore)?(?:pass|pwd))"
     private val assignment = Regex(
-        "(?i)(api[_-]?key|access[_-]?token|auth[_-]?token|token|client[_-]?secret|secret|password|passwd)" +
-            "\\s*[:=]\\s*['\"]?([A-Za-z0-9_\\-/.+=]{8,})",
+        "(?i)($keyName)\\s*[:=]\\s*(?:(['\"])([^'\"\\\\\\n]{3,200}?)\\2|([^\\s'\",;)\\]}\\\\]{3,200}))",
     )
+    // A value never takes a backslash: redaction runs on raw JSON and SARIF too, and dropping half of an escape such
+    // as \" would break the document.
+    // Groovy's call style: storePassword "x" / keyPassword 'x'.
+    private val groovyCall = Regex("(?i)($keyName)\\s+(['\"])([^'\"\\\\\\n]{3,200}?)\\2")
     private val standalone = listOf(
         Regex("AKIA[0-9A-Z]{16}"),
         Regex("ASIA[0-9A-Z]{16}"),
         Regex("gh[pousr]_[A-Za-z0-9]{20,}"),
+        Regex("github_pat_[A-Za-z0-9_]{20,}"),
         Regex("glpat-[A-Za-z0-9_-]{20,}"),
-        Regex("sk-(?:proj-)?[A-Za-z0-9_-]{20,}"),
+        Regex("sk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}"),
+        Regex("(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{10,}"),
+        Regex("AIza[0-9A-Za-z_-]{35}"),
+        Regex("ya29\\.[0-9A-Za-z_-]{20,}"),
         Regex("xox[baprs]-[A-Za-z0-9-]{10,}"),
+        Regex("eyJ[A-Za-z0-9_-]{10,}\\.eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}"),
         Regex("ASSAY_TEST_SECRET_[A-Z0-9]{20}"),
-        Regex("-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----[\\s\\S]*?-----END (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
+        Regex("SG\\.[A-Za-z0-9_-]{16,32}\\.[A-Za-z0-9_-]{16,64}"),
+        Regex("https://hooks\\.slack\\.com/(?:services|workflows)/[A-Za-z0-9/_-]{20,}"),
+        Regex("\\b[0-9]{8,10}:AA[0-9A-Za-z_-]{33}\\b"),
+        Regex("shp(?:at|ca|pa|ss)_[a-fA-F0-9]{32}"),
+        // A key block never holds a quote. Without that limit, a header in one JSON string and an END line in another
+        // (MobSF quotes both from an app's code) matched across them, and redacting it broke the report.
+        Regex("-----BEGIN PGP PRIVATE KEY BLOCK-----[^\"]*?-----END PGP PRIVATE KEY BLOCK-----"),
+        Regex("-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----[^\"]*?-----END (?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----"),
     )
 
     fun sanitize(text: String): String {
+        // Idempotent: an already redacted value is left as it is, so sanitizing twice gives the same text.
         var result = assignment.replace(text) { match ->
-            val label = match.groups[1]?.value ?: "credential"
-            "$label=[REDACTED]"
+            val value = match.groups[3]?.value ?: match.groups[4]?.value.orEmpty()
+            if (value.startsWith("[REDACTED")) match.value else "${match.groups[1]?.value ?: "credential"}=[REDACTED]"
+        }
+        result = groovyCall.replace(result) { match ->
+            if (match.groups[3]?.value.orEmpty().startsWith("[REDACTED")) match.value else "${match.groups[1]?.value ?: "credential"} [REDACTED]"
         }
         standalone.forEach { pattern -> result = pattern.replace(result, "[REDACTED]") }
         return result
     }
 
+    /** What kind of credential [containsSecret] saw, by pattern only and never the value, for an error message. */
+    fun secretKinds(text: String): List<String> =
+        (assignment.findAll(text).filterNot { it.value.contains("[REDACTED") }.map { "a value assigned to ${it.groupValues[1].take(40)}" } +
+            groovyCall.findAll(text).map { "a value after ${it.groupValues[1].take(40)}" } +
+            standalone.filter { it.containsMatchIn(text) }.map { "a key shaped like ${it.pattern.take(24)}" }).distinct().take(3).toList()
+
     fun containsSecret(text: String): Boolean =
-        assignment.containsMatchIn(text) || standalone.any { it.containsMatchIn(text) }
+        assignment.findAll(text).any { !it.value.contains("[REDACTED") } || groovyCall.containsMatchIn(text) ||
+            standalone.any { it.containsMatchIn(text) }
+}
+
+/**
+ * Findings whose evidence is a credential. Their text, and the file around them, are never sent to a model
+ * (strict review M2): every Gitleaks finding, Assay's rules that match a committed password or key, and any rule
+ * whose id names one.
+ */
+object CredentialRules {
+    val RULES = setOf(
+        "assay.android.gradle.signing-password-committed",
+        "assay.android.gradle.groovy-signing-password-committed",
+        "assay.android.gradle-properties-signing-password",
+        "assay.android.gradle.signing-password-fallback",
+        "assay.backend.service-role-jwt",
+        "assay.backend.service-account-key-file",
+        "assay.backend.admin-key-in-client",
+        "assay.backend.java.admin-key-in-client",
+    )
+    private val NAMED = Regex("(?i)(secret|password|passwd|credential|api[_.-]?key|private[_.-]?key|token|hardcoded)")
+
+    fun isCredential(scanner: Scanner, ruleId: String): Boolean =
+        scanner == Scanner.GITLEAKS || ruleId in RULES || NAMED.containsMatchIn(ruleId)
+
+    /**
+     * A committed password, key or keystore that Semgrep or MobSF found: like a Gitleaks secret it must be removed and
+     * rotated, so it can never be accepted. Narrower than [isCredential], which also keeps files away from a model.
+     */
+    fun isCommittedCredential(scanner: Scanner, ruleId: String): Boolean =
+        ruleId in RULES || (scanner == Scanner.MOBSF && NAMED.containsMatchIn(ruleId))
 }

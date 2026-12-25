@@ -35,26 +35,47 @@ rules:
     languages: [kotlin]
     severity: ERROR
     message: addJavascriptInterface exposes native methods to web content.
-    pattern: $W.addJavascriptInterface(...)
+    pattern-either:
+      - pattern: $W.addJavascriptInterface(...)
+      - pattern: $W?.addJavascriptInterface(...)
+      - pattern: addJavascriptInterface(...)
     metadata:
       cwe: "CWE-749"
   - id: assay.android.kotlin.webview-file-url-access
     languages: [kotlin]
     severity: ERROR
     message: WebView lets file:// pages read other files or any origin; a loaded page can read app data.
-    pattern-either:
-      - pattern: $S.allowUniversalAccessFromFileURLs = true
-      - pattern: $S.allowFileAccessFromFileURLs = true
-      - pattern: $S.setAllowUniversalAccessFromFileURLs(true)
-      - pattern: $S.setAllowFileAccessFromFileURLs(true)
+    # Matched on the text, so every Kotlin form counts: settings.x = true, settings?.x = true, and the bare
+    # property inside settings.apply { }, with(settings) { } or run { }.
+    pattern-regex: '\b(?:allowUniversalAccessFromFileURLs|allowFileAccessFromFileURLs)\s*=\s*true\b|\bset(?:AllowUniversalAccessFromFileURLs|AllowFileAccessFromFileURLs)\s*\(\s*true\s*\)'
     metadata:
       cwe: "CWE-200"
   - id: assay.android.kotlin.trust-all-certificates
     languages: [kotlin]
     severity: ERROR
     message: checkServerTrusted accepts every certificate, so TLS can be intercepted.
-    pattern: |
-      fun checkServerTrusted($A: $T1, $B: $T2) {}
+    pattern-either:
+      # An expression body (= Unit, = Unit.also { }, = println(...)) never rejects a certificate.
+      - patterns:
+        - pattern: |
+            fun checkServerTrusted($A: $T1, $B: $T2) = $X
+        - pattern-not: |
+            fun checkServerTrusted($A: $T1, $B: $T2) = $D.checkServerTrusted(...)
+      - patterns:
+        - pattern: |
+            fun checkServerTrusted($A: $T1, $B: $T2) { ... }
+        - pattern-not: |
+            fun checkServerTrusted($A: $T1, $B: $T2) {
+              ...
+              throw $E
+              ...
+            }
+        - pattern-not: |
+            fun checkServerTrusted($A: $T1, $B: $T2) {
+              ...
+              $D.checkServerTrusted(...)
+              ...
+            }
     metadata:
       cwe: "CWE-295"
   - id: assay.android.kotlin.hostname-verifier-always-true
@@ -64,6 +85,35 @@ rules:
     pattern-either:
       - pattern: $B.hostnameVerifier { $H, $S -> true }
       - pattern: HostnameVerifier { $H, $S -> true }
+      - pattern: $C.setDefaultHostnameVerifier { $H, $S -> true }
+      - pattern: $C.setHostnameVerifier { $H, $S -> true }
+      # An object or class implementing the interface, the form Android Studio completes and most guides show.
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  object : HostnameVerifier { ... }
+              - pattern-inside: |
+                  object : HostnameVerifier {
+                    ...
+                  }
+              - pattern-inside: |
+                  class $C: HostnameVerifier {
+                    ...
+                  }
+              - pattern-inside: |
+                  class $C(...): HostnameVerifier {
+                    ...
+                  }
+          - pattern-either:
+              - pattern: |
+                  override fun verify($H: $T1, $S: $T2): Boolean = true
+              - pattern: |
+                  override fun verify($H: $T1, $S: $T2) = true
+              - pattern: |
+                  override fun verify($H: $T1, $S: $T2): Boolean {
+                    ...
+                    return true
+                  }
     metadata:
       cwe: "CWE-297"
   - id: assay.android.kotlin.weak-cipher
@@ -77,6 +127,97 @@ rules:
           regex: (?i)(.*\/ECB\/.*|^AES$|^DES.*|^RC4$|^ARCFOUR$)
     metadata:
       cwe: "CWE-327"
+  # ---- Java: the same TLS, WebView and crypto mistakes as the Kotlin rules above -------------------
+  - id: assay.android.java.trust-all-certificates
+    languages: [java]
+    severity: ERROR
+    message: checkServerTrusted accepts every certificate, so TLS can be intercepted.
+    pattern-either:
+      - patterns:
+          - pattern: |
+              $R checkServerTrusted(...) { ... }
+          - pattern-not: |
+              $R checkServerTrusted(...) { ... throw $E; ... }
+          - pattern-not: |
+              $R checkServerTrusted(...) { ... $D.checkServerTrusted(...); ... }
+      # Calls the platform's check but swallows its CertificateException, so every certificate is accepted.
+      - patterns:
+          - pattern: |
+              $R checkServerTrusted(...) { ... try { ... } catch ($T $EX) { ... } ... }
+          - pattern-not: |
+              $R checkServerTrusted(...) { ... try { ... } catch ($T $EX) { ... throw $Y; ... } ... }
+    metadata:
+      cwe: "CWE-295"
+  - id: assay.android.java.hostname-verifier-always-true
+    languages: [java]
+    severity: ERROR
+    message: The hostname verifier accepts every host, so TLS can be intercepted.
+    pattern-either:
+      - pattern: $C.setDefaultHostnameVerifier(($H, $S) -> true)
+      - pattern: $C.setHostnameVerifier(($H, $S) -> true)
+      # OkHttp's builder and a verifier held in a variable, the forms most Java code uses.
+      - pattern: $B.hostnameVerifier(($H, $S) -> true)
+      - pattern: '$B.hostnameVerifier(($H, $S) -> { return true; })'
+      - pattern: HostnameVerifier $V = ($H, $S) -> true;
+      - pattern: 'HostnameVerifier $V = ($H, $S) -> { return true; };'
+      - pattern: |
+          boolean verify(String $H, SSLSession $S) { return true; }
+    metadata:
+      cwe: "CWE-297"
+  - id: assay.android.java.webview-file-url-access
+    languages: [java]
+    severity: ERROR
+    message: WebView lets file:// pages read other files or any origin; a loaded page can read app data.
+    pattern-either:
+      - pattern: $S.setAllowUniversalAccessFromFileURLs(true)
+      - pattern: $S.setAllowFileAccessFromFileURLs(true)
+    metadata:
+      cwe: "CWE-200"
+  - id: assay.android.java.weak-cipher
+    languages: [java]
+    severity: WARNING
+    message: ECB mode, DES or RC4 do not protect data; use AES/GCM.
+    patterns:
+      - pattern: Cipher.getInstance("$ALG", ...)
+      - metavariable-regex:
+          metavariable: $ALG
+          regex: (?i)(.*\/ECB\/.*|^AES$|^DES.*|^RC4$|^ARCFOUR$)
+    metadata:
+      cwe: "CWE-327"
+  - id: assay.android.java.webview-ssl-error-proceed
+    languages: [java]
+    severity: ERROR
+    message: onReceivedSslError calls proceed(), so the WebView accepts any certificate and TLS can be intercepted.
+    patterns:
+      - pattern-inside: |
+          public void onReceivedSslError(...) { ... }
+      - pattern: $H.proceed();
+    metadata:
+      cwe: "CWE-295"
+  - id: assay.android.java.webview-loads-intent-data
+    languages: [java]
+    mode: taint
+    severity: ERROR
+    message: A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app.
+    pattern-sources:
+      - pattern: $I.getData()
+      - pattern: $I.getDataString()
+      - pattern: $I.getStringExtra(...)
+    pattern-sinks:
+      - pattern: $W.loadUrl(...)
+    metadata:
+      cwe: "CWE-939"
+  - id: assay.android.java.world-readable-file
+    languages: [java]
+    severity: ERROR
+    message: World-readable or world-writable files can be read or changed by any app.
+    pattern-either:
+      - pattern: Context.MODE_WORLD_READABLE
+      - pattern: Context.MODE_WORLD_WRITEABLE
+      - pattern: MODE_WORLD_READABLE
+      - pattern: MODE_WORLD_WRITEABLE
+    metadata:
+      cwe: "CWE-276"
   - id: assay.android.kotlin.world-readable-file
     languages: [kotlin]
     severity: ERROR
@@ -84,6 +225,9 @@ rules:
     pattern-either:
       - pattern: Context.MODE_WORLD_READABLE
       - pattern: Context.MODE_WORLD_WRITEABLE
+      # Inside an Activity or Service the constant is usually written bare.
+      - pattern: MODE_WORLD_READABLE
+      - pattern: MODE_WORLD_WRITEABLE
     metadata:
       cwe: "CWE-276"
   - id: assay.android.kotlin.sql-string-concatenation
@@ -144,6 +288,10 @@ rules:
               release { ... }
           - pattern-inside: |
               getByName("release") { ... }
+          - pattern-inside: |
+              named("release") { ... }
+          - pattern-inside: |
+              create("release") { ... }
       - pattern: isDebuggable = true
     metadata:
       cwe: "CWE-489"
@@ -159,6 +307,10 @@ rules:
               release { ... }
           - pattern-inside: |
               getByName("release") { ... }
+          - pattern-inside: |
+              named("release") { ... }
+          - pattern-inside: |
+              create("release") { ... }
       - pattern: isMinifyEnabled = false
     metadata:
       cwe: "CWE-656"
@@ -205,12 +357,22 @@ rules:
     pattern-regex: \b(storePassword|keyPassword)\s*(=\s*)?["'](?!android["'])[^"'$]+["']
     metadata:
       cwe: "CWE-798"
+  - id: assay.android.gradle.signing-password-fallback
+    languages: [generic]
+    severity: ERROR
+    message: A signing password is written into the build file as a fallback (used when the variable or property is missing); anyone with the repository can sign as you. Fail the build instead when the password is not set.
+    paths:
+      include: ["*.gradle", "*.gradle.kts"]
+    pattern-regex: (?m)\b(storePassword|keyPassword)\b[^\n]*?(?:\?:|\|\||\bgetOrElse\s*\(|\borElse\s*\(|\bgetOrDefault\s*\([^,\n]*,|\bgetProperty\s*\([^,\n]*,|\bfindProperty\s*\([^)\n]*\)\s*\?:)\s*\{?\s*["'](?!android["'])[^"'$\n]+["']
+    metadata:
+      cwe: "CWE-798"
   - id: assay.android.gradle-properties-signing-password
     languages: [generic]
     severity: ERROR
-    message: gradle.properties in the repository holds a signing password; move it to ~/.gradle/gradle.properties or the CI secret store.
+    message: A properties file in the repository (gradle.properties, keystore.properties, key.properties, ...) holds a signing password; anyone with the repository can sign as you. Move it to ~/.gradle/gradle.properties or the CI secret store.
     paths:
-      include: ["gradle.properties"]
+      include: ["*.properties"]
+      exclude: ["**/src/test*/**", "**/src/androidTest*/**"]
     pattern-regex: (?im)^[ \t]*[\w.-]*(store|key|keystore|signing)[._-]?(pass|password|pwd)[ \t]*[=:][ \t]*(?!android[ \t]*$)\S+
     metadata:
       cwe: "CWE-798"
@@ -226,6 +388,10 @@ rules:
               release { ... }
           - pattern-inside: |
               getByName("release") { ... }
+          - pattern-inside: |
+              named("release") { ... }
+          - pattern-inside: |
+              create("release") { ... }
       - pattern: signingConfig = signingConfigs.getByName("debug")
     metadata:
       cwe: "CWE-321"
@@ -259,10 +425,10 @@ rules:
   - id: assay.android.manifest-exported-provider-no-permission
     languages: [generic]
     severity: ERROR
-    message: A content provider is exported with no permission, so any installed app can query or change its data.
+    message: A content provider is exported without a permission for both reading and writing (android:permission, or both readPermission and writePermission), so any installed app can query or change its data.
     paths:
       include: ["*AndroidManifest.xml"]
-    pattern-regex: <provider\b(?:(?!android:(?:read|write)?[Pp]ermission)[^>])*\bandroid:exported\s*=\s*"true"(?:(?!android:(?:read|write)?[Pp]ermission)[^>])*>
+    pattern-regex: <provider\b(?=[^>]*\bandroid:exported\s*=\s*"true")(?![^>]*\bandroid:permission\s*=)(?:(?![^>]*\bandroid:readPermission\s*=)|(?![^>]*\bandroid:writePermission\s*=))[^>]*>
     metadata:
       cwe: "CWE-926"
   - id: assay.android.manifest-exported-service-no-permission
@@ -289,19 +455,82 @@ rules:
     languages: [kotlin]
     severity: ERROR
     message: A mutable PendingIntent wraps an implicit Intent; the app that receives it can redirect it to your private components. Use an explicit Intent or FLAG_IMMUTABLE.
-    patterns:
-      - pattern-either:
+    # Three separate branches: the empty Intent() binds no $ACTION, and a shared metavariable-pattern on it made
+    # Semgrep fail on the whole file. An Intent first held in a val is followed too.
+    pattern-either:
+      - patterns:
           - pattern: PendingIntent.$GET($C, $R, Intent($ACTION), <... PendingIntent.FLAG_MUTABLE ...>, ...)
+          - metavariable-regex:
+              metavariable: $GET
+              regex: ^get(Activity|Activities|Service|ForegroundService|Broadcast)$
+          - metavariable-regex:
+              metavariable: $ACTION
+              regex: ^(?!.*::class)
+      - patterns:
           - pattern: PendingIntent.$GET($C, $R, Intent(), <... PendingIntent.FLAG_MUTABLE ...>, ...)
-      - metavariable-regex:
-          metavariable: $GET
-          regex: ^get(Activity|Activities|Service|ForegroundService|Broadcast)$
-      - metavariable-pattern:
-          metavariable: $ACTION
-          patterns:
-            - pattern-not: $X::class.java
+          - metavariable-regex:
+              metavariable: $GET
+              regex: ^get(Activity|Activities|Service|ForegroundService|Broadcast)$
+      - patterns:
+          - pattern-inside: |
+              val $I = Intent($ACTION)
+              ...
+          - pattern: PendingIntent.$GET($C, $R, $I, <... PendingIntent.FLAG_MUTABLE ...>, ...)
+          - metavariable-regex:
+              metavariable: $GET
+              regex: ^get(Activity|Activities|Service|ForegroundService|Broadcast)$
+          - metavariable-regex:
+              metavariable: $ACTION
+              regex: ^(?!.*::class)
     metadata:
       cwe: "CWE-927"
+  - id: assay.android.java.pending-intent-mutable-implicit
+    languages: [java]
+    severity: ERROR
+    message: A mutable PendingIntent wraps an implicit Intent; the app that receives it can redirect it to your private components. Use an explicit Intent or FLAG_IMMUTABLE.
+    pattern-either:
+      - patterns:
+          - pattern: PendingIntent.$GET($C, $R, new Intent(), <... PendingIntent.FLAG_MUTABLE ...>, ...)
+          - metavariable-regex:
+              metavariable: $GET
+              regex: ^get(Activity|Activities|Service|ForegroundService|Broadcast)$
+      - patterns:
+          - pattern: PendingIntent.$GET($C, $R, new Intent($ACTION), <... PendingIntent.FLAG_MUTABLE ...>, ...)
+          - metavariable-regex:
+              metavariable: $GET
+              regex: ^get(Activity|Activities|Service|ForegroundService|Broadcast)$
+          - metavariable-regex:
+              metavariable: $ACTION
+              regex: ^(?!.*\.class)
+      - patterns:
+          - pattern-inside: |
+              Intent $I = new Intent($ACTION);
+              ...
+          - pattern: PendingIntent.$GET($C, $R, $I, <... PendingIntent.FLAG_MUTABLE ...>, ...)
+          - metavariable-regex:
+              metavariable: $GET
+              regex: ^get(Activity|Activities|Service|ForegroundService|Broadcast)$
+          - metavariable-regex:
+              metavariable: $ACTION
+              regex: ^(?!.*\.class)
+    metadata:
+      cwe: "CWE-927"
+  - id: assay.backend.java.admin-key-in-client
+    languages: [java]
+    severity: ERROR
+    message: A value named as a service-role, admin or server secret key is written into app code. Keys with admin rights belong on a server, never in the APK.
+    paths:
+      exclude: ["*/src/test/*", "*/src/androidTest/*"]
+    patterns:
+      - pattern: String $K = "$V";
+      - metavariable-regex:
+          metavariable: $K
+          regex: ^(?i)\w*(service_?role_?key|servicerolekey|admin_?(api_?)?key|admin_?secret|master_?key|server_?(api_?)?key|secret_?key)$
+      - metavariable-regex:
+          metavariable: $V
+          regex: ^.{16,}$
+    metadata:
+      cwe: "CWE-798"
   - id: assay.android.kotlin.webview-loads-intent-data
     languages: [kotlin]
     mode: taint
@@ -315,6 +544,69 @@ rules:
       - pattern: $I.extras?.getString(...)
     pattern-sinks:
       - pattern: $W.loadUrl(...)
+      - pattern: $W?.loadUrl(...)
+    metadata:
+      cwe: "CWE-939"
+  # Kotlin's ?: return and ?.let { } forms, which the taint rule above does not follow: the Activity's own intent
+  # (intent.data, intent?.data, chained calls such as intent.data?.getQueryParameter("url")), or an Intent passed to
+  # a helper function.
+  - id: assay.android.kotlin.webview-loads-intent-data-idiom
+    languages: [kotlin]
+    severity: ERROR
+    message: A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app.
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: |
+                  $E?.let {
+                    ...
+                    $W.loadUrl(...)
+                    ...
+                  }
+              - pattern: |
+                  $E?.let { $X ->
+                    ...
+                    $W.loadUrl(...)
+                    ...
+                  }
+              - pattern: $E?.let($W::loadUrl)
+              - pattern: |
+                  val $V = $E ?: return
+                  ...
+                  $W.loadUrl(<... $V ...>)
+              - pattern: $W.loadUrl($E)
+          - metavariable-regex:
+              metavariable: $E
+              regex: (?:^|[^A-Za-z0-9_.])intent\??\.(?:data|dataString|getData|getStringExtra|getCharSequenceExtra|extras)\b
+      - patterns:
+          - pattern-inside: |
+              fun $F(..., $P: Intent, ...) { ... }
+          - pattern-either:
+              - pattern: |
+                  $E?.let {
+                    ...
+                    $W.loadUrl(...)
+                    ...
+                  }
+              - pattern: |
+                  $E?.let { $X ->
+                    ...
+                    $W.loadUrl(...)
+                    ...
+                  }
+              - pattern: $E?.let($W::loadUrl)
+              - pattern: |
+                  val $V = $E ?: return
+                  ...
+                  $W.loadUrl(<... $V ...>)
+              - pattern: $W.loadUrl($E)
+          - metavariable-pattern:
+              metavariable: $E
+              pattern-either:
+                - pattern: <... $P.data ...>
+                - pattern: <... $P.dataString ...>
+                - pattern: <... $P.getStringExtra(...) ...>
+                - pattern: <... $P.extras ...>
     metadata:
       cwe: "CWE-939"
   - id: assay.android.kotlin.webview-mixed-content
@@ -330,12 +622,15 @@ rules:
     languages: [kotlin]
     severity: ERROR
     message: onReceivedSslError calls proceed(), so the WebView accepts any certificate and TLS can be intercepted.
-    pattern: |
-      override fun onReceivedSslError(...) {
-        ...
-        $H.proceed()
-        ...
-      }
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              override fun onReceivedSslError(...) { ... }
+          - pattern-inside: |
+              override fun onReceivedSslError(...) = $E
+      - pattern-either:
+          - pattern: $H.proceed()
+          - pattern: $H?.proceed()
     metadata:
       cwe: "CWE-295"
   - id: assay.android.kotlin.insecure-tls-protocol

@@ -277,13 +277,19 @@ class FindingsViewModelTest {
         assertTrue(vm.ui.findingsView!!.message!!.isError)
         vm.confirmPropose(); advanceUntilIdle()
         assertEquals(1, dispatched.size)
+        // Only a code finding: a dependency fix would have to be built before anyone reviewed it.
+        snapshot.findings.firstOrNull { it.scanner == "OSV-Scanner" }?.let { osv ->
+            vm.askPropose(osv.fingerprint)
+            assertFalse(vm.ui.findingsView!!.proposeAsk)
+            assertTrue(vm.ui.findingsView!!.message!!.text.contains("code finding"))
+        }
     }
 
     @Test
     fun `an older workflow that cannot propose is explained`() = runTest(dispatcher) {
         serve(isPrivate = false); dispatchStatus = 422
         val vm = viewModel()
-        val finding = vm.loaded().findings.first { it.scanner == "OSV-Scanner" }
+        val finding = vm.loaded().findings.first { it.scanner == "Semgrep" }
         vm.openFindings(target.key)
         vm.askPropose(finding.fingerprint); vm.confirmPropose(); advanceUntilIdle()
         assertTrue(vm.ui.findingsView!!.message!!.let { it.isError && it.text.contains("older Assay workflow") })
@@ -298,7 +304,7 @@ class FindingsViewModelTest {
     }
 
     @Test
-    fun `accepting a risk needs a signed-in person and never applies to a secret`() = runTest(dispatcher) {
+    fun `accepting a risk needs a signed-in person, and a secret can only be marked not a secret`() = runTest(dispatcher) {
         serve(isPrivate = false)
         val signedOut = viewModel()
         val finding = signedOut.loaded().findings.first { it.scanner == "Semgrep" }
@@ -307,10 +313,12 @@ class FindingsViewModelTest {
         assertNull(signedOut.ui.findingsView!!.acceptDraft)
         assertTrue(signedOut.ui.findingsView!!.message!!.text.contains("Check your token"))
         val vm = viewModel()
+        // The sample's secret is a low-confidence generic-api-key match: the only decision offered is "not a secret".
         val secret = vm.signedInOnFinding("Gitleaks")
+        assertTrue(secret.canBeMarkedNotASecret)
         vm.askAccept(secret.fingerprint)
-        assertNull(vm.ui.findingsView!!.acceptDraft)
-        assertTrue(vm.ui.findingsView!!.message!!.text.contains("rotate"))
+        assertEquals(AcceptDraft(notASecret = true), vm.ui.findingsView!!.acceptDraft)
+        vm.cancelAccept()
         val ok = vm.ui.findingsView!!.let { vm.askAccept(vm.ui.targets.single().findings.let { (it as FindingsLoad.Ready).snapshot.findings.first { f -> f.scanner == "Semgrep" } }.fingerprint) }
         assertEquals(AcceptDraft(), vm.ui.findingsView!!.acceptDraft)
         assertTrue(puts.isEmpty() && acceptPulls.isEmpty())
@@ -347,6 +355,23 @@ class FindingsViewModelTest {
         val view = vm.ui.findingsView!!
         assertNull(view.acceptDraft)
         assertEquals("https://github.com/octo/widget/pull/12", view.message!!.url)
+    }
+
+    @Test
+    fun `marking a low-confidence secret not a secret writes notASecret in the person's name`() = runTest(dispatcher) {
+        serve(isPrivate = false)
+        val vm = viewModel()
+        val secret = vm.signedInOnFinding("Gitleaks")
+        vm.askAccept(secret.fingerprint)
+        vm.setAcceptReason("Public sample value from the vendor docs")
+        vm.confirmAccept(); advanceUntilIdle()
+        val put = JSONObject(puts.single().body.readUtf8())
+        val content = String(android.util.Base64.decode(put.getString("content"), android.util.Base64.DEFAULT))
+        val entry = JSONObject(content).getJSONArray("accepted").getJSONObject(0)
+        assertEquals(secret.fingerprint, entry.getString("fingerprint"))
+        assertTrue(entry.getBoolean("notASecret"))
+        assertEquals("human:octocat", entry.getString("acceptedBy"))
+        assertTrue(JSONObject(acceptPulls.single().body.readUtf8()).getString("body").contains("is not a secret"))
     }
 
     @Test

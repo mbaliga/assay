@@ -28,6 +28,23 @@ data class AuditFinding(
 ) {
     val isSecret: Boolean get() = scanner == SCANNER_GITLEAKS
 
+    /**
+     * A low-confidence secret match (a keyword plus a random-looking value). A person may mark it "not a secret"
+     * with a reason; every provider-format key (AWS, GitHub, Stripe, private keys, ...) must be rotated instead.
+     * Mirrors the engine's SeverityPolicy.LOW_CONFIDENCE_SECRET_RULES.
+     */
+    val canBeMarkedNotASecret: Boolean get() = isSecret &&
+        (ruleId in LOW_CONFIDENCE_SECRET_RULES || ((ruleId == "gcp-api-key" || ruleId == "assay-android-gcp-api-key") && (file == "google-services.json" || file.endsWith("/google-services.json"))))
+
+    /**
+     * A finding whose evidence is a password or key: every secret, Assay's committed-password and admin-key rules, and
+     * any rule whose id names one. It is never sent to a model. Mirrors the engine's CredentialRules.
+     */
+    val isCredential: Boolean get() = isSecret || ruleId in CREDENTIAL_RULES || CREDENTIAL_NAMED.containsMatchIn(ruleId)
+
+    /** A committed password, key or keystore found by Semgrep or MobSF: removed and rotated, never accepted. */
+    val isCommittedCredential: Boolean get() = ruleId in CREDENTIAL_RULES || (scanner == SCANNER_MOBSF && CREDENTIAL_NAMED.containsMatchIn(ruleId))
+
     /** `release` or `debug`: which APK MobSF scanned. Null for other scanners or older runs. */
     val apkVariant: String? get() = properties[PROP_APK_VARIANT]
 
@@ -64,6 +81,20 @@ data class AuditFinding(
 
     companion object {
         const val SCANNER_GITLEAKS = "Gitleaks"
+        val LOW_CONFIDENCE_SECRET_RULES = setOf(
+        "generic-api-key", "assay-android-xml-secret-string", "assay-android-buildconfig-secret", "assay-android-manifest-secret", "assay-android-manifest-secret-value-first", "assay-android-placeholder-secret", "assay-android-header-secret", "assay-android-typed-secret", "assay-android-pair-secret", "assay-android-auth-header-token", "assay-android-basic-credentials", "assay-supabase-anon-key", "assay-android-key-assignment",
+    )
+        val CREDENTIAL_RULES = setOf(
+            "assay.android.gradle.signing-password-committed",
+            "assay.android.gradle.groovy-signing-password-committed",
+            "assay.android.gradle-properties-signing-password",
+            "assay.android.gradle.signing-password-fallback",
+            "assay.backend.service-role-jwt",
+            "assay.backend.service-account-key-file",
+            "assay.backend.admin-key-in-client",
+            "assay.backend.java.admin-key-in-client",
+        )
+        private val CREDENTIAL_NAMED = Regex("(?i)(secret|password|passwd|credential|api[_.-]?key|private[_.-]?key|token|hardcoded)")
         const val SCANNER_MOBSF = "MobSF"
         val SCANNERS = listOf("Gitleaks", "Semgrep", "OSV-Scanner", "MobSF")
         val SEVERITIES = listOf("SEV1", "SEV2", "SEV3", "SEV4")
@@ -93,6 +124,8 @@ data class FindingsIndex(
     val findingsPath: String?,
     val findingsSha256: String?,
     val findingsCount: Int,
+    /** The engine version that made the run (tool.version); null when the index does not say. */
+    val toolVersion: String? = null,
 ) {
     /** `.assay/runs/<runId>/<path>` on the output branch. */
     val findingsFile: String? get() = findingsPath?.let { ".assay/runs/$runId/$it" }
@@ -135,7 +168,8 @@ object FindingsParser {
             count = file.getInt("count")
             require(count in 0..100_000) { "invalid findings count" }
         }
-        FindingsIndex(id, source, completeness, explanation, root.getString("finishedAt"), path, digest, count)
+        val toolVersion = root.optJSONObject("tool")?.optString("version")?.takeIf { it.matches(Regex("[0-9A-Za-z.+-]{1,40}")) }
+        FindingsIndex(id, source, completeness, explanation, root.getString("finishedAt"), path, digest, count, toolVersion)
     }
 
     /**
@@ -261,6 +295,8 @@ data class FindingsSnapshot(
     val ref: String = "",
     /** What the audit published about the repository's accepted-risk file, if it has one. */
     val risk: AcceptedRiskReport = AcceptedRiskReport.NONE,
+    /** Which scanners the audit says ran (runs/<id>/scanners.v1.json). Null: the run did not record it. */
+    val scanners: ScannerCoverage? = null,
 ) {
     /** A live acceptance for [finding], as evaluated by the engine on the run's date. */
     fun acceptanceFor(finding: AuditFinding): AcceptedRiskEntry? = risk.accepted[finding.fingerprint]
@@ -336,7 +372,8 @@ data class FindingsFilter(
 )
 
 /** The reason and period being typed into the "accept this risk" dialog. */
-data class AcceptDraft(val reason: String = "", val days: Int = 90) {
+/** [notASecret]: the person is marking a low-confidence secret match as not a secret, rather than accepting a risk. */
+data class AcceptDraft(val reason: String = "", val days: Int = 90, val notASecret: Boolean = false) {
     val valid: Boolean get() = reason.trim().length in 10..500 && days in AcceptDraft.PERIODS
 
     companion object {
@@ -399,8 +436,55 @@ sealed interface ExplanationState {
     data class Rejected(val reason: String) : ExplanationState
 }
 
+/**
+ * The engine's `scanners.v1.json` for a run: each of the four scanners and whether it ran. A release check reads
+ * Ready only when all four ran. Display and verdict only: the console never changes it.
+ */
+data class ScannerCoverage(val states: Map<String, String>) {
+    /** Display names of the scanners that did not run, in a fixed order. */
+    val notRun: List<String> get() = WIRE.filter { states[it.first] != RAN }.map { it.second }
+
+    /** Display names of the scanners the audit was not asked to run (a failed one is already in the explanation). */
+    val notRequested: List<String> get() = WIRE.filter { states[it.first] == NOT_RUN }.map { it.second }
+
+    companion object {
+        const val MAX_BYTES = 16 * 1024
+        const val RAN = "ran"
+        const val NOT_RUN = "not-run"
+        val ALL = ScannerCoverage(mapOf("gitleaks" to RAN, "semgrep" to RAN, "osv" to RAN, "mobsf" to RAN))
+        private val WIRE = listOf("gitleaks" to "Gitleaks", "semgrep" to "Semgrep", "osv" to "OSV-Scanner", "mobsf" to "MobSF")
+        private val STATES = setOf(RAN, "failed", "unavailable", NOT_RUN)
+
+        fun path(runId: String) = ".assay/runs/$runId/scanners.v1.json"
+
+        /** Strict: an unexpected shape throws, and the caller treats the run as not recording its scanners. */
+        fun parse(text: String): ScannerCoverage {
+            if (text.length > MAX_BYTES) throw FindingsFormatException("The scanner record is too large.")
+            try {
+                val root = JSONObject(text)
+                require(root.getString("schemaVersion") == "1.0.0") { "unsupported version" }
+                val o = root.getJSONObject("scanners")
+                val states = WIRE.associate { (wire, _) -> wire to o.getString(wire).also { require(it in STATES) { "unknown state" } } }
+                return ScannerCoverage(states)
+            } catch (e: JSONException) {
+                throw FindingsFormatException("The scanner record is not in the expected shape.")
+            } catch (e: IllegalArgumentException) {
+                throw FindingsFormatException("The scanner record failed validation: ${e.message}.")
+            }
+        }
+    }
+}
+
 /** One accepted-risk entry, as the engine evaluated it. Display only: the console never writes this file's meaning. */
-data class AcceptedRiskEntry(val fingerprint: String, val reason: String, val acceptedBy: String, val acceptedAt: String, val expires: String)
+data class AcceptedRiskEntry(
+    val fingerprint: String,
+    val reason: String,
+    val acceptedBy: String,
+    val acceptedAt: String,
+    val expires: String,
+    /** The person marked a low-confidence secret match as not a secret at all. The only way a secret finding is accepted. */
+    val notASecret: Boolean = false,
+)
 
 /** The engine's `accepted-risk.v1.json` for a run. Findings are never altered by it. */
 data class AcceptedRiskReport(
@@ -448,7 +532,7 @@ data class AcceptedRiskReport(
                 val at = o.getString("acceptedAt")
                 val expires = o.getString("expires")
                 require(DATE.matches(at) && DATE.matches(expires)) { "invalid date" }
-                out[fp] = AcceptedRiskEntry(fp, o.getString("reason").take(500), o.getString("acceptedBy").take(64), at, expires)
+                out[fp] = AcceptedRiskEntry(fp, o.getString("reason").take(500), o.getString("acceptedBy").take(64), at, expires, o.optBoolean("notASecret", false))
             }
             return out
         }
@@ -481,6 +565,7 @@ object AcceptedRiskEdit {
         val kept = items.filter { it.optString("fingerprint") != entry.fingerprint }
         val added = JSONObject().put("fingerprint", entry.fingerprint).put("reason", entry.reason.trim())
             .put("acceptedBy", entry.acceptedBy).put("acceptedAt", entry.acceptedAt).put("expires", entry.expires)
+        if (entry.notASecret) added.put("notASecret", true)
         val sorted = (kept + added).sortedBy { it.optString("fingerprint") }
         val array = JSONArray()
         sorted.forEach { array.put(it) }

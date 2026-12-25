@@ -26,7 +26,12 @@ object TestFixtures {
             val before = FindingsParser.parseFindings(it, FindingsParser.parseIndex(FindingsFixtures.index(it, "20261103T010000Z-bbbbbbb")))
             FindingsComparer.compare(findings, completeness == "COMPLETE", "20261103T010000Z-bbbbbbb", before)
         }
-        return FindingsSnapshot(index, findings, diff, if (diff == null) "No earlier complete run could be read, so \"new since last run\" is unavailable." else null)
+        // Every scanner ran, except MobSF in the PARTIAL fixture, whose explanation says it failed.
+        val scanners = if (completeness == "COMPLETE") ScannerCoverage.ALL else ScannerCoverage(ScannerCoverage.ALL.states + ("mobsf" to "failed"))
+        return FindingsSnapshot(
+            index, findings, diff, if (diff == null) "No earlier complete run could be read, so \"new since last run\" is unavailable." else null,
+            scanners = scanners,
+        )
     }
 
     private val plain: FindingsSnapshot = snapshotOf(
@@ -55,6 +60,7 @@ object TestFixtures {
     const val LOADED_AT = 1_797_931_800_000L
 
     val state: ConsoleUiState = ConsoleUiState(
+        today = java.time.LocalDate.of(2026, 12, 22),
         tokenSaved = true,
         account = "octocat",
         // Most screens are shown as a Pro user sees them; the free version has its own states below.
@@ -105,7 +111,7 @@ object TestFixtures {
                 releaseHistory = listOf(
                     HistoryEntry("20261104T035532Z-cccbd69", "a".repeat(40), "2026-11-04T03:55:32Z", Verdict.NOT_READY, "3 blocking findings, the worst a SEV1 Gitleaks finding (generic-api-key).", 3, 60),
                     HistoryEntry(null, "b".repeat(40), "2026-11-03T01:00:00Z", Verdict.NOT_CHECKED, "Run #11 ended without publishing results (failure).", runNumber = 11, runUrl = "https://github.com/octo/widget/actions/runs/11"),
-                    HistoryEntry("20261028T010000Z-ddddddd", "c".repeat(40), "2026-10-28T01:09:00Z", Verdict.READY, "Every scanner ran and nothing blocks this release.", 0, 4),
+                    HistoryEntry("20261028T010000Z-ddddddd", "c".repeat(40), "2026-10-28T01:09:00Z", Verdict.READY, "All four scanners ran and nothing blocks this release.", 0, 4),
                 ),
             )
         },
@@ -239,6 +245,7 @@ object TestFixtures {
         override fun selectTarget(key: String) = Unit
         override fun checkWorkflow(key: String) = Unit
         override fun proposeWorkflow(key: String) = Unit
+        override fun updateWorkflow(key: String) = Unit
         override fun runAudit(key: String, scanners: String, buildApk: Boolean) = Unit
         override fun refresh(key: String) = Unit
         override fun loadCandidates(key: String) = Unit
@@ -248,6 +255,7 @@ object TestFixtures {
         override fun setPickerQuery(query: String) = Unit
         override fun togglePicked(slug: String) = Unit
         override fun setSelfHostedPrivate(enabled: Boolean, label: String) = Unit
+        override fun setEphemeralRunner(ephemeral: Boolean) = Unit
         override fun proposeSelected() = Unit
         override fun finishFirstRun() = Unit
         override fun openFindings(key: String) = Unit

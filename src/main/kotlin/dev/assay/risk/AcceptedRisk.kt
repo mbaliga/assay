@@ -1,10 +1,12 @@
 package dev.assay.risk
 
+import dev.assay.CredentialRules
 import dev.assay.Finding
 import dev.assay.Fingerprints
 import dev.assay.Json
 import dev.assay.JsonValue
 import dev.assay.Scanner
+import dev.assay.SeverityPolicy
 import dev.assay.requireArray
 import dev.assay.requireObject
 import dev.assay.string
@@ -25,6 +27,12 @@ data class AcceptedEntry(
     val acceptedBy: String,
     val acceptedAt: LocalDate,
     val expires: LocalDate,
+    /**
+     * The person says this match is not a secret at all (a placeholder, a public identifier, a false alarm). It is the
+     * only way a Gitleaks finding can carry an acceptance, and only for a low-confidence rule
+     * ([dev.assay.SeverityPolicy.LOW_CONFIDENCE_SECRET_RULES]); a real secret must be rotated.
+     */
+    val notASecret: Boolean = false,
 )
 
 /**
@@ -52,7 +60,7 @@ object AcceptedRiskFile {
         return items.mapIndexed { index, item ->
             val where = "accepted[$index]"
             val obj = try { item.requireObject() } catch (e: Exception) { throw AcceptedRiskException("$where is not an object") }
-            val unknown = obj.values.keys - setOf("fingerprint", "reason", "acceptedBy", "acceptedAt", "expires")
+            val unknown = obj.values.keys - setOf("fingerprint", "reason", "acceptedBy", "acceptedAt", "expires", "notASecret")
             if (unknown.isNotEmpty()) throw AcceptedRiskException("$where has unknown field '${unknown.first()}'")
             fun field(name: String) = try { obj.string(name) } catch (e: Exception) { throw AcceptedRiskException("$where.$name is missing or not text") }
             val fingerprint = field("fingerprint")
@@ -66,7 +74,12 @@ object AcceptedRiskFile {
             val expires = date(field("expires"), "$where.expires")
             if (!expires.isAfter(at)) throw AcceptedRiskException("$where.expires must be after acceptedAt")
             if (ChronoUnit.DAYS.between(at, expires) > MAX_DAYS) throw AcceptedRiskException("$where is accepted for more than a year: acceptance must expire sooner")
-            AcceptedEntry(fingerprint, reason, by, at, expires)
+            val notASecret = when (val v = obj.values["notASecret"]) {
+                null -> false
+                is JsonValue.Bool -> v.value
+                else -> throw AcceptedRiskException("$where.notASecret must be true or false")
+            }
+            AcceptedEntry(fingerprint, reason, by, at, expires, notASecret)
         }
     }
 
@@ -75,16 +88,21 @@ object AcceptedRiskFile {
         Json.obj(
             "schemaVersion" to Json.str("1.0.0"),
             "accepted" to Json.arr(
-                entries.sortedBy { it.fingerprint }.map {
-                    Json.obj(
-                        "fingerprint" to Json.str(it.fingerprint), "reason" to Json.str(it.reason), "acceptedBy" to Json.str(it.acceptedBy),
-                        "acceptedAt" to Json.str(it.acceptedAt.toString()), "expires" to Json.str(it.expires.toString()),
-                    )
-                },
+                entries.sortedBy { it.fingerprint }.map(::entryJson),
             ),
         ),
         pretty = true,
     ) + "\n"
+
+    /** One entry as JSON; `notASecret` is written only when true, so older files and readers are unchanged. */
+    fun entryJson(e: AcceptedEntry): JsonValue {
+        val fields = mutableListOf<Pair<String, JsonValue>>(
+            "fingerprint" to Json.str(e.fingerprint), "reason" to Json.str(e.reason), "acceptedBy" to Json.str(e.acceptedBy),
+            "acceptedAt" to Json.str(e.acceptedAt.toString()), "expires" to Json.str(e.expires.toString()),
+        )
+        if (e.notASecret) fields += "notASecret" to Json.bool(true)
+        return Json.obj(*fields.toTypedArray())
+    }
 
     private fun date(text: String, where: String): LocalDate = try {
         LocalDate.parse(text)
@@ -133,7 +151,12 @@ object AcceptedRisk {
             val finding = byFingerprint[entry.fingerprint]
             when {
                 finding == null -> unmatched += entry
-                finding.scanner == Scanner.GITLEAKS -> refused += entry to "a committed secret must be rotated, not accepted"
+                finding.scanner == Scanner.GITLEAKS && !entry.notASecret -> refused += entry to "a committed secret must be rotated, not accepted"
+                finding.scanner == Scanner.GITLEAKS && !SeverityPolicy.isLowConfidenceSecret(finding) ->
+                    refused += entry to "${finding.ruleId} matches a provider's own key format: rotate it; only a low-confidence match can be marked not a secret"
+                CredentialRules.isCommittedCredential(finding.scanner, finding.ruleId) ->
+                    refused += entry to "${finding.ruleId} is a committed password or key: remove and rotate it, it cannot be accepted"
+                finding.scanner != Scanner.GITLEAKS && entry.notASecret -> refused += entry to "notASecret applies only to a secret-scanner finding"
                 entry.acceptedAt.isAfter(today) -> refused += entry to "acceptedAt is in the future"
                 !entry.expires.isAfter(today) -> expired += entry
                 else -> accepted += entry
@@ -144,10 +167,7 @@ object AcceptedRisk {
 
     /** The sidecar published beside a run's evidence. Findings are untouched; this only says which carry a live acceptance. */
     fun report(source: AcceptedRiskSource, evaluation: RiskEvaluation?, today: LocalDate): String {
-        fun entry(e: AcceptedEntry) = Json.obj(
-            "fingerprint" to Json.str(e.fingerprint), "reason" to Json.str(e.reason), "acceptedBy" to Json.str(e.acceptedBy),
-            "acceptedAt" to Json.str(e.acceptedAt.toString()), "expires" to Json.str(e.expires.toString()),
-        )
+        fun entry(e: AcceptedEntry) = AcceptedRiskFile.entryJson(e)
         val e = evaluation
         return Json.stringify(
             Json.obj(

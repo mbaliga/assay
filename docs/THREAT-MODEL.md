@@ -8,6 +8,8 @@ The audited repository, scanner binaries and containers, scanner configuration a
 
 Assay assumes every audited repository is malicious. Scanner and build execution must occur in an ephemeral unprivileged outer sandbox with no host SSH agent, Docker socket, home directory, cloud credentials, or network by default. The Kotlin core does not execute repository build scripts. A production runner introduces a scoped push credential only after evidence validation.
 
+**Limit: the build's own output is believed.** The release APK, the dependency lockfiles and the Gradle dependency report come from the target's build, which runs the repository's own build scripts and plugins in a separate job with no write token. That job cannot touch the audit, its token or the published result, but what it hands over is what Assay checks: a build script or Gradle plugin written to lie (a made-up lockfile, an APK built from other code) can hide a dependency or code from the APK and dependency passes. The source passes (Gitleaks, Semgrep, OSV on committed lockfiles) read the repository itself and are not affected. Assay protects a developer from their own mistakes and from what a dependency's code does at run time, not from a build pipeline that is itself compromised.
+
 A tool-lock claim is not sufficient by itself. Local scanner execution verifies the executable SHA-256 and probes the scanner-reported version before scanning. Semgrep uses a pinned local rule configuration with metrics and version checks disabled. OSV is offline by default. MobSF must be pinned by immutable image digest and isolated as untrusted execution.
 
 ## Journeys

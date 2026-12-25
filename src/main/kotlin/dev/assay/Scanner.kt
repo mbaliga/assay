@@ -31,6 +31,9 @@ interface ExternalScannerAdapter {
     /** A plain reason for an exit code the adapter knows, or null for the generic message. */
     fun failureReason(exitCode: Int): String? = null
 
+    /** The exit code as the run record states it: 0 clean, 1 findings (bus 1.1.0 allows only those two). */
+    fun recordedExitCode(exitCode: Int): Int = exitCode
+
     fun versionCommand(executable: Path, workingDirectory: Path): ScannerCommand = ScannerCommand(
         executable = executable,
         arguments = listOf("--version"),
@@ -58,6 +61,16 @@ object GitleaksAdapter : ExternalScannerAdapter {
     override val expectedVersion = ToolCatalog.GITLEAKS_VERSION
     override val outputFormat = "sarif"
 
+    /** The exit code Gitleaks is told to use when it found leaks (`--exit-code`). */
+    const val LEAKS_FOUND = 7
+
+    override fun recordedExitCode(exitCode: Int): Int = if (exitCode == LEAKS_FOUND) 1 else exitCode
+
+    override fun failureReason(exitCode: Int): String? = when (exitCode) {
+        1 -> "Gitleaks stopped before it finished (it timed out or hit an error), so secrets were not fully checked"
+        else -> null
+    }
+
     override fun command(context: ScannerCommandContext): ScannerCommand {
         val args = mutableListOf(
             "dir",
@@ -67,19 +80,73 @@ object GitleaksAdapter : ExternalScannerAdapter {
             "--report-format", "sarif",
             "--report-path", context.output.toAbsolutePath().toString(),
             "--timeout", context.timeout.seconds.toString(),
+            // Gitleaks exits 1 both for "leaks found" and for an error or a timeout, and on a timeout it writes a valid
+            // report of whatever it scanned. Found leaks get their own code, so 1 can only mean it did not finish.
+            "--exit-code", LEAKS_FOUND.toString(),
         )
-        context.config?.let { args += listOf("--config", it.toAbsolutePath().toString()) }
+        // The scanned repository must not be able to silence the check (strict review C4). Always pass Assay's own
+        // config, or a scanned .gitleaks.toml (or GITLEAKS_CONFIG) would be used; ignore inline gitleaks:allow
+        // comments; and point the ignore-file path at an empty folder Assay owns. Gitleaks still reads a
+        // .gitleaksignore at the scanned root whatever the flag says, so the audit records that as a coverage gap.
+        val config = context.config ?: AssayOwnedFiles.write(context.output, "assay-gitleaks-default.toml", "[extend]\nuseDefault = true\n")
+        args += listOf("--config", config.toAbsolutePath().toString())
+        args += "--ignore-gitleaks-allow"
+        args += listOf("--gitleaks-ignore-path", AssayOwnedFiles.emptyDir(context.output, "assay-gitleaks-ignore").toAbsolutePath().toString())
         args += context.target.toAbsolutePath().toString()
         return ScannerCommand(
             executable = context.executable,
             arguments = args,
             workingDirectory = context.target,
-            allowedExitCodes = setOf(0, 1),
+            allowedExitCodes = setOf(0, LEAKS_FOUND),
             timeout = context.timeout,
         )
     }
 
-    override fun normalize(raw: String, sourceRoot: Path): List<Finding> = Sarif.decode(scanner, raw, sourceRoot)
+    /**
+     * Gitleaks redacts the value (`--redact=100`), so its snippet is the same for any key on a line. The finding is
+     * tied to the value: a digest of the scanned line goes into its context, and so into its fingerprint. A different
+     * key at the same place is a new, unaccepted finding, so a "not a secret" mark can never cover it. The digest is a
+     * truncated SHA-256 of the whole line; the line holds a high-entropy match, so it cannot be turned back into the key.
+     * A line that cannot be read gets a one-off digest that no acceptance can ever match.
+     */
+    override fun normalize(raw: String, sourceRoot: Path): List<Finding> =
+        Sarif.merge(Sarif.decode(scanner, raw, sourceRoot).map { bindToValue(it, sourceRoot) })
+
+    fun bindToValue(finding: Finding, sourceRoot: Path): Finding {
+        val digest = lineDigest(sourceRoot, finding.location) ?: "unread-" + java.util.UUID.randomUUID().toString().replace("-", "")
+        return Finding(
+            scanner = finding.scanner, ruleId = finding.ruleId, message = finding.message, location = finding.location,
+            context = "${finding.context} [value ${digest.take(32)}]", level = finding.level,
+            securitySeverity = finding.securitySeverity, properties = finding.properties,
+        )
+    }
+
+    private fun lineDigest(sourceRoot: Path, location: Location): String? = runCatching {
+        val root = sourceRoot.toAbsolutePath().normalize()
+        val file = root.resolve(location.file).normalize()
+        if (!file.startsWith(root) || !Files.isRegularFile(file, java.nio.file.LinkOption.NOFOLLOW_LINKS)) return@runCatching null
+        if (Files.size(file) > 50L * 1024 * 1024) return@runCatching null
+        val lines = Files.readAllBytes(file).toString(Charsets.ISO_8859_1).split('\n')
+        if (location.endLine > lines.size) return@runCatching null
+        Fingerprints.sha256(lines.subList(location.startLine - 1, location.endLine).joinToString("\n").toByteArray(Charsets.ISO_8859_1))
+    }.getOrNull()
+}
+
+/**
+ * Files and folders Assay writes beside a scanner's output to override what the scanned repository could set. They
+ * live in Assay's work directory, never in the scanned repository.
+ */
+object AssayOwnedFiles {
+    fun write(output: Path, name: String, text: String): Path {
+        val dir = Files.createDirectories(output.toAbsolutePath().parent)
+        return Files.writeString(dir.resolve(name), text)
+    }
+
+    fun emptyDir(output: Path, name: String): Path {
+        val dir = Files.createDirectories(output.toAbsolutePath().parent.resolve(name))
+        Files.list(dir).use { entries -> check(entries.findAny().isEmpty) { "$dir must be empty" } }
+        return dir
+    }
 }
 
 object SemgrepAdapter : ExternalScannerAdapter {
@@ -121,6 +188,17 @@ object SemgrepAdapter : ExternalScannerAdapter {
         )
     }
 
+    // Semgrep asks the network for a newer version unless told not to; with no network that can take longer than the
+    // version check's timeout and fail the scan.
+    override fun versionCommand(executable: Path, workingDirectory: Path): ScannerCommand = ScannerCommand(
+        executable = executable,
+        arguments = listOf("--version", "--disable-version-check"),
+        workingDirectory = workingDirectory,
+        environment = mapOf("SEMGREP_ENABLE_VERSION_CHECK" to "0", "SEMGREP_SEND_METRICS" to "off"),
+        allowedExitCodes = setOf(0),
+        timeout = Duration.ofSeconds(60),
+    )
+
     override fun command(context: ScannerCommandContext): ScannerCommand {
         val config = requireNotNull(context.config) { "Semgrep requires a pinned local rule configuration" }
         val args = listOf(
@@ -131,6 +209,21 @@ object SemgrepAdapter : ExternalScannerAdapter {
             "--metrics", "off",
             "--disable-version-check",
             "--error",
+            // The scanned repository must not be able to silence the check (strict review C4): its .semgrepignore
+            // files and inline nosemgrep comments are not honoured. Every file is checked whatever its size (Semgrep
+            // otherwise skips files over 1 MB without saying so) and whatever its folder is called: a source package
+            // named build is still source. The audit job's checkout holds no build output (the target is built in a
+            // separate job), so nothing is left out but installed npm packages and Gradle's own cache folder. A
+            // check Semgrep could not finish is reported in its SARIF and read as a gap (ReleaseCheck.semgrepGap).
+            // Not limited to Git's own file list: Semgrep's Git-aware targeting skips a checked-out submodule, so with
+            // scan_submodules on its code was never read. The audit's checkout holds only committed files.
+            "--no-git-ignore",
+            "--x-ignore-semgrepignore-files",
+            "--disable-nosem",
+            "--max-target-bytes", "0",
+            "--timeout", "60",
+            "--exclude", "node_modules",
+            "--exclude", ".gradle",
             context.target.toAbsolutePath().toString(),
         )
         return ScannerCommand(
@@ -173,12 +266,18 @@ object OsvAdapter : ExternalScannerAdapter {
         val args = mutableListOf(
             "scan", "source",
             "--recursive",
+            // OSV-Scanner skips every path the scanned repository's .gitignore matches, committed or not, so a
+            // .gitignore line could hide a lockfile while the audit counts it as checked.
+            "--no-ignore",
             "--format", "sarif",
             "--output-file", context.output.toAbsolutePath().toString(),
             "--verbosity", "error",
         )
         if (context.offline) args += "--offline"
-        context.config?.let { args += listOf("--config", it.toAbsolutePath().toString()) }
+        // An osv-scanner.toml in the scanned repository can ignore advisories. Always pass Assay's own (empty)
+        // config, which overrides every per-directory one (strict review C4).
+        val config = context.config ?: AssayOwnedFiles.write(context.output, "assay-osv-scanner.toml", "")
+        args += listOf("--config", config.toAbsolutePath().toString())
         args += context.target.toAbsolutePath().toString()
         return ScannerCommand(
             executable = context.executable,
@@ -322,7 +421,7 @@ class ScannerOrchestrator(
                 version = pin.version,
                 executableDigest = executableDigest,
                 configDigest = configDigest,
-                exitCode = result.exitCode,
+                exitCode = adapter.recordedExitCode(result.exitCode),
                 format = adapter.outputFormat,
                 content = safeRaw,
                 findings = findings,

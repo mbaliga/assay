@@ -95,6 +95,17 @@ private fun RunnerChoice(picker: PickerState, actions: ConsoleActions) {
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
+            VerticalGap(6)
+            LabeledSwitch(
+                checked = picker.ephemeralRunner,
+                onCheckedChange = { actions.setEphemeralRunner(it) },
+                label = "The runner takes one job and is then destroyed",
+            )
+            Muted(
+                if (picker.ephemeralRunner) "Assay builds the app on it. The runner also needs Docker (or Podman) for the APK check."
+                else "Assay won't build your app on a runner that is reused, so the result reads Not checked: the APK and dependencies aren't checked. " +
+                    "Turn this on only for a runner that is destroyed after each job.",
+            )
         }
     }
 }

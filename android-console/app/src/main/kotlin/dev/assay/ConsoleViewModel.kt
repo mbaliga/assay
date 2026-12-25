@@ -46,7 +46,13 @@ data class TargetState(
     val fromCache: Boolean = false,
     /** Past release checks, newest first (Pro). Null until loaded. */
     val releaseHistory: List<HistoryEntry>? = null,
+    /** The default branch and the commit it pointed at when results were read; null when it could not be read. */
+    val sourceHead: BranchHead? = null,
+    /** True when Assay could not read where the default branch points now (a failed read, or an older cache). */
+    val headUnconfirmed: Boolean = false,
 )
+
+data class BranchHead(val branch: String, val sha: String)
 
 sealed interface Overlay {
     data class Loading(val title: String, val body: String) : Overlay
@@ -71,6 +77,8 @@ data class CandidateView(
 )
 
 data class ConsoleUiState(
+    /** The day acceptances are judged against; null is today (UTC). Fixed only in previews and tests. */
+    val today: java.time.LocalDate? = null,
     val tokenSaved: Boolean = false,
     val account: String? = null,
     val targets: List<TargetState> = emptyList(),
@@ -100,7 +108,12 @@ data class ConsoleUiState(
     fun lockFor(t: TargetState): ProLock? = ProGate.lock(t, targets, pro.isPro)
 
     /** The release check of one app, from what has been read. */
-    fun releaseCheck(t: TargetState): ReleaseCheckResult = ReleaseVerdicts.forTarget(t, lockFor(t), tokenSaved, connection)
+    fun releaseCheck(t: TargetState): ReleaseCheckResult =
+        ReleaseVerdicts.forTarget(
+            t, lockFor(t), tokenSaved, connection, today ?: ReleaseVerdicts.todayUtc(),
+            // The wall clock only when the day is not fixed (previews and tests fix both).
+            nowMillis = if (today == null) System.currentTimeMillis() else null,
+        )
 }
 
 class ConsoleViewModel(
@@ -156,6 +169,8 @@ class ConsoleViewModel(
             hasWorkflow = cached.hasWorkflow,
             loadedAt = cached.loadedAt,
             fromCache = true,
+            sourceHead = cached.sourceHead,
+            headUnconfirmed = cached.sourceHead == null,
         )
     }
 
@@ -262,6 +277,8 @@ class ConsoleViewModel(
 
     fun setSelfHostedPrivate(enabled: Boolean, label: String) =
         mutatePicker { it.copy(selfHostedPrivate = enabled, runnerLabel = label.trim().take(64)) }
+
+    fun setEphemeralRunner(ephemeral: Boolean) = mutatePicker { it.copy(ephemeralRunner = ephemeral) }
 
     private fun mutatePicker(change: (PickerState) -> PickerState) {
         mutate { state -> state.picker?.let { state.copy(picker = change(it)) } ?: state }
@@ -481,8 +498,12 @@ class ConsoleViewModel(
         val view = ui.findingsView ?: return
         val state = ui.targets.firstOrNull { it.target.key == view.key } ?: return
         val finding = (state.findings as? FindingsLoad.Ready)?.snapshot?.findings?.firstOrNull { it.fingerprint == fingerprint } ?: return
-        if (finding.isSecret) {
-            mutateView { it.copy(message = UiMessage("Secret findings are never sent to a model.", true)) }
+        if (finding.isCredential) {
+            mutateView { it.copy(message = UiMessage("Findings about a password or key are never sent to a model.", true)) }
+            return
+        }
+        if (finding.scanner != "Semgrep") {
+            mutateView { it.copy(message = UiMessage("A fix can be proposed only for a code finding. Update or remove the library, or change the app, yourself.", true)) }
             return
         }
         mutateView { it.copy(proposeAsk = true, detail = fingerprint, message = null) }
@@ -497,11 +518,13 @@ class ConsoleViewModel(
         val snapshot = (state.findings as? FindingsLoad.Ready)?.snapshot ?: return
         val finding = snapshot.findings.firstOrNull { it.fingerprint == fingerprint } ?: return
         val problem = when {
-            finding.isSecret -> "A committed secret cannot be accepted: rotate it."
-            ui.account == null -> "Check your token in Settings first, so the acceptance can name you."
+            finding.isSecret && !finding.canBeMarkedNotASecret -> "This matches a provider's own key format, so it cannot be accepted: rotate it."
+            finding.isCommittedCredential -> "This is a password or key committed to the repository, so it cannot be accepted: remove it and rotate it."
+            ui.account == null -> "Check your token in Settings first, so the decision can name you."
             else -> null
         }
-        mutateView { it.copy(detail = fingerprint, acceptDraft = if (problem == null) AcceptDraft() else null, message = problem?.let { m -> UiMessage(m, true) }) }
+        val draft = AcceptDraft(notASecret = finding.isSecret)
+        mutateView { it.copy(detail = fingerprint, acceptDraft = if (problem == null) draft else null, message = problem?.let { m -> UiMessage(m, true) }) }
     }
 
     fun setAcceptReason(reason: String) = mutateView { v -> v.acceptDraft?.let { v.copy(acceptDraft = it.copy(reason = reason.take(500))) } ?: v }
@@ -641,7 +664,9 @@ class ConsoleViewModel(
             val built = try {
                 chosen.map { item ->
                     val runsOn = if (item.isPrivate && picker.selfHostedPrivate) picker.runnerLabel else CallerWorkflow.HOSTED_RUNNER
-                    FleetRequest(item.ref, CallerWorkflow.render(ASSAY_REF, runsOn))
+                    val selfHosted = runsOn != CallerWorkflow.HOSTED_RUNNER
+                    val settings = CallerWorkflow.Settings(ephemeralRunner = selfHosted && picker.ephemeralRunner)
+                    FleetRequest(item.ref, CallerWorkflow.render(ASSAY_REF, runsOn, settings))
                 }
             } catch (e: IllegalArgumentException) {
                 ui = ui.copy(picker = picker.copy(message = UiMessage(e.message ?: "Invalid runner label.", true)))
@@ -712,11 +737,21 @@ class ConsoleViewModel(
             } catch (e: GitHubException.NotFound) {
                 null to false
             }
+            // What the default branch points at now, so a result for an older commit is never read as current.
+            val head = try {
+                BranchHead(info.defaultBranch, client.branchHead(target.repo, info.defaultBranch))
+            } catch (e: GitHubException.Unauthorized) {
+                throw e
+            } catch (e: GitHubException) {
+                null
+            }
             val summary = indexSummary(result)
             val now = clock()
             update(key) {
                 it.copy(
                     findings = result,
+                    sourceHead = head,
+                    headUnconfirmed = head == null,
                     latestRun = run,
                     hasWorkflow = hasWorkflow,
                     index = summary ?: it.index,
@@ -726,7 +761,7 @@ class ConsoleViewModel(
                     fromCache = false,
                 )
             }
-            resultCache.save(key, CachedResult(now, result, run, info.isPrivate, hasWorkflow))
+            resultCache.save(key, CachedResult(now, result, run, info.isPrivate, hasWorkflow, head))
         }
     }
 
@@ -897,7 +932,7 @@ class ConsoleViewModel(
         val fingerprint = view.detail ?: return
         val state = ui.targets.firstOrNull { it.target.key == view.key } ?: return
         val finding = (state.findings as? FindingsLoad.Ready)?.snapshot?.findings?.firstOrNull { it.fingerprint == fingerprint }
-        if (finding == null || finding.isSecret) {
+        if (finding == null || finding.isCredential) {
             mutateView { it.copy(proposeAsk = false) }
             return
         }
@@ -955,20 +990,25 @@ class ConsoleViewModel(
         val state = ui.targets.firstOrNull { it.target.key == view.key } ?: return
         val finding = (state.findings as? FindingsLoad.Ready)?.snapshot?.findings?.firstOrNull { it.fingerprint == fingerprint }
         val login = ui.account
-        if (finding == null || finding.isSecret || login == null) {
+        // A secret finding can only be marked "not a secret", and only a low-confidence match; the draft must say so.
+        val allowed = finding != null && if (finding.isSecret) finding.canBeMarkedNotASecret && draft.notASecret else !draft.notASecret
+        if (finding == null || !allowed || login == null) {
             mutateView { it.copy(acceptDraft = null) }
             return
         }
         val start = today()
-        val entry = AcceptedRiskEntry(fingerprint, draft.reason.trim(), "human:$login", start.toString(), start.plusDays(draft.days.toLong()).toString())
+        val entry = AcceptedRiskEntry(
+            fingerprint, draft.reason.trim(), "human:$login", start.toString(), start.plusDays(draft.days.toLong()).toString(), notASecret = draft.notASecret,
+        )
         mutateView { it.copy(busy = true, message = null) }
         viewModelScope.launch(io) {
             try {
                 val url = client.proposeFileChange(
                     state.target.repo, AcceptedRiskEdit.FILE, "assay/accept-${fingerprint.take(8)}",
-                    "Accept risk for finding ${fingerprint.take(16)}",
-                    "Accept risk: ${finding.ruleId} in ${finding.file}",
-                    "Records that ${entry.acceptedBy} accepted finding `${fingerprint.take(16)}` (${finding.scanner}, ${finding.ruleId}) until ${entry.expires}.\n\n" +
+                    if (entry.notASecret) "Mark finding ${fingerprint.take(16)} as not a secret" else "Accept risk for finding ${fingerprint.take(16)}",
+                    if (entry.notASecret) "Not a secret: ${finding.ruleId} in ${finding.file}" else "Accept risk: ${finding.ruleId} in ${finding.file}",
+                    (if (entry.notASecret) "Records that ${entry.acceptedBy} says the ${finding.ruleId} match in ${finding.file} is not a secret, until ${entry.expires}.\n\n"
+                    else "Records that ${entry.acceptedBy} accepted finding `${fingerprint.take(16)}` (${finding.scanner}, ${finding.ruleId}) until ${entry.expires}.\n\n") +
                         "Reason: ${entry.reason}\n\nMerging this does not hide the finding from the scanners. The next audit marks it as an accepted risk, and the acceptance expires on its own.",
                 ) { existing -> AcceptedRiskEdit.addEntry(existing, entry) }
                 mutateView { it.copy(acceptDraft = null, message = UiMessage("Pull request opened. Merge it to record the acceptance; the next audit will show it.", false, url)) }
@@ -1098,6 +1138,32 @@ class ConsoleViewModel(
         update(key) { it.copy(hasWorkflow = true, message = UiMessage("Pull request opened. Review and merge it in GitHub.", false, url)) }
     }
 
+    /**
+     * Opens a pull request that rewrites the app's Assay workflow to call the engine this app was built for
+     * ([ASSAY_REF]). Results from an older engine read Not checked until it is merged and a check has run again.
+     * The runner label already in the file is kept.
+     */
+    @NetworkAction
+    fun updateWorkflow(key: String) = withTarget(key) { target ->
+        val url = client.proposeFileChange(
+            target.repo,
+            CallerWorkflow.PATH,
+            branchPrefix = "assay/update-audit-workflow",
+            commitMessage = "Update the Assay audit workflow",
+            title = "Update the Assay audit workflow",
+            body = "Points `${CallerWorkflow.PATH}` at Assay ${ASSAY_REF.take(7)}, the engine this version of the Assay app " +
+                "reads. Results from the older engine read Not checked until this is merged and the check runs again.\n\n" +
+                "Review it before merging. Nothing runs until someone starts it.",
+        ) { current ->
+            CallerWorkflow.render(
+                ASSAY_REF,
+                current?.let(CallerWorkflow::runnerLabelIn) ?: CallerWorkflow.HOSTED_RUNNER,
+                current?.let(CallerWorkflow::settingsIn) ?: CallerWorkflow.Settings(),
+            )
+        }
+        update(key) { it.copy(hasWorkflow = true, message = UiMessage("Pull request opened. Review and merge it in GitHub, then run the check again.", false, url)) }
+    }
+
     @NetworkAction
     fun runAudit(key: String, scanners: String, buildApk: Boolean) = withTarget(key) { target ->
         val branch = client.defaultBranch(target.repo)
@@ -1216,12 +1282,12 @@ class ConsoleViewModel(
         const val CANDIDATES_BRANCH = "assay/candidates"
 
         /**
-         * The commit of mbaliga/assay whose reusable workflows the proposed caller runs: e3b2ac1, the head of the release
-         * check (PR #36: release-APK scan, Gradle lockfiles for OSV, the Android rule pack, accepted risks that do not
-         * block), whose sample and fleet audits CI ran green. Never a branch: the caller grants that workflow a write
-         * token, so it must not change underneath a merged pull request. Update it deliberately when a newer workflow is
-         * verified (after #36 merges, its merge commit).
+         * The commit of mbaliga/assay whose reusable workflows the proposed (or updated) caller runs: 642717e, engine
+         * 1.16.0 (PR #39). Never a branch: the caller grants that workflow a write
+         * token, so it must not change underneath a merged pull request. Results from an older engine read Not checked
+         * ([ReleaseVerdicts.MIN_ENGINE_VERSION]) and offer "Update the workflow". Raise both together, deliberately,
+         * when a newer engine is verified (after #39 merges, its merge commit).
          */
-        const val ASSAY_REF = "e3b2ac168de1a2225a454d80fb4a01b155c0eb65"
+        const val ASSAY_REF = "642717e28cce529ff0cd1a238c26a845638eed7a"
     }
 }

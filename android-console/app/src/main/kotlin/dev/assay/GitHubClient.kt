@@ -293,7 +293,7 @@ class GitHubClient(
         } catch (e: GitHubException) {
             null
         } ?: AcceptedRiskReport.NONE
-        return FindingsLoad.Ready(FindingsSnapshot(index, findings, diff, note, head, risk))
+        return FindingsLoad.Ready(FindingsSnapshot(index, findings, diff, note, head, risk, readScannerCoverage(repo, index, head)))
     }
 
     /**
@@ -331,12 +331,23 @@ class GitHubClient(
                 } catch (e: FindingsFormatException) {
                     null
                 } ?: AcceptedRiskReport.NONE
-                ReleaseHistory.entryOf(FindingsSnapshot(index, findings, null, null, commit.sha, risk))
+                ReleaseHistory.entryOf(FindingsSnapshot(index, findings, null, null, commit.sha, risk, readScannerCoverage(repo, index, commit.sha)))
             } catch (e: FindingsFormatException) {
                 HistoryEntry(index.runId, index.sourceCommit, index.finishedAt, Verdict.NOT_CHECKED, "This run's findings failed validation, so it is not trusted: ${e.message}")
             }
         }
         return out
+    }
+
+    /** Null when the run did not record its scanners or the record is unreadable: the release check is then Not checked. */
+    private fun readScannerCoverage(repo: RepoRef, index: FindingsIndex, ref: String): ScannerCoverage? = try {
+        readFile(repo, ScannerCoverage.path(index.runId), ref, maxBytes = ScannerCoverage.MAX_BYTES)?.let { ScannerCoverage.parse(it) }
+    } catch (e: FindingsFormatException) {
+        null
+    } catch (e: GitHubException.Unauthorized) {
+        throw e
+    } catch (e: GitHubException) {
+        null
     }
 
     private fun readRunFindings(repo: RepoRef, ref: String, index: FindingsIndex): List<AuditFinding> {
@@ -385,6 +396,12 @@ class GitHubClient(
                 expect = setOf(201),
             ).body,
         ).getString("html_url")
+    }
+
+    /** The commit [branch] points at now. */
+    fun branchHead(repo: RepoRef, branch: String): String = parsing("branch") {
+        JSONObject(request("GET", "/repos/${repo.slug}/git/ref/heads/${encodeRef(branch)}", what = "Branch $branch").body)
+            .getJSONObject("object").getString("sha").also { if (!it.matches(Regex("[0-9a-f]{40}"))) throw GitHubException.Unexpected("branch") }
     }
 
     fun repoInfo(repo: RepoRef): RepoInfo = parsing("repository") {

@@ -10,6 +10,8 @@ data class PickerState(
     val selected: Set<String> = emptySet(),
     val selfHostedPrivate: Boolean = false,
     val runnerLabel: String = DEFAULT_SELF_HOSTED_LABEL,
+    /** The self-hosted runner takes one job and is then destroyed; only then does Assay build the app there. */
+    val ephemeralRunner: Boolean = false,
     val results: List<FleetResult>? = null,
     val message: UiMessage? = null,
 ) {

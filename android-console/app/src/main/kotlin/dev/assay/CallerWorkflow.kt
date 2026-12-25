@@ -13,11 +13,47 @@ object CallerWorkflow {
     const val HOSTED_RUNNER = "ubuntu-latest"
 
     /** [runsOn] is the runner label the workflow defaults to: GitHub-hosted, or a self-hosted runner's label. */
-    fun render(assayRef: String, runsOn: String = HOSTED_RUNNER): String {
+    fun render(assayRef: String, runsOn: String = HOSTED_RUNNER, settings: Settings = Settings()): String {
         require(assayRef.matches(Regex("[A-Za-z0-9._/-]{1,100}")) && !assayRef.contains("..")) { "Invalid ref" }
         require(runsOn.matches(Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,63}"))) { "Invalid runner label" }
-        return TEMPLATE.replace("@@REF@@", assayRef).replace("@@RUNS_ON@@", runsOn).replace("§", "$")
+        require(settings.apk.matches(APK_PATTERN) && !settings.apk.contains("..")) { "Invalid APK pattern" }
+        require(settings.gradleDir.matches(DIR_PATTERN) && !settings.gradleDir.contains("..")) { "Invalid Gradle folder" }
+        return TEMPLATE.replace("@@REF@@", assayRef).replace("@@RUNS_ON@@", runsOn)
+            .replace("@@APK@@", settings.apk).replace("@@EPHEMERAL@@", settings.ephemeralRunner.toString())
+            .replace("@@GRADLE_DIR@@", settings.gradleDir).replace("@@SUBMODULES@@", settings.submodules.toString())
+            .replace("@@SCAN_SUBMODULES@@", settings.scanSubmodules.toString())
+            .replace("§", "$")
     }
+
+    /** Choices a person makes by editing the installed workflow, kept when the app updates it. */
+    data class Settings(val apk: String = "", val ephemeralRunner: Boolean = false, val gradleDir: String = "", val submodules: Boolean = false,
+        val scanSubmodules: Boolean = false,
+    )
+
+    private val APK_PATTERN = Regex("[A-Za-z0-9._/*-]{0,200}")
+    private val DIR_PATTERN = Regex("[A-Za-z0-9._/-]{0,200}")
+
+    /** The [Settings] an installed caller holds; the defaults for any it does not hold or that are not valid. */
+    fun settingsIn(text: String): Settings {
+        val apk = Regex("""(?m)^\s+apk:\s*'([^'\n]*)'\s*$""").find(text)?.groupValues?.get(1)
+            ?.takeIf { it.matches(APK_PATTERN) && !it.contains("..") }.orEmpty()
+        val ephemeral = Regex("""(?m)^\s+ephemeral_runner:\s*(true|false)\s*$""").find(text)?.groupValues?.get(1) == "true"
+        val gradleDir = Regex("""(?m)^\s+gradle_dir:\s*'([^'\n]*)'\s*$""").find(text)?.groupValues?.get(1)
+            ?.takeIf { it.matches(DIR_PATTERN) && !it.contains("..") }.orEmpty()
+        val submodules = Regex("""(?m)^\s+submodules:\s*(true|false)\s*$""").find(text)?.groupValues?.get(1) == "true"
+        val scanSubmodules = Regex("""(?m)^\s+scan_submodules:\s*(true|false)\s*$""").find(text)?.groupValues?.get(1) == "true"
+        return Settings(apk, ephemeral, gradleDir, submodules, scanSubmodules)
+    }
+
+    /** The runner label an existing caller defaults to, so an update keeps a self-hosted runner. Null: none found. */
+    fun runnerLabelIn(text: String): String? {
+        val lines = text.lines()
+        val at = lines.indexOfFirst { it.trim() == "runs_on:" }
+        if (at < 0) return null
+        return lines.drop(at + 1).take(3).firstNotNullOfOrNull { RUNNER_DEFAULT.matchEntire(it)?.groupValues?.get(1) }
+    }
+
+    private val RUNNER_DEFAULT = Regex("""\s+default:\s*([A-Za-z0-9][A-Za-z0-9._-]{0,63})\s*""")
 
     // `§` stands in for `$` so Kotlin does not treat `${{ ... }}` as a string template.
     private val TEMPLATE = """
@@ -71,6 +107,22 @@ jobs:
       build_apk: §{{ github.event_name == 'schedule' || inputs.build_apk }}
       resolve_dependencies: true
       runs_on: §{{ inputs.runs_on || '@@RUNS_ON@@' }}
+      # The app's own build runs only on GitHub's runners, or on a self-hosted runner that takes one job and
+      # is then destroyed. Set true only for such a runner; on any other the APK and dependencies are not checked.
+      ephemeral_runner: @@EPHEMERAL@@
+      # When the build makes more than one APK (product flavours, a second app module), the one that ships,
+      # as a path pattern such as 'app/build/outputs/apk/prod/release/*.apk'. Empty: the app module's, and
+      # the others are reported as not checked. Kept when the Assay app updates this file.
+      apk: '@@APK@@'
+      # The folder of the Gradle build when it is not at the root of the repository. Empty: the root, or the
+      # android/ folder when only that holds one (React Native, Flutter, Capacitor). The whole repository is
+      # still scanned. Kept when the Assay app updates this file.
+      gradle_dir: '@@GRADLE_DIR@@'
+      # true when the app builds from Git submodules: they are checked out for the build (public submodules,
+      # or private ones this repository's token can read). Kept when the Assay app updates this file.
+      submodules: @@SUBMODULES@@
+      # true to scan the submodules' own files as part of this app, not only build with them. Kept on update.
+      scan_submodules: @@SCAN_SUBMODULES@@
   decide:
     if: §{{ inputs.decision == 'approve' || inputs.decision == 'reject' }}
     permissions:
@@ -93,6 +145,9 @@ jobs:
       ai: §{{ inputs.ai }}
       assay_ref: @@REF@@
       runs_on: §{{ inputs.runs_on || '@@RUNS_ON@@' }}
-    secrets: inherit
+      ephemeral_runner: @@EPHEMERAL@@
+    # Only the model key the proposal needs, never the repository's other secrets.
+    secrets:
+      ASSAY_MODEL_KEY: §{{ secrets.ASSAY_MODEL_KEY }}
 """.trimStart()
 }

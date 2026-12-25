@@ -308,36 +308,57 @@ fun FindingDetailScreen(
     if (!finding.isSecret) ExplanationBlock(finding.fingerprint, view, actions)
     if (finding.isSecret) {
         Muted("Issues are never offered for secret findings, and secret findings are never sent to a model.")
+        if (finding.canBeMarkedNotASecret) {
+            Muted(
+                "This is a low-confidence match: a keyword next to a random-looking value. It blocks the release until you rotate it, " +
+                    "or say it is not a secret (a placeholder, a public identifier) with a reason.",
+                Modifier.padding(top = 6.dp),
+            )
+            if (snapshot.acceptanceFor(finding) == null) {
+                AssayButton("Mark as not a secret", onClick = { actions.askAccept(finding.fingerprint) }, enabled = !view.busy, secondary = true)
+            }
+        } else {
+            Muted("This matches a provider's own key format. It blocks the release until the key is rotated and removed.", Modifier.padding(top = 6.dp))
+        }
+        if (view.busy) Muted("Working with GitHub…", Modifier.padding(top = 6.dp))
     } else {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             AssayButton("Create issue", onClick = { actions.requestIssue(finding.fingerprint) }, enabled = !view.busy, secondary = true)
-            AssayButton("Propose a fix", onClick = { actions.askPropose(finding.fingerprint) }, enabled = !view.busy, secondary = true)
+            if (!finding.isCredential && finding.scanner == "Semgrep") {
+                AssayButton("Propose a fix", onClick = { actions.askPropose(finding.fingerprint) }, enabled = !view.busy, secondary = true)
+            }
             if (snapshot.acceptanceFor(finding) == null) {
                 AssayButton("Accept this risk", onClick = { actions.askAccept(finding.fingerprint) }, enabled = !view.busy, secondary = true)
             }
         }
+        if (finding.isCredential) Muted("This finding is about a password or key, so it is never sent to a model for a fix.", Modifier.padding(top = 6.dp))
         if (view.busy) Muted("Working with GitHub…", Modifier.padding(top = 6.dp))
     }
 
     view.acceptDraft?.let { draft ->
         AlertDialog(
             onDismissRequest = { actions.cancelAccept() },
-            title = { Text("Accept this risk?") },
+            title = { Text(if (draft.notASecret) "Mark as not a secret?" else "Accept this risk?") },
             text = {
                 Column {
                     Text(
-                        "This opens a pull request on ${state.target.repo.slug} that records your acceptance in .assay-accepted-risk.json. " +
-                            "It changes nothing until you merge it. The scanner still reports the finding; the next audit marks it as accepted, and the acceptance expires.",
+                        if (draft.notASecret) {
+                            "This opens a pull request on ${state.target.repo.slug} that records, in .assay-accepted-risk.json, that this match is not a secret. " +
+                                "It changes nothing until you merge it. If it is a real key, rotate it instead: marking it hides nothing from the scanner, and the mark expires."
+                        } else {
+                            "This opens a pull request on ${state.target.repo.slug} that records your acceptance in .assay-accepted-risk.json. " +
+                                "It changes nothing until you merge it. The scanner still reports the finding; the next audit marks it as accepted, and the acceptance expires."
+                        },
                     )
                     VerticalGap(8)
                     OutlinedTextField(
                         value = draft.reason,
                         onValueChange = { actions.setAcceptReason(it) },
-                        label = { Text("Why is this acceptable? (10 or more characters)") },
+                        label = { Text(if (draft.notASecret) "Why is this not a secret? (10 or more characters)" else "Why is this acceptable? (10 or more characters)") },
                         modifier = Modifier.fillMaxWidth(),
                     )
                     VerticalGap(8)
-                    Text("Accept for", style = MaterialTheme.typography.labelMedium)
+                    Text(if (draft.notASecret) "Mark for" else "Accept for", style = MaterialTheme.typography.labelMedium)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         AcceptDraft.PERIODS.forEach { days ->
                             ChoiceChip(selected = draft.days == days, onClick = { actions.setAcceptDays(days) }, label = "$days days")

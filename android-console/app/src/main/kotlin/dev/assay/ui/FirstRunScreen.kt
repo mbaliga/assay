@@ -96,12 +96,16 @@ private fun StepWhat() {
         style = MaterialTheme.typography.bodyLarge,
     )
     SectionTitle("Four checks, on every release")
-    CheckPoint("Committed secrets", "API keys, tokens and private keys in the code or its history (Gitleaks). A committed secret always blocks: rotate it.")
-    CheckPoint("Android release mistakes", "A debuggable or unminified release, cleartext traffic, exported components, risky WebView and TLS code (Semgrep, 38 Android rules).")
+    CheckPoint(
+        "Committed secrets",
+        "API keys, tokens and private keys in the current code (Gitleaks). Every secret found blocks: rotate it. " +
+            "Earlier commits are not scanned, so a key removed from the code but still in Git history is not found: rotate any key that was ever committed.",
+    )
+    CheckPoint("Android release mistakes", "A debuggable or unminified release, cleartext traffic, exported components, risky WebView and TLS code (Semgrep, 42 Android rules for Kotlin and Java).")
     CheckPoint("Vulnerable dependencies", "Known advisories in the libraries your release ships, read from Gradle even without a lockfile (OSV-Scanner).")
     CheckPoint("The release APK itself", "What the built app really contains and asks for (MobSF), on a release build signed with a throwaway key.")
     SectionTitle("One answer per app")
-    VerdictLine(Verdict.READY, "Every check ran and nothing blocks the release.")
+    VerdictLine(Verdict.READY, "All four scanners ran and nothing blocks the release.")
     VerdictLine(Verdict.NOT_READY, "Something serious is open (SEV1 or SEV2). Fix it, or accept it for a while with a reason.")
     VerdictLine(Verdict.NOT_CHECKED, "Part of the check could not run, so Assay will not call the app ready.")
     VerticalGap(10)

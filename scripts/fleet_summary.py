@@ -4,8 +4,8 @@
 Usage: fleet_summary.py DIR [--json]
 
 DIR holds one folder per artifact (fleet-source-<app>, fleet-apk-<app>), each the .assay/ tree
-the audit wrote. An app is NOT READY when any pass has a SEV1/SEV2 finding (Gitleaks floors a
-committed live secret to SEV1) that is not a live accepted risk (runs/<id>/accepted-risk.v1.json); it is NOT CHECKED when a pass is missing or not COMPLETE, because a
+the audit wrote. An app is NOT READY when any pass has a SEV1/SEV2 finding (Gitleaks floors every
+secret to SEV1, or SEV2 for a low-confidence match) that is not a live accepted risk (runs/<id>/accepted-risk.v1.json); it is NOT CHECKED when a pass is missing or not COMPLETE, because a
 release check that could not run must never read as ready (a Gradle app whose dependencies OSV could
 not see is PARTIAL, so NOT CHECKED). The engine marks a MobSF finding that only a debug APK raises
 (assay.expectedInDebugBuild, SEV4) when the release build could not be made; it is listed, not
@@ -17,6 +17,7 @@ import sys
 from collections import Counter
 
 BLOCKING = {"SEV1", "SEV2"}
+ALL_SCANNERS = ("gitleaks", "semgrep", "osv", "mobsf")
 
 
 def read_pass(folder: pathlib.Path):
@@ -73,7 +74,17 @@ def read_pass(folder: pathlib.Path):
                     if props.get(key):
                         item[short] = props[key][:240]
                 results.append(item)
-    return {"state": index.get("completeness", "?"), "explanation": index.get("explanation") or "", "results": results}
+    # Which scanners ran (runs/<id>/scanners.v1.json). A release check is READY only when all four ran across
+    # the passes; a pass that does not record it counts as having run none.
+    ran = set()
+    cov_path = (run_dir / "scanners.v1.json").resolve()
+    if folder.resolve() in cov_path.parents and cov_path.is_file():
+        try:
+            states = json.loads(cov_path.read_text()).get("scanners", {})
+            ran = {name for name, state in states.items() if state == "ran"} if isinstance(states, dict) else set()
+        except (ValueError, AttributeError):
+            ran = set()
+    return {"state": index.get("completeness", "?"), "explanation": index.get("explanation") or "", "results": results, "ran": ran}
 
 
 def verdict(passes):
@@ -81,6 +92,8 @@ def verdict(passes):
     expected = [f for f in findings if f.get("expectedInDebugBuild") == "true"]
     blocking = [f for f in findings if f["severity"] in BLOCKING and not f.get("accepted")]
     not_run = [k for k, p in passes.items() if p["state"] != "COMPLETE"]
+    ran = set().union(*(p.get("ran", set()) for p in passes.values()))
+    not_run += [f"{name} did not run" for name in ALL_SCANNERS if name not in ran]
     if blocking:
         state = "NOT READY"
     elif not_run:
@@ -114,6 +127,7 @@ def main(argv):
             "byScanner": dict(Counter(f["scanner"] for f in findings)),
             "topRules": Counter(f"{f['scanner']} {f['rule']}" for f in findings).most_common(8),
             "blocking": blocking[:20],
+            "notChecked": not_run,
             "expectedInDebugBuild": len(expected),
             "acceptedRisks": sum(1 for f in findings if f.get("accepted")),
             "apkVariant": sorted({f["apkVariant"] for f in passes["apk"]["results"] if f.get("apkVariant")}),
@@ -139,6 +153,8 @@ def main(argv):
         for kind, p in r["passes"].items():
             if p["state"] != "COMPLETE":
                 print(f"\n{kind} pass {p['state']}: {p['explanation']}")
+        for line in (x for x in r["notChecked"] if x.endswith("did not run")):
+            print(f"\nNot checked: {line}.")
         if r["topRules"]:
             print("\nMost frequent rules:")
             for rule, n in r["topRules"]:

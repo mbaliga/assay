@@ -53,7 +53,7 @@ object RemoteBusCli {
 
 /**
  * Publishes a locally-staged tree to a branch of a Git remote via `commit-tree` + `push
- * --force-with-lease`, giving every publish a verifiable, tamper-evident, linear history without
+ * --force-with-lease`, giving every publish a linear history (consistent, not proof against anyone with write access) without
  * ever touching the caller's working tree or index.
  *
  * [branch] is the **output branch** the caller selects — per
@@ -105,6 +105,7 @@ class GitBusPublisher(
         require(observed == expectedRemoteCommit) {
             "remote audit branch moved: expected ${expectedRemoteCommit ?: "absent"}, observed ${observed ?: "absent"}"
         }
+        refuseDefaultBranch(remote)
         if (observed != null) {
             git(listOf("fetch", "--no-tags", remote, "+$remoteRef:$remoteRef"))
             require(git(listOf("cat-file", "-e", "$observed^{commit}"), allowed = setOf(0, 1)).exitCode == 0) {
@@ -203,10 +204,20 @@ class GitBusPublisher(
         require(observed == expectedRemoteCommit) {
             "remote output branch moved: expected ${expectedRemoteCommit ?: "absent"}, observed ${observed ?: "absent"}"
         }
+        refuseDefaultBranch(remote)
         if (observed != null) {
             git(listOf("fetch", "--no-tags", remote, "+$remoteRef:$remoteRef"))
             require(git(listOf("cat-file", "-e", "$observed^{commit}"), allowed = setOf(0, 1)).exitCode == 0) {
                 "expected remote output commit is unavailable locally"
+            }
+        }
+        if (observed != null) {
+            // The output tree replaces the branch's whole tree. A branch that holds anything besides .assay/ (a typo
+            // naming a source branch) would lose those files, so it is never written.
+            val top = git(listOf("ls-tree", "--name-only", observed)).text().lineSequence().filter { it.isNotBlank() }.toSet()
+            require(top.all { it == ".assay" }) {
+                "the output branch $branch holds files other than .assay/ (${top.filter { it != ".assay" }.take(3).joinToString(", ")}); " +
+                    "refusing to replace them: name a branch used only for Assay's output"
             }
         }
 
@@ -263,6 +274,13 @@ class GitBusPublisher(
     }
 
     /** Current tip of [branch] on [remote], or null when the branch does not exist yet. */
+    /** Assay never writes the repository's default branch, whatever it was told: its tree would replace the code. */
+    private fun refuseDefaultBranch(remote: String) {
+        val symref = git(listOf("ls-remote", "--symref", remote, "HEAD"), allowed = setOf(0, 2)).text()
+        val default = Regex("""^ref: refs/heads/(\S+)\s+HEAD$""", RegexOption.MULTILINE).find(symref)?.groupValues?.get(1)
+        require(default == null || default != branch) { "refusing to publish to $branch: it is the repository's default branch" }
+    }
+
     fun observedRemoteHead(remote: String): String? {
         require(remote.matches(Regex("[A-Za-z0-9._-]{1,64}"))) { "remote must be a configured Git remote name" }
         return remoteHead(remote, "refs/heads/$branch")

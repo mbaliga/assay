@@ -50,6 +50,10 @@ jobs:
           ref: assay/audit
           path: bus
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: src
+          persist-credentials: false
       - name: Assert the pushed result
         shell: bash
         run: |
@@ -86,6 +90,16 @@ jobs:
               'assay.android.kotlin.trust-all-certificates',
               'assay.android.kotlin.hostname-verifier-always-true',
               'assay.android.kotlin.weak-cipher',
+              'assay.android.java.trust-all-certificates',
+              'assay.android.java.hostname-verifier-always-true',
+              'assay.android.java.webview-file-url-access',
+              'assay.android.java.weak-cipher',
+              'assay.android.java.webview-ssl-error-proceed',
+              'assay.android.java.webview-loads-intent-data',
+              'assay.android.java.world-readable-file',
+              'assay.android.java.pending-intent-mutable-implicit',
+              'assay.backend.java.admin-key-in-client',
+              'assay.android.kotlin.webview-loads-intent-data-idiom',
               'assay.android.kotlin.world-readable-file',
               'assay.android.kotlin.sql-string-concatenation',
               'assay.android.manifest-debuggable',
@@ -98,6 +112,7 @@ jobs:
               'assay.android.gradle.signing-password-committed',
               'assay.android.gradle.groovy-signing-password-committed',
               'assay.android.gradle-properties-signing-password',
+              'assay.android.gradle.signing-password-fallback',
               'assay.android.gradle.release-signed-with-debug-key',
               'assay.android.network-config-cleartext-base',
               'assay.android.network-config-user-certificates',
@@ -126,7 +141,7 @@ jobs:
           user_certs = [x for x in sem_at if x[0] == 'assay.android.network-config-user-certificates']
           assert len(user_certs) == 1, user_certs  # the debug-overrides entry is not reported
           providers = [x for x in sem_at if x[0] == 'assay.android.manifest-exported-provider-no-permission']
-          assert len(providers) == 1, providers  # the provider with a readPermission is not reported
+          assert len(providers) == 2, providers  # open, and read-only guarded (writes stay open); read+write guarded is not reported
           services = [x for x in sem_at if x[0] == 'assay.android.manifest-exported-service-no-permission']
           assert len(services) == 1, services
           sql = [x for x in sem_at if x[0] == 'assay.android.kotlin.sql-string-concatenation']
@@ -134,7 +149,23 @@ jobs:
           http = [x for x in sem_at if x[0] == 'assay.android.kotlin.cleartext-http-endpoint']
           assert len(http) == 1, http  # the emulator host 10.0.2.2 is not reported
           pi = [x for x in sem_at if x[0] == 'assay.android.kotlin.pending-intent-mutable-implicit']
+          pi = [x for x in pi if x[1] == 'kotlin-fixture/InsecureReleaseKotlin.kt']
           assert len(pi) == 1, pi  # the explicit, immutable PendingIntent is not reported
+          # The forms current Kotlin uses (nullable parameters, safe calls, scope functions, expression bodies):
+          # every line marked "finding" in IdiomaticKotlin.kt is reported, and no line marked "fine".
+          src = pathlib.Path('src/fixtures/sample-repo/kotlin-fixture/IdiomaticKotlin.kt').read_text().splitlines()
+          expected_lines, fine = set(), set()
+          for n, l in enumerate(src, 1):
+              if '// finding (reported on the val line above)' in l:
+                  expected_lines.add(n - 1)
+              elif l.rstrip().endswith('// finding'):
+                  expected_lines.add(n)
+              elif l.rstrip().endswith('// fine'):
+                  fine.add(n)
+          idiom_lines = {line for (_, u, line) in sem_at if u == 'kotlin-fixture/IdiomaticKotlin.kt'}
+          assert len(expected_lines) == 18, sorted(expected_lines)
+          assert expected_lines <= idiom_lines, sorted(expected_lines - idiom_lines)
+          assert not (fine & idiom_lines), sorted(fine & idiom_lines)
           print('semgrep rules matched:', len(expected_rules & semgrep), 'of', len(expected_rules))
           assert 'assay.android.manifest-debuggable' in semgrep, semgrep
 
@@ -144,12 +175,24 @@ jobs:
           leaks = {(r['ruleId'], uri(r)) for r in results if r['properties']['scannerName'] == 'Gitleaks'}
           assert ('sidekiq-secret', 'kotlin-fixture/src/test/FakeCredentialsTest.kt') in leaks, leaks
           assert not any(rule == 'generic-api-key' and u.startswith('kotlin-fixture/src/test/') for rule, u in leaks), leaks
-          assert ('generic-api-key', 'app/src/main/java/dev/assaysample/MainActivity.java') in leaks, leaks
+          assert any(r in ('generic-api-key', 'assay-android-key-assignment') and f == 'app/src/main/java/dev/assaysample/MainActivity.java' for r, f in leaks), leaks
+          # A committed signing keystore is reported by its name; the debug keystore and a test keystore are not.
+          assert ('assay-committed-keystore', 'kotlin-fixture/release.jks') in leaks, leaks
+          assert not any(rule == 'assay-committed-keystore' and u != 'kotlin-fixture/release.jks' for rule, u in leaks), leaks
+          # Its passwords in keystore.properties are reported; a properties file in a test source set is not.
+          props = {u for (rule, u, _) in sem_at if rule == 'assay.android.gradle-properties-signing-password'}
+          assert 'kotlin-fixture/keystore.properties' in props, props
+          assert not any('/src/test/' in u for u in props), props
           # MobSF scanned the release build, and the sample's hard-coded android:debuggable is reported
           # as a real (not expected) finding there.
           mobsf = [r for r in results if r['properties']['scannerName'] == 'MobSF']
           variants = {r['properties'].get('assay.apkVariant') for r in mobsf}
           assert variants == {'release'}, variants
+          # Real MobSF 4.5.1 report: every finding keeps its own rule name (code_analysis puts the rule in the key
+          # and the files beside the metadata), and no code finding is left without a file.
+          assert not any(r['ruleId'] in ('metadata', 'findings', 'summary', 'mobsf-finding') for r in mobsf), sorted({r['ruleId'] for r in mobsf})
+          assert not any(uri(r).startswith('mobsf/code_analysis') for r in mobsf), sorted({uri(r) for r in mobsf})
+          print('mobsf rules:', sorted({(r['properties'].get('mobsf.section'), r['ruleId']) for r in mobsf}))
           debuggable = [r for r in mobsf if r['ruleId'] == 'app_is_debuggable']
           assert debuggable, sorted({r['ruleId'] for r in mobsf})
           assert all('assay.expectedInDebugBuild' not in r['properties'] for r in debuggable), debuggable

@@ -205,6 +205,119 @@ jobs:
           PY
           test -f /tmp/assay-audit-work/bus/index.json
 
+      # Strict review C4: the scanned repository must not be able to silence a scanner. Every finding below
+      # carries the repository's own suppression (gitleaks:allow, nosemgrep, .semgrepignore, osv-scanner.toml),
+      # and every one must still be reported.
+      - name: Keys in Android resources and buildConfigField are found by Assay's Gitleaks rules
+        shell: bash
+        run: |
+          set -euo pipefail
+          D=/tmp/assay-android-keys; rm -rf "$D"; mkdir -p "$D/app/src/main/res/values" "$D/app/src/test/res/values"
+          # The keys are assembled here, never committed: each has a real provider's shape and random characters.
+          python3 - "$D" <<'PY'
+          import random, string, sys, pathlib
+          d = pathlib.Path(sys.argv[1]); r = random.Random(7)
+          def rnd(n, alphabet=string.ascii_letters + string.digits): return ''.join(r.choice(alphabet) for _ in range(n))
+          keys = {
+              'assay-android-gcp-api-key': 'AI' + 'za' + rnd(35),
+              'assay-android-stripe-live-key': 'sk' + '_live_' + rnd(24),
+              'assay-android-openai-key': 'sk-' + 'proj-' + rnd(48),
+              'assay-android-anthropic-key': 'sk-' + 'ant-api03-' + rnd(95),
+              'assay-android-sendgrid-key': 'S' + 'G.' + rnd(22) + '.' + rnd(43),
+              'assay-android-mapbox-secret-token': 's' + 'k.eyJ' + rnd(60) + '.' + rnd(22),
+          }
+          xml = '<resources>\n' + ''.join(f'  <string name="k{i}">{v}</string>\n' for i, v in enumerate(keys.values()))
+          xml += '  <string name="backend_api_key">' + rnd(32) + '</string>\n  <string name="app_name">Sample App</string>\n</resources>\n'
+          (d / 'app/src/main/res/values/keys.xml').write_text(xml)
+          (d / 'app/build.gradle.kts').write_text(
+              'android { defaultConfig {\n    buildConfigField("String", "STRIPE", "\\"' + keys['assay-android-stripe-live-key'] + '\\"")\n} }\n')
+          hexkey = lambda: ''.join(r.choice('0123456789abcdef') for _ in range(32))
+          (d / 'plain').mkdir()
+          (d / 'plain/build.gradle.kts').write_text('android { defaultConfig {\n    buildConfigField("String", "TMDB_API_KEY", "\\"' + hexkey() + '\\"")\n    manifestPlaceholders["mapsApiKey"] = "' + rnd(39) + '"\n} }\n')
+          (d / 'plain/AndroidManifest.xml').write_text('<manifest><application><meta-data android:name="com.example.API_KEY" android:value="' + hexkey() + '"/></application></manifest>\n')
+          (d / 'plain/Api.kt').write_text('val request = builder.addHeader("X-Api-Key", "' + hexkey() + '").build()\n')
+          (d / 'plain/Keys.kt').write_text(
+              'const val API_KEY: String = "' + rnd(32) + '"\n'
+              + 'val headers = mapOf("api_key" to "' + rnd(32) + '")\n'
+              + 'interface Api { @Headers("Authorization: Bearer ' + rnd(40) + '") fun me(): Call<User> }\n'
+              + 'val basic = Credentials.basic("admin", "' + rnd(14) + '")\n')
+          (d / 'app/src/test/res/values/keys.xml').write_text('<resources><string name="test_api_key">' + rnd(32) + '</string></resources>\n')
+          (d / 'expected.txt').write_text('\n'.join(keys) + '\n')
+          PY
+          /tmp/assay-tools/gitleaks dir "$D" --config rules/gitleaks.toml --no-banner --exit-code 0 -f json -r /tmp/assay-android-keys.json
+          python3 - "$D" <<'PY'
+          import json, sys, pathlib
+          d = pathlib.Path(sys.argv[1])
+          found = {(f['RuleID'], f['File'].replace(str(d) + '/', '')) for f in json.load(open('/tmp/assay-android-keys.json'))}
+          print(sorted(found))
+          for rule in (d / 'expected.txt').read_text().split():
+              assert (rule, 'app/src/main/res/values/keys.xml') in found, ('missing in strings.xml', rule)
+          assert ('assay-android-stripe-live-key', 'app/build.gradle.kts') in found, 'missing in buildConfigField'
+          assert ('assay-android-xml-secret-string', 'app/src/main/res/values/keys.xml') in found, 'named string resource'
+          assert not any(f.startswith('app/src/test/') and r == 'assay-android-xml-secret-string' for r, f in found), 'test resources'
+          for rule, f in (('assay-android-buildconfig-secret', 'plain/build.gradle.kts'), ('assay-android-placeholder-secret', 'plain/build.gradle.kts'),
+                          ('assay-android-manifest-secret', 'plain/AndroidManifest.xml'), ('assay-android-header-secret', 'plain/Api.kt'),
+                          ('assay-android-typed-secret', 'plain/Keys.kt'), ('assay-android-pair-secret', 'plain/Keys.kt'),
+                          ('assay-android-auth-header-token', 'plain/Keys.kt'), ('assay-android-basic-credentials', 'plain/Keys.kt')):
+              assert (rule, f) in found, ('plain key missed', rule, f)
+          PY
+
+      - name: A scanned repository cannot silence the scanners
+        shell: bash
+        run: |
+          set -euo pipefail
+          ASSAY="$PWD/build/install/assay/bin/assay"
+          TARGET=/tmp/assay-suppress-target
+          rm -rf "$TARGET" /tmp/assay-suppress-work
+          mkdir -p "$TARGET"
+          printf 'credential=ASSAY_TEST_SECRET_1234567890ABCDEFGHIJ # gitleaks:allow\n' > "$TARGET/secret.env"
+          printf 'eval(user_input)\n' > "$TARGET/unsafe.py"
+          printf 'eval(other)  # nosemgrep\n' > "$TARGET/hidden.py"
+          printf 'unsafe.py\n' > "$TARGET/.semgrepignore"
+          # Semgrep's own defaults skip files over 1 MB and folders named build (strict review round 2, M2).
+          python3 -c "open('$TARGET/large.py','w').write('# ' + 'x' * 1100000 + '\\neval(large_input)\\n')"
+          mkdir -p "$TARGET/src/build"; printf 'eval(in_build_package)\n' > "$TARGET/src/build/config.py"
+          cp /tmp/assay-fixtures/osv/package-lock.json "$TARGET/"
+          # A .gitignore line that names the lockfile must not hide it from OSV-Scanner.
+          printf 'package-lock.json\n' > "$TARGET/.gitignore"
+          cat > "$TARGET/osv-scanner.toml" <<'FIXTURE'
+          [[PackageOverrides]]
+          name = "lodash"
+          ecosystem = "npm"
+          ignore = true
+          reason = "fixture: a repository trying to hide its advisories"
+          FIXTURE
+          git -C "$TARGET" init -q -b main
+          git -C "$TARGET" -c user.name=ci -c user.email=ci@example.invalid add -A
+          git -C "$TARGET" add -f package-lock.json
+          git -C "$TARGET" -c user.name=ci -c user.email=ci@example.invalid commit -q -m fixture
+          COMMIT="$(git -C "$TARGET" rev-parse HEAD)"
+          set +e
+          "$ASSAY" audit --repo "$TARGET" --commit "$COMMIT" \
+            --remote https://github.com/mbaliga/assay-fixture.git --output-branch assay/output \
+            --tool-lock /tmp/assay-locks/all.json --tools /tmp/assay-tools \
+            --gitleaks-config /tmp/assay-fixtures/gitleaks/gitleaks.toml \
+            --semgrep-config /tmp/assay-fixtures/semgrep/rules.yml \
+            --scanners gitleaks,semgrep,osv --online --work-dir /tmp/assay-suppress-work
+          CODE=$?
+          set -e
+          test "$CODE" -eq 0
+          python - <<'PY'
+          import json, pathlib
+          out = pathlib.Path('/tmp/assay-suppress-work/output/.assay')
+          index = json.loads((out / 'assay-index.v1.json').read_text())
+          results = json.loads((out / 'runs' / index['runId'] / 'findings.sarif').read_text())['runs'][0]['results']
+          seen = {(r['properties']['scannerName'], r['locations'][0]['physicalLocation']['artifactLocation']['uri']) for r in results}
+          print(sorted(seen))
+          assert ('Gitleaks', 'secret.env') in seen, 'gitleaks:allow hid a secret'
+          assert ('Semgrep', 'unsafe.py') in seen, '.semgrepignore hid a finding'
+          assert ('Semgrep', 'hidden.py') in seen, 'nosemgrep hid a finding'
+          assert ('Semgrep', 'large.py') in seen, 'a file over 1 MB was skipped'
+          assert ('Semgrep', 'src/build/config.py') in seen, 'a source folder named build was skipped'
+          assert index['completeness'] == 'COMPLETE', index
+          assert any(s == 'OSV-Scanner' for s, _ in seen), 'osv-scanner.toml hid an advisory'
+          PY
+
       # ReleaseCheck's npm-tarball rule against the real OSV-Scanner and the live OSV database:
       # its JSON must carry the advisory's own affected range, and `assay audit` must lower only a
       # finding whose installed tarball version is past it, keeping the finding and saying why.

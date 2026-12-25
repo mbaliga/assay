@@ -42,7 +42,7 @@ The app sells one **one-time product** (Play Console: Monetize > Products > One-
 | Product ID | `assay_pro` (exactly; the app asks Play for this ID, `PRO_PRODUCT_ID` in `Billing.kt`) |
 | Type | One-time product, **non-consumable** (bought once, kept; the app acknowledges it and never consumes it) |
 | Name | Assay Pro |
-| Description | Every app in the release check, private repositories, and the history of every check. |
+| Description | Every app in the release check, private repositories, and the history of each app's last 10 checks. |
 | Default price | **USD 39.00** (owner decision, 2026-12-22). Let Play convert local prices, or set them. The app never shows a price of its own: it shows the localized price Play returns (`ProductDetails`), and "Price unavailable" with Play's reason when there is none. |
 | Purchase option | One "buy" purchase option; no offers are needed. |
 
@@ -209,8 +209,9 @@ Recommended form answers:
 - **Hand-off text.** The two share buttons open Android's chooser with a short line naming
   the repository and run state; nothing else leaves the app by sharing.
 - **Third-party workflow reference.** The workflow the app proposes calls reusable workflows
-  in `mbaliga/assay` at the pinned commit `e3b2ac168de1a2225a454d80fb4a01b155c0eb65` (the
-  release check engine, PR #36; re-pin to its merge commit after merging), and
+  in `mbaliga/assay` at the pinned commit `642717e28cce529ff0cd1a238c26a845638eed7a` (engine
+  1.16.0, PR #39; re-pin `ASSAY_REF` to its merge commit after
+  merging; results from an older engine read Not checked and offer "Update the workflow"), and
   carries a weekly schedule. **OWNER CHECK:** that repository must be public for the
   workflow to run in other people's repositories (it is not stated in this repo), and the
   privacy policy names it. Decide whether the store text and policy should name the
@@ -246,7 +247,7 @@ behaviour. Do not upload until the owner has run the app on a phone.
 | Listing claim | Where it comes from |
 |---|---|
 | One answer per app: Ready, Not ready, Not checked; a check that could not run is never ready | `ReleaseVerdict.kt`, `ReleaseVerdictTest`, `docs/RELEASE-CHECK.md` |
-| What it checks (secrets, 38 Android rules, Gradle dependencies without a lockfile, release APK with a throwaway key) | `docs/RELEASE-CHECK.md` (engine, PR #36), `CallerWorkflow.kt` (resolve_dependencies, release APK) |
+| What it checks (secrets, 49 Android rules: 23 for Kotlin, 11 for Java, 15 for build, manifest and config files; Gradle dependencies without a lockfile, release APK with a throwaway key) | `docs/RELEASE-CHECK.md` (engine, PR #36), `CallerWorkflow.kt` (resolve_dependencies, release APK) |
 | Blocking, to review, accepted risks (who, why, until), not checked in the engine's words | `ReleaseScreens.kt`, `ReleaseVerdict.kt` |
 | Token rejected, missing permission, rate limit, offline: said plainly, results kept with when they were read | `Connection.kt`, `RobustnessTest` |
 | Free: one public app, sample, Scan an APK; Pro: every app, private repositories, history; one purchase, no subscription | `ProGate` in `ReleaseVerdict.kt`, `Billing.kt`, `BillingTest` |

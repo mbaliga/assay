@@ -29,6 +29,10 @@ on:
         description: Subdirectory of the checkout to scan.
         type: string
         default: '.'
+      gradle_dir:
+        description: 'Folder of the Gradle build, relative to target_dir. Empty: target_dir itself, or android/ when only that holds a Gradle build (React Native, Flutter, Capacitor). Everything under target_dir is still scanned.'
+        type: string
+        default: ''
       output_branch:
         description: Branch that receives the ratified .assay/ tree.
         type: string
@@ -38,15 +42,19 @@ on:
         type: string
         default: gitleaks,semgrep,osv
       build_apk:
-        description: Build the target's APK first (executes the target's Gradle build, token-less). See apk_variant.
+        description: Build the target's APK first, in a separate job with no token permissions and no secrets (executes the target's Gradle build). See apk_variant.
         type: boolean
         default: false
       apk_variant:
         description: 'Which APK MobSF scans: release (assembleRelease, signed with a throwaway key made in the job; falls back to debug if the release build fails) or debug.'
         type: string
         default: release
+      apk:
+        description: 'When the build makes more than one APK (several app modules or product flavours), the one MobSF scans: a path pattern relative to target_dir, such as app/build/outputs/apk/prod/release/*.apk. Empty: the app module''s, and the others are reported as not checked.'
+        type: string
+        default: ''
       resolve_dependencies:
-        description: For a Gradle target that commits no gradle.lockfile, resolve the shipping runtime classpaths in an isolated, token-less step and write lockfiles in the job workspace (never committed or pushed) so OSV can check the dependencies. Executes the target's Gradle build scripts.
+        description: For a Gradle target that commits no gradle.lockfile, resolve the shipping runtime classpaths in a separate job with no token permissions and no secrets, and hand the lockfiles to the audit as files (never committed or pushed) so OSV can check the dependencies. Executes the target's Gradle build scripts.
         type: boolean
         default: false
       gitleaks_config:
@@ -65,6 +73,10 @@ on:
         description: Optional model name for the chosen cloud provider (empty = the provider default).
         type: string
         default: ''
+      ephemeral_runner:
+        description: 'Set true only when runs_on names a self-hosted runner that takes one job and is then destroyed (registered with --ephemeral or as a just-in-time runner). The target''s build runs untrusted code, so on any other self-hosted runner it is not run: the APK and lockfiles are then missing and the result says so.'
+        type: boolean
+        default: false
       runs_on:
         description: Runner label. ubuntu-latest (GitHub-hosted) or the label of a self-hosted Linux x64 runner.
         type: string
@@ -110,7 +122,208 @@ env:
   JADX_SHA256: 'c5a713fa4800cbb9e6df85ced1bef95ba329040c95cb87d54465f108483e4ef9'
 
 jobs:
+  # The target's own Gradle build runs here, in its own job: on a GitHub-hosted runner that is its
+  # own VM, with a read-only token it is not handed (contents: read, for the checkout), no secrets, no Assay CLI and no
+  # scanners. Only files go on to the audit job: lockfiles, the dependency report and the APKs.
+  # The audit job treats them as untrusted data and builds Assay and installs the scanners on a
+  # machine where the target's code never ran. No Gradle cache is written or restored, so the build
+  # cannot leave anything behind for a later job either.
+  build:
+    if: inputs.build_apk || (inputs.resolve_dependencies && contains(inputs.scanners, 'osv'))
+    runs-on: ${{ inputs.runs_on }}
+    timeout-minutes: 60
+    # Read only, and only for the checkout: a private repository can't be checked out without it. The checkout
+    # does not keep the token (persist-credentials: false), so the target's build never sees it.
+    permissions:
+      contents: read
+    env:
+      INPUT_EPHEMERAL_RUNNER: ${{ inputs.ephemeral_runner }}
+      INPUT_TARGET_DIR: ${{ inputs.target_dir }}
+      INPUT_GRADLE_DIR: ${{ inputs.gradle_dir }}
+      INPUT_APK_VARIANT: ${{ inputs.apk_variant }}
+      INPUT_RUNS_ON: ${{ inputs.runs_on }}
+    steps:
+      - name: Validate inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$INPUT_TARGET_DIR" =~ ^[A-Za-z0-9._/-]+$ && "$INPUT_TARGET_DIR" != *..* ]] || { echo "invalid target_dir"; exit 1; }
+          [[ -z "$INPUT_GRADLE_DIR" || ( "$INPUT_GRADLE_DIR" =~ ^[A-Za-z0-9._/-]+$ && "$INPUT_GRADLE_DIR" != *..* ) ]] || { echo "invalid gradle_dir"; exit 1; }
+          [[ "$INPUT_APK_VARIANT" =~ ^(release|debug)$ ]] || { echo "invalid apk_variant"; exit 1; }
+          [[ "$INPUT_RUNS_ON" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ ]] || { echo "invalid runs_on"; exit 1; }
+
+      # A self-hosted runner that is reused keeps whatever the target's build leaves behind (a Gradle init
+      # script, a changed tool) for the next job, including the audit job that holds the write token. The
+      # build therefore runs only on GitHub's own runners (a fresh VM per job) or on a runner the caller
+      # declares ephemeral. Otherwise nothing from the target is run, and the audit reports what that left
+      # unchecked.
+      - name: Refuse to build on a reused self-hosted runner
+        id: gate
+        shell: bash
+        env:
+          RUNNER_KIND: ${{ runner.environment }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/assay-handoff"
+          if [[ "$RUNNER_KIND" == "github-hosted" || "$INPUT_EPHEMERAL_RUNNER" == "true" ]]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Not building the target: this self-hosted runner is not declared ephemeral (ephemeral_runner). The APK and the dependency lockfiles are not checked."
+            printf 'self-hosted-not-ephemeral' > "$RUNNER_TEMP/assay-handoff/not-built"
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out the target
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: ${{ inputs.source_repository || github.repository }}
+          ref: ${{ inputs.source_ref }}
+          path: target
+          submodules: ${{ inputs.submodules && 'recursive' || 'false' }}
+          persist-credentials: false
+
+      # The folder the Gradle build runs in: gradle_dir, else target_dir, else its android/ folder when only that
+      # holds a Gradle build (React Native, Flutter, Capacitor). The audit job finds it the same way.
+      - name: Find the Gradle build
+        id: gradle
+        shell: bash
+        working-directory: target/${{ inputs.target_dir }}
+        run: |
+          set -euo pipefail
+          is_gradle() { [[ -f "$1/settings.gradle" || -f "$1/settings.gradle.kts" || -f "$1/build.gradle" || -f "$1/build.gradle.kts" ]]; }
+          dir="${INPUT_GRADLE_DIR:-.}"
+          if [[ -z "$INPUT_GRADLE_DIR" ]] && ! is_gradle . && is_gradle android; then dir=android; fi
+          echo "Gradle build: $dir"
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+
+      # Only for the Gradle init scripts under rules/gradle; nothing here is built or run as Assay.
+      - name: Check out Assay
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: mbaliga/assay
+          ref: ${{ inputs.assay_ref }}
+          path: assay-engine
+          persist-credentials: false
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+        with:
+          cache-disabled: true
+
+      - name: Accept Android SDK licences
+        if: steps.gate.outputs.build == 'true' && (inputs.build_apk || inputs.resolve_dependencies)
+        shell: bash
+        run: yes | "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+
+      # Executes the target's own Gradle build scripts. Lockfiles are written only in this job's
+      # workspace; the audit job takes them across as files and they are never committed or pushed.
+      # If resolution fails, the audit says which dependencies were not checked (the report file
+      # below), and a target with no lockfile at all is reported as unchecked.
+      - name: Resolve Gradle dependencies for OSV
+        if: steps.gate.outputs.build == 'true' && inputs.resolve_dependencies && contains(inputs.scanners, 'osv')
+        shell: bash
+        working-directory: target/${{ inputs.target_dir }}/${{ steps.gradle.outputs.dir }}
+        run: |
+          set -uo pipefail
+          REPORT="$RUNNER_TEMP/assay-handoff/lock-report.tsv"
+          mkdir -p "$RUNNER_TEMP/assay-handoff"
+          : > "$REPORT"
+          if [[ ! -f settings.gradle && ! -f settings.gradle.kts && ! -f build.gradle && ! -f build.gradle.kts ]]; then
+            echo "Not a Gradle build; nothing to resolve."; rm -f "$REPORT"; exit 0
+          fi
+          # Resolved even when lockfiles are committed: Gradle's own list of the modules that ship (the
+          # report's module lines) is what the audit checks coverage against, and a committed lockfile may be
+          # older than the build. The audit job keeps a committed lockfile and only adds to it.
+          if [[ ! -f gradlew ]]; then
+            echo "::warning::No Gradle wrapper; dependencies cannot be resolved and will be reported as not checked."
+            exit 0
+          fi
+          chmod +x ./gradlew
+          # The target's build scripts get no handle on later steps' environment.
+          untrusted() { env -u GITHUB_ENV -u GITHUB_PATH -u GITHUB_OUTPUT -u GITHUB_STEP_SUMMARY -u GITHUB_STATE "$@"; }
+          untrusted ./gradlew --no-daemon --no-configuration-cache --continue $ASSAY_GRADLE_RETRY \
+            -I "$GITHUB_WORKSPACE/assay-engine/rules/gradle/assay-lockfiles.init.gradle" \
+            -Dassay.lockReport="$REPORT" \
+            assayResolveForLockfiles --write-locks || echo "::warning::Gradle exited non-zero while resolving dependencies; the audit reports what was not checked."
+          count="$(find . -name gradle.lockfile -not -path '*/build/*' -not -path './.git/*' | wc -l)"
+          echo "Wrote $count gradle.lockfile(s) in the job workspace."
+          awk -F '\t' '$1 != "resolved" { print "::warning::Not resolved: " $2 " " $3 }' "$REPORT"
+
+      # Executes the target's own Gradle build. The release variant is what ships, so it is what MobSF should see. Its real signing key is
+      # not here (and must never be), so AGP's injected-signing properties sign it with a throwaway
+      # key made in this job; nothing about the app's own signing setup is read or changed.
+      - name: Build the target APK
+        if: steps.gate.outputs.build == 'true' && inputs.build_apk
+        shell: bash
+        working-directory: target/${{ inputs.target_dir }}/${{ steps.gradle.outputs.dir }}
+        run: |
+          set -uo pipefail
+          chmod +x ./gradlew
+          # The target's build scripts get no handle on later steps' environment.
+          untrusted() { env -u GITHUB_ENV -u GITHUB_PATH -u GITHUB_OUTPUT -u GITHUB_STEP_SUMMARY -u GITHUB_STATE "$@"; }
+          variant=""
+          if [[ "$INPUT_APK_VARIANT" == "release" ]]; then
+            KS="$RUNNER_TEMP/assay-throwaway.keystore"
+            PASS="$(openssl rand -hex 16)"
+            echo "::add-mask::$PASS"
+            keytool -genkeypair -keystore "$KS" -storetype PKCS12 -storepass "$PASS" -keypass "$PASS" \
+              -alias assay -keyalg RSA -keysize 2048 -sigalg SHA256withRSA -validity 2 \
+              -dname "CN=Assay throwaway release-scan key" >/dev/null 2>&1
+            if untrusted ./gradlew assembleRelease --no-daemon $ASSAY_GRADLE_RETRY \
+                -I "$GITHUB_WORKSPACE/assay-engine/rules/gradle/assay-release-scan.init.gradle" \
+                -Pandroid.injected.signing.store.file="$KS" -Pandroid.injected.signing.store.password="$PASS" \
+                -Pandroid.injected.signing.key.alias=assay -Pandroid.injected.signing.key.password="$PASS"; then
+              variant=release
+            else
+              echo "::warning::The release build failed; scanning the debug APK instead. The release build is then not checked: the audit is PARTIAL and the release check reads Not checked."
+            fi
+            rm -f "$KS"
+          fi
+          if [[ -z "$variant" ]]; then
+            if untrusted ./gradlew assembleDebug --no-daemon $ASSAY_GRADLE_RETRY; then
+              variant=debug
+            else
+              echo "::warning::The APK build failed. MobSF has nothing to scan, so the audit is PARTIAL."
+              exit 0
+            fi
+          fi
+          mkdir -p "$RUNNER_TEMP/assay-handoff"
+          printf '%s' "$variant" > "$RUNNER_TEMP/assay-handoff/apk-variant"
+          echo "Built the $variant APK."
+
+      - name: Hand the files to the audit job
+        if: always()
+        shell: bash
+        working-directory: target
+        run: |
+          set -euo pipefail
+          H="$RUNNER_TEMP/assay-handoff"; mkdir -p "$H/tree"
+          # Regular files only (find -type f does not follow links).
+          find . -name gradle.lockfile -type f -not -path './.git/*' -not -path '*/build/*' -print0 \
+            | xargs -0 -r cp --parents -t "$H/tree"
+          if [[ -f "$H/apk-variant" ]]; then
+            find . -path '*/build/outputs/apk/*' -name '*.apk' -type f -not -path './.git/*' -print0 \
+              | xargs -0 -r cp --parents -t "$H/tree"
+          fi
+          echo "Handing over $(find "$H/tree" -name gradle.lockfile | wc -l) lockfile(s) and $(find "$H/tree" -name '*.apk' | wc -l) APK(s)."
+
+      - name: Upload the build job's files
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ inputs.artifact_name }}-build
+          path: ${{ runner.temp }}/assay-handoff
+          if-no-files-found: ignore
+          retention-days: 1
+
   audit:
+    needs: build
+    # Runs whether the build job ran, failed or was skipped: what it could not hand over is reported
+    # as not checked.
+    if: ${{ !cancelled() }}
     runs-on: ${{ inputs.runs_on }}
     timeout-minutes: 60
     permissions:
@@ -118,6 +331,7 @@ jobs:
     env:
       INPUT_SOURCE_REF: ${{ inputs.source_ref }}
       INPUT_SOURCE_REPOSITORY: ${{ inputs.source_repository }}
+      INPUT_GRADLE_DIR: ${{ inputs.gradle_dir }}
       INPUT_TARGET_DIR: ${{ inputs.target_dir }}
       INPUT_OUTPUT_BRANCH: ${{ inputs.output_branch }}
       INPUT_SCANNERS: ${{ inputs.scanners }}
@@ -128,6 +342,7 @@ jobs:
       INPUT_SEMGREP_CONFIG: ${{ inputs.semgrep_config }}
       INPUT_GITLEAKS_CONFIG: ${{ inputs.gitleaks_config }}
       INPUT_APK_VARIANT: ${{ inputs.apk_variant }}
+      INPUT_APK: ${{ inputs.apk }}
       INPUT_ALLOW_PARTIAL: ${{ inputs.allow_partial }}
     steps:
       - name: Validate inputs
@@ -137,9 +352,11 @@ jobs:
           [[ "$INPUT_SCANNERS" =~ ^(gitleaks|semgrep|osv|mobsf)(,(gitleaks|semgrep|osv|mobsf))*$ ]] || { echo "invalid scanners"; exit 1; }
           [[ "$INPUT_OUTPUT_BRANCH" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$ && "$INPUT_OUTPUT_BRANCH" != *..* ]] || { echo "invalid output_branch"; exit 1; }
           [[ "$INPUT_TARGET_DIR" =~ ^[A-Za-z0-9._/-]+$ && "$INPUT_TARGET_DIR" != *..* ]] || { echo "invalid target_dir"; exit 1; }
+          [[ -z "$INPUT_GRADLE_DIR" || ( "$INPUT_GRADLE_DIR" =~ ^[A-Za-z0-9._/-]+$ && "$INPUT_GRADLE_DIR" != *..* ) ]] || { echo "invalid gradle_dir"; exit 1; }
           [[ "$INPUT_SEMGREP_CONFIG" =~ ^[A-Za-z0-9._/-]+$ && "$INPUT_SEMGREP_CONFIG" != *..* ]] || { echo "invalid semgrep_config"; exit 1; }
           [[ "$INPUT_GITLEAKS_CONFIG" =~ ^[A-Za-z0-9._/-]*$ && "$INPUT_GITLEAKS_CONFIG" != *..* ]] || { echo "invalid gitleaks_config"; exit 1; }
           [[ "$INPUT_APK_VARIANT" =~ ^(release|debug)$ ]] || { echo "invalid apk_variant"; exit 1; }
+          [[ "$INPUT_APK" =~ ^[A-Za-z0-9._/*-]{0,200}$ && "$INPUT_APK" != *..* ]] || { echo "invalid apk"; exit 1; }
           [[ "$INPUT_RUNS_ON" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ ]] || { echo "invalid runs_on"; exit 1; }
           [[ "$INPUT_AI" =~ ^(off|fake|asom|cloud:(anthropic|openai|deepseek|grok|gemini))$ ]] || { echo "invalid ai"; exit 1; }
           [[ "$INPUT_AI_MODEL" =~ ^[A-Za-z0-9._:/-]{0,128}$ ]] || { echo "invalid ai_model"; exit 1; }
@@ -149,35 +366,47 @@ jobs:
             [[ "$INPUT_PUSH" == "false" ]] || { echo "source_repository needs push: false"; exit 1; }
           fi
 
-      # The scanned repository is untrusted. Its checkout carries no credentials.
+      # The scanned repository is untrusted. Its checkout carries no credentials, and nothing in it
+      # is run in this job. Submodules are checked out only when they are scanned.
       - name: Check out the target
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: ${{ inputs.source_repository || github.repository }}
           ref: ${{ inputs.source_ref }}
           path: target
-          submodules: ${{ inputs.submodules && 'recursive' || 'false' }}
+          submodules: ${{ inputs.submodules && inputs.scan_submodules && 'recursive' || 'false' }}
           persist-credentials: false
 
       - name: Check out Assay
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: mbaliga/assay
           ref: ${{ inputs.assay_ref }}
           path: assay-engine
           persist-credentials: false
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
+      # A Gradle home of its own for this job, so nothing an earlier job left in ~/.gradle (an init
+      # script, a cached plugin) runs while the Assay CLI is built.
+      - name: Use a fresh Gradle home
+        shell: bash
+        run: |
+          set -euo pipefail
+          G="$RUNNER_TEMP/assay-gradle-home"; rm -rf "$G"; mkdir -p "$G"
+          echo "GRADLE_USER_HOME=$G" >> "$GITHUB_ENV"
+      # No cache: a Gradle cache can be written by any earlier job of the caller's repository,
+      # including a build of untrusted code, and this job builds the CLI that later holds the token.
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
         with:
           gradle-version: '8.10.2'
-      - uses: actions/setup-python@v5
+          cache-disabled: true
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         if: contains(inputs.scanners, 'semgrep')
         with:
-          python-version: '3.12'
+          python-version: '3.13'
 
       # Maven Central answers HTTP 429 when many jobs download at once: Gradle retries each
       # request with backoff, and the whole build is tried again after a growing pause (a 429
@@ -189,7 +418,7 @@ jobs:
           for attempt in 1 2 3 4; do
             # From the third attempt on, through Google's mirror of Maven Central.
             MIRROR=()
-            if (( attempt >= 3 )); then MIRROR=(-I assay-engine/rules/gradle/assay-maven-mirror.init.gradle); fi
+            if (( attempt >= 3 )); then MIRROR=(-I "$PWD/assay-engine/rules/gradle/assay-maven-mirror.init.gradle"); fi
             if gradle -p assay-engine installDist --no-daemon $ASSAY_GRADLE_RETRY "${MIRROR[@]}"; then exit 0; fi
             [[ "$attempt" == 4 ]] || { echo "::warning::CLI build failed (attempt $attempt), retrying in $((attempt * 30))s"; sleep $((attempt * 30)); }
           done
@@ -213,7 +442,9 @@ jobs:
           fi
           if [[ "$INPUT_SCANNERS" == *semgrep* ]]; then
             python -m venv "$RUNNER_TEMP/assay-semgrep"
-            "$RUNNER_TEMP/assay-semgrep/bin/pip" install --disable-pip-version-check "semgrep==${SEMGREP_VERSION}"
+            # Every package Semgrep installs is pinned by version and file hash (rules/semgrep-requirements.txt).
+            grep -q "^semgrep==${SEMGREP_VERSION} " assay-engine/rules/semgrep-requirements.txt || { echo "semgrep-requirements.txt is not for Semgrep $SEMGREP_VERSION"; exit 1; }
+            "$RUNNER_TEMP/assay-semgrep/bin/pip" install --disable-pip-version-check --require-hashes --no-deps -r assay-engine/rules/semgrep-requirements.txt
             ln -s "$RUNNER_TEMP/assay-semgrep/bin/semgrep" "$TOOLS/semgrep"
           fi
           TOOLS="$TOOLS" python3 - <<'PY'
@@ -230,102 +461,76 @@ jobs:
           (tools.parent / 'assay-tool-lock.json').write_text(json.dumps({'schemaVersion': '1.0.0', 'tools': out}, sort_keys=True))
           PY
 
-      - name: Accept Android SDK licences
-        if: inputs.build_apk || inputs.resolve_dependencies
-        shell: bash
-        run: yes | "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+      - name: Download the build job's files
+        id: handoff
+        if: needs.build.result != 'skipped'
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ${{ inputs.artifact_name }}-build
+          path: ${{ runner.temp }}/assay-handoff
 
-      # Executes the target's own Gradle build scripts, so it has the same trust model as the APK
-      # build below: no credentials in the checkout or environment, runs before any push credential
-      # exists, ephemeral VM. Lockfiles are written only into this job's workspace and are never
-      # committed or pushed. If resolution fails, the audit says which dependencies were not checked
-      # (the report file below), and a target with no lockfile at all is reported as unchecked.
-      - name: Resolve Gradle dependencies for OSV
-        if: inputs.resolve_dependencies && contains(inputs.scanners, 'osv')
+      # Everything from the build job is untrusted data. Lockfiles go into the clean checkout only at
+      # a path inside it whose directory the repository itself has; the APKs stay aside for MobSF.
+      - name: Take the lockfiles, report and APKs
+        if: needs.build.result != 'skipped'
         shell: bash
-        working-directory: target/${{ inputs.target_dir }}
         run: |
-          set -uo pipefail
-          REPORT="$RUNNER_TEMP/assay-gradle-lock-report.tsv"
-          : > "$REPORT"
-          if [[ ! -f settings.gradle && ! -f settings.gradle.kts && ! -f build.gradle && ! -f build.gradle.kts ]]; then
-            echo "Not a Gradle build; nothing to resolve."; rm -f "$REPORT"; exit 0
-          fi
-          existing="$(find . -name gradle.lockfile -not -path '*/build/*' -not -path './.git/*' | head -n 1)"
-          if [[ -n "$existing" ]]; then
-            echo "The target commits Gradle lockfiles ($existing); using them as they are."; rm -f "$REPORT"; exit 0
-          fi
-          if [[ ! -f gradlew ]]; then
-            echo "::warning::No Gradle wrapper; dependencies cannot be resolved and will be reported as not checked."
-            exit 0
-          fi
-          chmod +x ./gradlew
-          # The target's build scripts get no handle on later steps' environment.
-          untrusted() { env -u GITHUB_ENV -u GITHUB_PATH -u GITHUB_OUTPUT -u GITHUB_STEP_SUMMARY -u GITHUB_STATE "$@"; }
-          untrusted ./gradlew --no-daemon --no-configuration-cache --continue $ASSAY_GRADLE_RETRY \
-            -I "$GITHUB_WORKSPACE/assay-engine/rules/gradle/assay-lockfiles.init.gradle" \
-            -Dassay.lockReport="$REPORT" \
-            assayResolveForLockfiles --write-locks || echo "::warning::Gradle exited non-zero while resolving dependencies; the audit reports what was not checked."
-          count="$(find . -name gradle.lockfile -not -path '*/build/*' -not -path './.git/*' | wc -l)"
-          echo "Wrote $count gradle.lockfile(s) in the job workspace."
-          awk -F '\t' '$1 != "resolved" { print "::warning::Not resolved: " $2 " " $3 }' "$REPORT"
-          echo "ASSAY_GRADLE_LOCK_REPORT=$REPORT" >> "$GITHUB_ENV"
-
-      # Executes the target's own Gradle build. Mitigations: no credentials in the checkout or
-      # environment, runs before MobSF and before any push credential exists, ephemeral VM.
-      # The release variant is what ships, so it is what MobSF should see. Its real signing key is
-      # not here (and must never be), so AGP's injected-signing properties sign it with a throwaway
-      # key made in this job; nothing about the app's own signing setup is read or changed.
-      - name: Build the target APK
-        if: inputs.build_apk
-        shell: bash
-        working-directory: target/${{ inputs.target_dir }}
-        run: |
-          set -uo pipefail
-          chmod +x ./gradlew
-          # The target's build scripts get no handle on later steps' environment.
-          untrusted() { env -u GITHUB_ENV -u GITHUB_PATH -u GITHUB_OUTPUT -u GITHUB_STEP_SUMMARY -u GITHUB_STATE "$@"; }
-          variant=""
-          if [[ "$INPUT_APK_VARIANT" == "release" ]]; then
-            KS="$RUNNER_TEMP/assay-throwaway.keystore"
-            PASS="$(openssl rand -hex 16)"
-            echo "::add-mask::$PASS"
-            keytool -genkeypair -keystore "$KS" -storetype PKCS12 -storepass "$PASS" -keypass "$PASS" \
-              -alias assay -keyalg RSA -keysize 2048 -sigalg SHA256withRSA -validity 2 \
-              -dname "CN=Assay throwaway release-scan key" >/dev/null 2>&1
-            if untrusted ./gradlew assembleRelease --no-daemon $ASSAY_GRADLE_RETRY \
-                -I "$GITHUB_WORKSPACE/assay-engine/rules/gradle/assay-release-scan.init.gradle" \
-                -Pandroid.injected.signing.store.file="$KS" -Pandroid.injected.signing.store.password="$PASS" \
-                -Pandroid.injected.signing.key.alias=assay -Pandroid.injected.signing.key.password="$PASS"; then
-              variant=release
+          set -euo pipefail
+          H="$RUNNER_TEMP/assay-handoff"
+          if [[ ! -d "$H" ]]; then echo "::warning::The build job handed over no files."; exit 0; fi
+          ROOT="$(realpath "$GITHUB_WORKSPACE/target")"
+          taken=0; merged=0
+          while IFS= read -r -d '' f; do
+            rel="${f#"$H/tree/"}"
+            [[ "$rel" != *..* && "$rel" != /* && "$rel" != .git/* ]] || continue
+            dir="$ROOT/$(dirname "$rel")"
+            [[ -d "$dir" ]] || { echo "Skipped $rel (not in this checkout)"; continue; }
+            dest="$(realpath -m "$ROOT/$rel")"
+            [[ "$dest" == "$ROOT/"* ]] || { echo "Skipped $rel (leads outside the checkout)"; continue; }
+            if [[ -f "$dest" && ! -L "$dest" ]]; then
+              # A committed lockfile is kept as it is. The build's resolution is only added to it, so OSV checks
+              # every dependency in either and the build can never take a reviewed entry away.
+              if ! cmp -s "$f" "$dest"; then
+                added="$(grep -v -e '^#' -e '^empty=' -e '^[[:space:]]*$' "$f" | grep -vxF -f "$dest" || true)"
+                if [[ -n "$added" ]]; then
+                  printf '%s\n' "$added" >> "$dest"
+                  echo "::warning::$(printf '%s\n' "$added" | wc -l) dependency line(s) the build resolved are not in the committed ${rel}; both are checked."
+                fi
+              fi
+              merged=$((merged + 1))
             else
-              echo "::warning::The release build failed; scanning the debug APK instead. MobSF's debuggable finding is then expected and marked so."
+              cp "$f" "$dest"; taken=$((taken + 1))
             fi
-            rm -f "$KS"
+          done < <(find "$H/tree" -type f -name gradle.lockfile -print0 2>/dev/null)
+          echo "Took $taken lockfile(s); kept $merged committed lockfile(s), with what the build resolved added."
+          if [[ -f "$H/lock-report.tsv" ]]; then echo "ASSAY_GRADLE_LOCK_REPORT=$H/lock-report.tsv" >> "$GITHUB_ENV"; fi
+          if [[ -f "$H/not-built" ]]; then echo "ASSAY_TARGET_NOT_BUILT=self-hosted-not-ephemeral" >> "$GITHUB_ENV"; fi
+          if [[ -f "$H/apk-variant" ]]; then
+            v="$(head -c 16 "$H/apk-variant")"
+            [[ "$v" =~ ^(release|debug)$ ]] || { echo "::warning::Unexpected APK variant from the build job; ignored."; exit 0; }
+            echo "ASSAY_APK_VARIANT=$v" >> "$GITHUB_ENV"
           fi
-          if [[ -z "$variant" ]]; then
-            untrusted ./gradlew assembleDebug --no-daemon $ASSAY_GRADLE_RETRY || exit 1
-            variant=debug
-          fi
-          echo "ASSAY_APK_VARIANT=$variant" >> "$GITHUB_ENV"
-          echo "Built the $variant APK."
 
-      # Submodules were needed to resolve dependencies and to build; the source scanners then see
-      # only this repository's own files (see scan_submodules). Lockfiles written above live in this
-      # repository's module directories and are kept.
-      - name: Leave submodules out of the scan
+      # Committed lockfiles also list test, lint and annotation-processor classpaths, which never ship. Only the lines a
+      # shipping runtime classpath uses are kept for OSV, judged as the lockfile init script judges them.
+      - name: Keep the lockfile lines that ship
+        shell: bash
+        run: python3 -I "$GITHUB_WORKSPACE/assay-engine/scripts/lockfile-shipping.py" "$GITHUB_WORKSPACE/target"
+
+      - name: List submodules left out of the scan
         if: inputs.submodules && !inputs.scan_submodules
         shell: bash
         working-directory: target
         run: |
-          set -euo pipefail
           paths="$(git config --file .gitmodules --get-regexp '\.path$' 2>/dev/null | awk '{print $2}' || true)"
           if [[ -z "$paths" ]]; then echo "No submodules."; exit 0; fi
-          git submodule deinit --all --force >/dev/null
           echo "Not scanned (separate repositories):"; printf '  %s\n' $paths
 
+      # Not started when the target was not built (a reused self-hosted runner): there is no APK to analyse, and
+      # the result still publishes, reading Not checked.
       - name: Start isolated MobSF
-        if: contains(inputs.scanners, 'mobsf')
+        if: contains(inputs.scanners, 'mobsf') && env.ASSAY_TARGET_NOT_BUILT == ''
         shell: bash
         run: |
           set -euo pipefail
@@ -343,16 +548,38 @@ jobs:
           ( umask 077; printf '%s' "$KEY" > "$SECRETS/api-key"; printf 'MOBSF_API_KEY=%s\n' "$KEY" > "$SECRETS/mobsf.env" )
 
           docker pull "$MOBSF_IMAGE"
-          docker network create --subnet 172.30.88.0/24 assay-mobsf-net
-          # Egress denial: nothing leaving the MobSF subnet is forwarded (REJECT, so clients fail
-          # fast instead of hanging); the published loopback port is reached from inside the subnet
-          # (docker-proxy / bridge gateway) and still works.
-          sudo iptables -I DOCKER-USER 1 -s 172.30.88.0/24 ! -d 172.30.88.0/24 -j REJECT
+          # Egress denial without sudo: MobSF sits alone on an internal network, which has no route out. A relay
+          # (the same pinned image, running only the Python forwarder below) joins that network and the default
+          # one, and publishes 127.0.0.1:8000 to the runner; it forwards only to MobSF's port 8000, so MobSF can
+          # reach nothing through it. Works with Docker and with Podman's docker command, rootless included.
+          docker network create --internal assay-mobsf-net
 
           CMD="$(assay-engine/build/install/assay/bin/assay print-mobsf-container-command \
             --runtime "$(command -v docker)" --state "$STATE" --version "$MOBSF_VERSION" \
-            --image "$MOBSF_IMAGE" --network assay-mobsf-net --env-file "$SECRETS/mobsf.env" | tail -n 1)"
+            --image "$MOBSF_IMAGE" --network assay-mobsf-net --env-file "$SECRETS/mobsf.env" --publish no | tail -n 1)"
           eval "$CMD"
+          RELAY='
+          import asyncio
+          async def pipe(r, w):
+              try:
+                  while True:
+                      d = await r.read(65536)
+                      if not d: break
+                      w.write(d); await w.drain()
+              except Exception: pass
+              finally: w.close()
+          async def handle(r, w):
+              try: r2, w2 = await asyncio.open_connection("assay-mobsf", 8000)
+              except Exception: w.close(); return
+              await asyncio.gather(pipe(r, w2), pipe(r2, w))
+          async def main():
+              server = await asyncio.start_server(handle, "0.0.0.0", 8000)
+              async with server: await server.serve_forever()
+          asyncio.run(main())'
+          docker run --rm --detach --name assay-mobsf-relay --pull never --read-only --cap-drop ALL \
+            --security-opt no-new-privileges --pids-limit 64 --memory 256m --publish 127.0.0.1:8000:8000 \
+            --entrypoint python3 "$MOBSF_IMAGE" -c "$RELAY"
+          docker network connect assay-mobsf-net assay-mobsf-relay
 
           code=""
           for i in $(seq 1 90); do
@@ -364,6 +591,8 @@ jobs:
             sleep 2
           done
           [[ "$code" =~ ^(200|301|302|401|403)$ ]] || { docker logs assay-mobsf || true; echo "MobSF did not become ready"; exit 1; }
+          # The decompiler MobSF runs, as it would run it: a failure here means the APK's code is not analysed.
+          docker exec assay-mobsf sh -c "/home/mobsf/.MobSF/tools/jadx/jadx-${JADX_VERSION}/bin/jadx --version && mkdir -p /home/mobsf/.config/jadx /home/mobsf/.cache/jadx && echo 'JADX can write its config and cache'" 2>&1 | tail -n 5 || echo "::warning::JADX cannot start or write its folders in the MobSF container"
 
           # If the container ignored MOBSF_API_KEY, recover the key it generated.
           status="$(curl -s -o /dev/null -w '%{http_code}' -H "X-Mobsf-Api-Key: $KEY" http://127.0.0.1:8000/api/v1/scans || true)"
@@ -401,35 +630,52 @@ jobs:
             --tool-lock "$RUNNER_TEMP/assay-tool-lock.json" --tools "$RUNNER_TEMP/assay-tools"
             --scanners "$INPUT_SCANNERS" --semgrep-config "$GITHUB_WORKSPACE/assay-engine/$INPUT_SEMGREP_CONFIG"
             --work-dir "$WORK" --ai "$INPUT_AI" --online)
+          # The Gradle build's folder, found as the build job found it.
+          is_gradle() { [[ -f "$1/settings.gradle" || -f "$1/settings.gradle.kts" || -f "$1/build.gradle" || -f "$1/build.gradle.kts" ]]; }
+          GRADLE_DIR="${INPUT_GRADLE_DIR:-.}"
+          if [[ -z "$INPUT_GRADLE_DIR" ]] && ! is_gradle "$SCAN_DIR" && is_gradle "$SCAN_DIR/android"; then GRADLE_DIR=android; fi
+          [[ "$GRADLE_DIR" == "." ]] || ARGS+=(--gradle-dir "$GRADLE_DIR")
           if [[ -n "$INPUT_GITLEAKS_CONFIG" && "$INPUT_SCANNERS" == *gitleaks* ]]; then
             ARGS+=(--gitleaks-config "$GITHUB_WORKSPACE/assay-engine/$INPUT_GITLEAKS_CONFIG")
           fi
           if [[ -n "${ASSAY_GRADLE_LOCK_REPORT:-}" && -f "${ASSAY_GRADLE_LOCK_REPORT:-}" ]]; then
             ARGS+=(--gradle-lock-report "$ASSAY_GRADLE_LOCK_REPORT")
           fi
+          if [[ "${ASSAY_TARGET_NOT_BUILT:-}" == "self-hosted-not-ephemeral" ]]; then ARGS+=(--target-not-built "the runner is self-hosted and not declared ephemeral"); fi
           if [[ "$INPUT_PUSH" == "true" ]]; then ARGS+=(--push); fi
           if [[ "$INPUT_SCANNERS" == *mobsf* ]]; then
-            # APKs land in build/outputs/apk/<variant>/ or, with product flavors,
-            # build/outputs/apk/<flavor>/<variant>/. Prefer the app module's, and with ABI splits
-            # the universal APK.
             VARIANT="${ASSAY_APK_VARIANT:-debug}"
-            pick() { { find "$SCAN_DIR/app" -path '*/build/outputs/apk/*' -path "*/$VARIANT/*" -name '*.apk' 2>/dev/null | sort; \
-                       find "$SCAN_DIR" -path '*/build/outputs/apk/*' -path "*/$VARIANT/*" -name '*.apk' 2>/dev/null | sort; } \
-                     | awk '{ print (index($0, "universal") ? 0 : 1) "\t" NR "\t" $0 }' | sort -n -k1,1 -k2,2 | cut -f3 | awk 'NR==1'; }
-            APK="$(pick)"
-            [[ -n "$APK" ]] || echo "::warning::No $VARIANT APK was found under build/outputs/apk after the build."
-            [[ -z "$APK" ]] || echo "APK for MobSF ($VARIANT): ${APK#"$SCAN_DIR"/}"
+            # The APKs the build job handed over, at their paths in the target. scripts/select-apk.sh picks the one
+            # MobSF scans (the app module's, universal with ABI splits) and lists every other folder's APK, whatever
+            # its name, so another app module or flavour is never left out of "not checked".
+            APK_ROOT="$RUNNER_TEMP/assay-handoff/tree/$INPUT_TARGET_DIR/$GRADLE_DIR"
+            SEL="$RUNNER_TEMP/assay-apk-select"
+            bash "$GITHUB_WORKSPACE/assay-engine/scripts/select-apk.sh" "$APK_ROOT" "$VARIANT" "$INPUT_APK" "$SEL"
+            APK=""; NOT_SCANNED="$(cat "$SEL/not-scanned")"
+            if [[ -s "$SEL/apk" ]]; then APK="$APK_ROOT/$(cat "$SEL/apk")"; fi
+            SHOWN_APK="$(printf '%s' "${APK#"$APK_ROOT"/}" | LC_ALL=C tr -c 'A-Za-z0-9._/+ ()\133\135-' '?')"
+            [[ -n "$APK" ]] || echo "::warning::No $VARIANT APK${INPUT_APK:+ matching $INPUT_APK} came from the build."
+            [[ -z "$APK" ]] || echo "APK for MobSF ($VARIANT): $SHOWN_APK"
+            [[ -z "$NOT_SCANNED" ]] || echo "::warning::Other $VARIANT APKs not scanned: $NOT_SCANNED (choose with the apk input)"
             ARGS+=(--mobsf-image "$MOBSF_IMAGE" --mobsf-base-uri http://127.0.0.1:8000/api/v1
               --mobsf-api-key-file "$RUNNER_TEMP/assay-mobsf-secrets/api-key")
             if [[ -n "$APK" ]]; then ARGS+=(--apk "$APK" --apk-variant "$VARIANT"); fi
+            if [[ -n "$NOT_SCANNED" ]]; then ARGS+=(--apk-not-scanned "$NOT_SCANNED"); fi
           fi
-          # The push credential is introduced only here, only for git. Scanner subprocesses are
-          # started with a cleared environment (JvmCommandRunner) and never see it.
+          # The push credential is introduced only here, only for git. Scanner subprocesses start with a
+          # cleared environment (JvmCommandRunner), so they do not inherit it; they do run as the same user
+          # as the JVM that holds it, which is why every scanner is pinned by hash (the Semgrep packages by
+          # rules/semgrep-requirements.txt) and no code from the scanned app runs in this job.
           B64="$(printf 'x-access-token:%s' "$GH_PUSH_TOKEN" | base64 -w0)"
           echo "::add-mask::$B64"
-          export GIT_CONFIG_COUNT=1
+          # Git here reads no global or system config and runs no hooks, so nothing an earlier job left on a reused
+          # self-hosted runner (a hook, a credential helper, an alias) sees the token.
+          export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+          export GIT_CONFIG_COUNT=2
           export GIT_CONFIG_KEY_0="http.${SERVER_URL}/.extraheader"
           export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $B64"
+          export GIT_CONFIG_KEY_1="core.hooksPath"
+          export GIT_CONFIG_VALUE_1="/dev/null"
           unset GH_PUSH_TOKEN
           status=0
           assay-engine/build/install/assay/bin/assay "${ARGS[@]}" || status=$?
@@ -443,15 +689,19 @@ jobs:
         if: always()
         shell: bash
         run: |
-          docker rm -f assay-mobsf >/dev/null 2>&1 || true
-          sudo iptables -D DOCKER-USER -s 172.30.88.0/24 ! -d 172.30.88.0/24 -j REJECT >/dev/null 2>&1 || true
+          # MobSF's own lines about decompiling, so a failed decompile can be told apart from a clean APK.
+          docker logs assay-mobsf 2>&1 | grep -i -A8 'jadx\|decompil' | cut -c1-300 | head -n 80 || true
+          docker rm -f assay-mobsf assay-mobsf-relay >/dev/null 2>&1 || true
           docker network rm assay-mobsf-net >/dev/null 2>&1 || true
-          # The container wrote files as its own uid, so removal needs sudo.
-          sudo rm -rf "$RUNNER_TEMP/assay-mobsf-secrets" "$RUNNER_TEMP/assay-mobsf-state" "$RUNNER_TEMP/jadx.zip"
+          # The container wrote files as its own uid; remove them from inside a container of the same image when
+          # this user can't (no sudo is needed).
+          rm -rf "$RUNNER_TEMP/assay-mobsf-secrets" "$RUNNER_TEMP/assay-mobsf-state" "$RUNNER_TEMP/jadx.zip" 2>/dev/null || \
+            docker run --rm --pull never --network none --user 0 --entrypoint sh -v "$RUNNER_TEMP:/t" "$MOBSF_IMAGE" \
+              -c 'rm -rf /t/assay-mobsf-secrets /t/assay-mobsf-state /t/jadx.zip' >/dev/null 2>&1 || true
 
       - name: Upload the .assay/ tree
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ${{ inputs.artifact_name }}
           path: ${{ runner.temp }}/assay-work/output/.assay

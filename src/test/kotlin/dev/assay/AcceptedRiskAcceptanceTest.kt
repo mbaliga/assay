@@ -109,5 +109,86 @@ fun main() {
         check(bad.required("accepted").requireArray().values.isEmpty())
     }
 
+    // Real-shaped Gitleaks 8.30.1 SARIF from `gitleaks dir`: no level on the result or rule, and the
+    // commit fields in partialFingerprints are empty because dir mode reads the tree, not history.
+    fun gitleaksSarif(rule: String, file: String) = """{"${'$'}schema":"https://json.schemastore.org/sarif-2.1.0.json","version":"2.1.0","runs":[{"tool":{"driver":{"name":"gitleaks","semanticVersion":"v8.30.1","informationUri":"https://github.com/gitleaks/gitleaks","rules":[{"id":"$rule","shortDescription":{"text":"$rule"}}]}},"results":[{"message":{"text":"$rule has detected secret for file $file."},"ruleId":"$rule","locations":[{"physicalLocation":{"artifactLocation":{"uri":"$file"},"region":{"startLine":7,"startColumn":18,"endLine":7,"endColumn":58,"snippet":{"text":"REDACTED"}}}}],"partialFingerprints":{"commitSha":"","email":"","author":"","date":"","commitMessage":""},"properties":{"tags":[]}}]}]}"""
+
+    test("a secret in real Gitleaks dir-mode output blocks: a provider key is SEV1, a low-confidence match SEV2") {
+        val aws = Sarif.decode(Scanner.GITLEAKS, gitleaksSarif("aws-access-token", "app/src/main/Keys.kt")).single()
+        check(aws.severity == Severity.SEV1) { "a provider-format key must be SEV1, was ${aws.severity}" }
+        val generic = Sarif.decode(Scanner.GITLEAKS, gitleaksSarif("generic-api-key", "app/src/main/Config.kt")).single()
+        check(generic.severity == Severity.SEV2) { "a low-confidence secret must still block (SEV2), was ${generic.severity}" }
+        check(SeverityPolicy.isLowConfidenceSecret(generic) && !SeverityPolicy.isLowConfidenceSecret(aws))
+    }
+
+    test("a committed keystore, which Gitleaks reports by file name on line 0, is read as a SEV1 secret on line 1") {
+        val sarif = gitleaksSarif("assay-committed-keystore", "release.jks")
+            .replace("\"startLine\":7,\"startColumn\":18,\"endLine\":7,\"endColumn\":58", "\"startLine\":0,\"startColumn\":0,\"endLine\":0,\"endColumn\":0")
+        check(sarif.contains("\"startLine\":0"))
+        val keystore = Sarif.decode(Scanner.GITLEAKS, sarif).single()
+        check(keystore.location.startLine == 1 && keystore.location.endLine == 1) { "line 0 is placed on line 1" }
+        check(keystore.severity == Severity.SEV1 && !SeverityPolicy.isLowConfidenceSecret(keystore))
+    }
+
+    test("a committed password or key found by Semgrep or MobSF cannot be accepted; other findings can") {
+        val password = finding(Scanner.SEMGREP, "assay.android.gradle-properties-signing-password", "7".repeat(64))
+        val keystore = finding(Scanner.MOBSF, "mobsf_file_private_key_or_keystore", "6".repeat(64))
+        val webview = finding(Scanner.SEMGREP, "assay.android.kotlin.webview-javascript-interface", "5".repeat(64))
+        val parsed = AcceptedRiskFile.parse(file(entry(password.fingerprint), entry(keystore.fingerprint), entry(webview.fingerprint)))
+        val result = AcceptedRisk.evaluate(parsed, listOf(password, keystore, webview), today)
+        check(result.accepted.map { it.fingerprint } == listOf(webview.fingerprint)) { result.accepted.toString() }
+        check(result.refused.size == 2 && result.refused.all { it.second.contains("rotate") })
+    }
+
+    test("only a low-confidence secret can be marked not a secret, and that mark still expires") {
+        val generic = Sarif.decode(Scanner.GITLEAKS, gitleaksSarif("generic-api-key", "app/src/main/Config.kt")).single()
+        val aws = Sarif.decode(Scanner.GITLEAKS, gitleaksSarif("aws-access-token", "app/src/main/Keys.kt")).single()
+        val osv = finding(Scanner.OSV, "GHSA-2", "9".repeat(64))
+        fun marked(fp: String, exp: String = "2027-03-01") = entry(fp, exp = exp, reason = "Public sample value from the vendor docs").replace("}", ",\"notASecret\":true}")
+        val parsed = AcceptedRiskFile.parse(file(marked(generic.fingerprint), marked(aws.fingerprint), marked(osv.fingerprint)))
+        check(parsed.all { it.notASecret })
+        val result = AcceptedRisk.evaluate(parsed, listOf(generic, aws, osv), today)
+        check(result.accepted.map { it.fingerprint } == listOf(generic.fingerprint)) { "only the low-confidence match is accepted" }
+        val refused = result.refused.associate { it.first.fingerprint to it.second }
+        check(refused[aws.fingerprint]!!.contains("rotate")) { "a provider key stays refused even when marked not a secret" }
+        check(refused[osv.fingerprint]!!.contains("secret-scanner")) { "notASecret is refused on a non-secret finding" }
+        // Without the mark, a low-confidence secret is still refused: accepting a risk is not the same as saying it is not a secret.
+        val plain = AcceptedRisk.evaluate(AcceptedRiskFile.parse(file(entry(generic.fingerprint))), listOf(generic), today)
+        check(plain.accepted.isEmpty() && plain.refused.single().second.contains("rotated"))
+        // The mark expires like any acceptance.
+        val old = AcceptedRisk.evaluate(AcceptedRiskFile.parse(file(marked(generic.fingerprint, exp = "2026-12-02"))), listOf(generic), today)
+        check(old.expired.size == 1 && old.accepted.isEmpty())
+        // It round-trips through the file and the published report; an unmarked entry is written without the field.
+        val text = AcceptedRiskFile.encode(parsed)
+        check(AcceptedRiskFile.parse(text) == parsed.sortedBy { it.fingerprint })
+        check(!AcceptedRiskFile.encode(AcceptedRiskFile.parse(file(entry(fpA)))).contains("notASecret"))
+        val report = AcceptedRisk.report(AcceptedRiskSource.Loaded(parsed, "1".repeat(64)), result, today)
+        check(report.contains("\"notASecret\": true") || report.contains("\"notASecret\":true"))
+        rejects(file(entry(fpA).replace("}", ",\"notASecret\":\"yes\"}")), "true or false")
+    }
+
+    test("a not-a-secret mark is tied to the value: a different key on the same line is a new, unaccepted finding") {
+        val repo = Files.createTempDirectory("assay-value")
+        val file = Files.createDirectories(repo.resolve("app/src/main")).resolve("Config.kt")
+        fun write(value: String) = Files.writeString(file, (1..6).joinToString("") { "// line $it\n" } + "const val mapsApiKey = \"$value\"\n")
+        write("Zq81placeholderValueFromDocs0000")
+        val first = GitleaksAdapter.normalize(gitleaksSarif("generic-api-key", "app/src/main/Config.kt"), repo).single()
+        check(first.context.startsWith("REDACTED [value ")) { first.context }
+        check(GitleaksAdapter.normalize(gitleaksSarif("generic-api-key", "app/src/main/Config.kt"), repo).single().fingerprint == first.fingerprint) { "same value, same finding" }
+        val marked = AcceptedRiskFile.parse(file(entry(first.fingerprint, reason = "Public sample value from the vendor docs").replace("}", ",\"notASecret\":true}")))
+        check(AcceptedRisk.evaluate(marked, listOf(first), today).accepted.size == 1)
+        write("Rk29realLookingKeyPastedLater7777")
+        val second = GitleaksAdapter.normalize(gitleaksSarif("generic-api-key", "app/src/main/Config.kt"), repo).single()
+        check(second.fingerprint != first.fingerprint) { "a new key on the same line must not reuse the fingerprint" }
+        val result = AcceptedRisk.evaluate(marked, listOf(second), today)
+        check(result.accepted.isEmpty() && result.unmatched.size == 1) { "the old mark no longer applies" }
+        check(second.severity == Severity.SEV2) { "and the new key blocks" }
+        // The published context round-trips, so the fingerprint survives canonical decoding.
+        check(Sarif.decodeCanonical(Sarif.encode(listOf(second))).single().fingerprint == second.fingerprint)
+        // A line that cannot be read never matches an acceptance.
+        val missing = GitleaksAdapter.normalize(gitleaksSarif("generic-api-key", "app/src/main/Gone.kt"), repo).single()
+        check(missing.fingerprint != GitleaksAdapter.normalize(gitleaksSarif("generic-api-key", "app/src/main/Gone.kt"), repo).single().fingerprint)
+    }
+
     println("$passed accepted-risk assertions passed")
 }

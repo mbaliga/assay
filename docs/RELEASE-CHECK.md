@@ -6,9 +6,9 @@ nothing in this document creates a finding.
 
 | Verdict | Meaning |
 |---|---|
-| Ready | Every pass ran completely and nothing is SEV1 or SEV2. |
-| Not ready | At least one SEV1 or SEV2 finding (a committed live secret is always SEV1). |
-| Not checked | A pass did not run completely (PARTIAL or FAILED). A check that could not run never reads as ready. |
+| Ready | For the latest commit on the repository's default branch (a release branch or tag is not what the app reads): every pass ran completely, all four scanners (Gitleaks, Semgrep, OSV-Scanner, MobSF on the release APK) ran as `runs/<id>/scanners.v1.json` records, and nothing is SEV1 or SEV2. |
+| Not ready | At least one SEV1 or SEV2 finding. Every secret blocks: a provider-format key is SEV1, a low-confidence match (`generic-api-key`) SEV2 until a person marks it not a secret (docs/ACCEPTED-RISK.md). |
+| Not checked | A pass did not run completely (PARTIAL or FAILED), one of the four scanners did not run, or the run does not record which ran. A check that could not run never reads as ready. |
 
 A finding with a live acceptance in the app's `.assay-accepted-risk.json` (docs/ACCEPTED-RISK.md)
 does not block: the scanner still reports it, the summary lists it and counts it as accepted, and it
@@ -22,21 +22,44 @@ summary's JSON.
 submodules (`submodules: true`), they are checked out to resolve dependencies and build, then left out
 of the scan (`scan_submodules: false`, the default): a submodule is a separate repository with its own
 audit. What it contributes to the app is still checked, because its runtime dependencies are in the
-app's lockfile and its compiled code is in the APK that MobSF scans. Set `scan_submodules: true` to
-scan their files as part of this app.
+app's lockfile and its compiled code is in the APK that MobSF scans (MobSF reads the APK's code rules, its manifest and the provider keys in its strings; Gitleaks and Assay's Semgrep rules do not see the submodule's source). Set `scan_submodules: true` to
+scan their files as part of this app. The workflow the Assay app installs has `submodules: false`; set it to `true` there
+(the app keeps it when it updates the file). The checkout uses the workflow's own token, so a private
+submodule in another repository can't be read: such an app reads Not checked.
 
-**APK pass** (MobSF) on the **release** APK.
+**APK pass** (MobSF) on the **release** APK. It is built in the audit's own job from the
+repository alone: no secrets, no `local.properties`, no CI variables, and a throwaway signing key. A
+key your real release build adds from `local.properties`, the Secrets Gradle Plugin or a CI secret is
+therefore in neither the scanned source nor the scanned APK, and Assay does not check it.
+
+### Where the Gradle build is
+
+The whole repository is always scanned. The build runs at the repository root, or in `android/` when
+only that folder holds a Gradle build (React Native, Flutter, Capacitor). For any other layout (a
+monorepo with the app in `mobile/`, say), set `gradle_dir` in `.github/workflows/assay.yml`; the Assay
+app keeps it when it updates the file. Don't use `target_dir` for this: it narrows what is scanned. The build
+job has Java and the Android SDK only. A build that also needs Node or the Flutter SDK fails there, and
+the result says the APK and dependencies were not checked.
 
 ### Dependencies without a lockfile
 
-OSV-Scanner reads Gradle dependencies only from `gradle.lockfile` (or
-`gradle/verification-metadata.xml`). Most apps commit neither, so before this change their Android
-dependencies were never checked.
+OSV-Scanner reads Gradle dependencies from `gradle.lockfile` files. Most apps commit none, so their
+Android dependencies would never be checked. A `gradle/verification-metadata.xml` is read too, but it
+does not count as coverage on its own: it can trust a whole group by its signing key and list none of
+the versions that ship. A Gradle build whose modules have no lockfile reads Not checked even when that
+file is committed.
 
-With `resolve_dependencies: true` the reusable audit runs an isolated, credential-free step (the same
-trust model as the APK build: the target's build scripts run, but no token is in the checkout or the
-environment, it runs before any push credential exists, and the target's Gradle process cannot write
-to later steps' environment). It applies `rules/gradle/assay-lockfiles.init.gradle`, which turns on
+With `resolve_dependencies: true` the reusable audit runs the target's build in a separate `build`
+job, together with the APK build. That job has a token with no permissions, no secrets, no Assay CLI
+and no scanners, and writes and restores no Gradle cache. Only files leave it: lockfiles, the
+dependency report and the APKs, which the `audit` job treats as untrusted data (a lockfile is placed
+only at a path inside its own clean checkout). The `audit` job builds the CLI and installs the
+scanners on a machine where the target's code never ran. On GitHub-hosted runners each job is its own
+VM. A self-hosted runner that is reused would keep what the target's build leaves behind for the
+job that later holds the push token, so on a self-hosted runner the build runs only when the caller
+sets `ephemeral_runner: true` (a runner that takes one job and is then destroyed). Otherwise the
+target is not built, and the result says its APK and resolved dependencies were not checked. Every
+job that builds the Assay CLI uses a fresh Gradle home and no Actions cache. The step applies `rules/gradle/assay-lockfiles.init.gradle`, which turns on
 dependency locking for the runtime classpaths that ship (release variants of Android modules,
 `runtimeClasspath` of JVM and Kotlin Multiplatform modules; never test, debug, benchmark, lint or
 annotation-processor classpaths) and resolves their dependency graphs with `--write-locks`. Only the
@@ -45,7 +68,8 @@ and dynamic-feature modules are resolved: their graphs already hold every librar
 so each advisory is reported once, not once per module.
 
 - The lockfiles exist only in that job's workspace. They are never committed or pushed.
-- A repository that commits lockfiles is used as it is.
+- A committed lockfile is kept as it is, and what the build resolved is added to it, so a dependency in
+  either is checked. The build can add entries but never remove a committed one.
 - Every configuration is reported as resolved, unresolved or failed. **Unresolved or failed
   configurations make the run PARTIAL**, and the explanation names them.
 - A Gradle build with no lockfile at all (the step was off, or it wrote nothing) is also PARTIAL:
@@ -69,6 +93,21 @@ If the release build fails, the debug APK is scanned instead. Every MobSF findin
 `assay.severityReason`. It is never dropped. On a release APK the same finding is a real, blocking
 problem.
 
+A debug APK says nothing about the build that ships, so the audit then records a coverage gap
+(`mobsf: MobSF scanned the debug APK, not the release APK, ...`), the run is PARTIAL and the release
+check reads **Not checked**, never Ready. The same happens when MobSF ran without `--apk-variant`.
+
+A build can make more than one APK that ships: a second app module (a Wear OS app) or product flavours
+(free and paid). MobSF scans one per run: the app module's, or the one the workflow's `apk` input
+names (a path pattern relative to `target_dir`, such as `app/build/outputs/apk/prod/release/*.apk`).
+Several files in one output folder are ABI splits of the same APK, and the universal one is taken. Every
+other APK is named in a coverage gap (`mobsf: the build made more than one APK ...`), so the run is
+PARTIAL. Set `apk` only when that one APK is the only one that ships (the other flavours are for
+development or testing): the others are then not reported. When more than one APK ships (a phone app
+and a Wear OS app, or free and paid flavours), leave `apk` empty: Assay scans one APK per run, so the
+result reads Not checked and names the others. Don't run one caller job per APK against the same output
+branch: each job's result replaces the last, so the branch would show only one APK's result.
+
 ## Fewer false alarms, without hiding real secrets
 
 ### Gitleaks (`rules/gitleaks.toml`)
@@ -81,6 +120,7 @@ repository's own `.gitleaks.toml` is never used.
 | `generic-api-key` (low confidence) | Not reported in test source sets (`src/test`, `src/androidTest`, `src/jvmTest`, `src/commonTest`, …) | Test doubles hold fake credentials by design. Provider-specific rules (AWS, GCP, GitHub, Stripe, JWT, private keys, …) still run on test code. |
 | `generic-api-key` | Not reported when the value is exactly `Type.MEMBER` with an upper-case type (`ShortcutKey.F2`, `AesKeyStrength.KEY_STRENGTH_256`) | That is a Kotlin/Java reference, not a credential. JWTs, which also contain dots, are caught by Gitleaks' own `jwt` rule. |
 | `private-key` (high confidence) | Requires a key body: 40+ base64 characters within 200 characters of the BEGIN header | The default pattern also matched a file that only lists PEM header strings (a file-format catalogue). Every real PEM key has a body; still runs everywhere, test code included. |
+| `gcp-api-key` in `google-services.json` | Blocks (SEV2) until a person marks it "not a secret" with a reason, bound to its value | Firebase puts this key in every APK and documents it as an identifier, so rotating it would not help. Restrict it in Google Cloud before marking it. Anywhere else an `AIza…` key is a provider key, SEV1, and must be rotated. |
 
 ### npm packages installed from a non-registry tarball
 
@@ -102,11 +142,33 @@ raw output as evidence. A finding is lowered to **SEV4** only when **all** of th
 
 The finding keeps its location and fingerprint and gains `assay.packageSource`,
 `assay.versionPastAdvisoryRange` and a plain-language `assay.severityReason`. Anything less keeps the
-severity and adds `assay.packageSourceNote` saying why. A CISA KEV floor still wins.
+severity and adds `assay.packageSourceNote` saying why.
+
+## What the secret check does not cover
+
+Gitleaks scans the files of the commit being checked (`gitleaks dir`), not earlier commits. A key that
+was committed and later deleted is still in Git history, and Assay does not find it there. Rotate any
+key that was ever committed; deleting it from the code is not enough.
+
+## The scanned app cannot silence the check
+
+Every narrowing above is Assay's own and is pinned in this repository. Nothing in the scanned
+repository can switch a scanner off or hide a finding:
+
+- Gitleaks always runs with Assay's config (never the app's `.gitleaks.toml` or `GITLEAKS_CONFIG`),
+  ignores inline `gitleaks:allow` comments, and reads no ignore file from the flag path. Gitleaks
+  still honours a `.gitleaksignore` at the root it scans, so a repository that has one is a coverage
+  gap: the run is PARTIAL and the release check reads Not checked until the file is deleted.
+- Semgrep ignores the app's `.semgrepignore` files and inline `nosemgrep` comments. It leaves out
+  only `build`, `.gradle` and `node_modules` folders (build output and installed packages).
+- OSV-Scanner always runs with Assay's own empty config, which overrides every `osv-scanner.toml`.
+
+To live with a finding, record it in `.assay-accepted-risk.json` (docs/ACCEPTED-RISK.md): dated, with
+a reason and a name, expiring, and visible in the result.
 
 ## The Android rule pack (`rules/android-baseline.yml`)
 
-38 rules, all Assay's own (Semgrep's registry rules are licensed for internal use only and are not
+49 rules, all Assay's own (Semgrep's registry rules are licensed for internal use only and are not
 bundled). ERROR maps to SEV2 (blocks), WARNING to SEV3, INFO to SEV4. (Semgrep writes a rule's
 severity only on the rule, as SARIF `defaultConfiguration.level`; until 2026-12-22 Assay read only a
 result's own `level`, so every Semgrep finding was SEV3 and none could block. The SARIF reader now
@@ -125,6 +187,28 @@ Each was run against three real Kotlin apps and tuned until ordinary code stayed
 | Intents and code loading | mutable `PendingIntent` wrapping an implicit Intent; `DexClassLoader` |
 | Data | world-readable files; SQL with a value spliced in by `+` or a template (identifiers such as table names are not flagged); passwords or tokens written to `Log`/Timber; `Random`/`Math.random` used for a token, nonce, salt or password; a hard-coded `http://` address used as an endpoint (local and emulator hosts exempt) |
 | Backend keys shipped in the app | a Supabase `service_role` JWT (ERROR); a Google service-account key file (ERROR); a value named as a service-role/admin/server secret key (ERROR) |
+
+## What the result trusts
+
+Assay is a check of your own app, run by your own workflow. Two things are trusted, and the app says
+so rather than calling its results tamper-proof:
+
+- **Write access to the repository.** The app reads the results from a branch of the repository
+  and checks that they are complete and consistent (digests, counts, the engine version, the commit
+  they are for). It cannot tell who wrote them. Anyone or anything that can push to the repository
+  (a person, a release bot, another workflow with `contents: write`) could publish a result that
+  reads Ready. Keep write access to people and workflows you trust; branch protection on the output
+  branch helps.
+- **The app's own build, for what it hands over.** The lockfiles, the list of modules that ship
+  and the APK come from running the app's Gradle build, in a job of its own with no token. If the
+  build itself is compromised (a malicious Gradle plugin, for example), it could hand over lockfiles
+  or an APK that leave the compromise out. Assay checks only where those files may go, not what
+  they say. A committed `gradle.lockfile` is kept, and the build can only add to it, so committing
+lockfiles and reviewing changes to them is the stronger check: what you reviewed is always checked.
+
+Jars and AARs added as files (`files("libs/x.jar")`, `fileTree(...)`) are in no lockfile, so no
+advisory check reads them. When the lockfile step finds them on a shipping classpath, the run is
+PARTIAL and names the modules.
 
 ## Reading the result
 

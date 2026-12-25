@@ -122,7 +122,7 @@ private fun ReleaseLine(ui: ConsoleUiState, t: TargetState, actions: ConsoleActi
 @Composable
 private fun NextStepButton(step: NextStep, t: TargetState, actions: ConsoleActions, goTo: (Tab) -> Unit, busy: Boolean) {
     val key = t.target.key
-    val primary = step == NextStep.RUN_CHECK || step == NextStep.LOAD || step == NextStep.ADD_WORKFLOW
+    val primary = step == NextStep.RUN_CHECK || step == NextStep.LOAD || step == NextStep.ADD_WORKFLOW || step == NextStep.UPDATE_WORKFLOW
     AssayButton(
         step.label,
         onClick = {
@@ -130,6 +130,7 @@ private fun NextStepButton(step: NextStep, t: TargetState, actions: ConsoleActio
                 NextStep.LOAD, NextStep.RETRY -> actions.loadFindings(key)
                 NextStep.CONNECT, NextStep.RECONNECT -> goTo(Tab.SETTINGS)
                 NextStep.ADD_WORKFLOW -> actions.proposeWorkflow(key)
+                NextStep.UPDATE_WORKFLOW -> actions.updateWorkflow(key)
                 NextStep.RUN_CHECK -> actions.runReleaseCheck(key)
                 NextStep.UPGRADE -> actions.openPro()
             }
@@ -277,7 +278,7 @@ private fun ReleaseBody(result: ReleaseCheckResult, onOpenFinding: ((String) -> 
 
     SectionTitle("Accepted risks (${result.accepted.size})")
     if (result.accepted.isEmpty()) {
-        Muted("None. To accept one, open a finding and choose Accept this risk: it opens a pull request that records who, why and until when. A committed secret can never be accepted; rotate it.")
+        Muted("None. To accept one, open a finding and choose Accept this risk: it opens a pull request that records who, why and until when. A secret that matches a provider's key format can never be accepted; rotate it. A low-confidence secret match can be marked not a secret, with a reason.")
     } else {
         Muted("Still reported by the scanner, not blocking until the acceptance expires.")
         result.accepted.forEach { item ->
@@ -293,7 +294,10 @@ private fun ReleaseBody(result: ReleaseCheckResult, onOpenFinding: ((String) -> 
                     Text(item.finding.ruleId, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                 }
                 Mono("${item.finding.file}:${item.finding.startLine}", Modifier.padding(top = 4.dp))
-                Text("Accepted by ${item.entry.acceptedBy} on ${item.entry.acceptedAt}, until ${item.entry.expires}.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+                Text(
+                    if (item.entry.notASecret) "Marked not a secret by ${item.entry.acceptedBy} on ${item.entry.acceptedAt}, until ${item.entry.expires}."
+                    else "Accepted by ${item.entry.acceptedBy} on ${item.entry.acceptedAt}, until ${item.entry.expires}.",
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
                 Muted("Why: ${item.entry.reason}")
             }
         }
@@ -332,7 +336,12 @@ private fun FindingItem(f: AuditFinding, onOpen: ((String) -> Unit)?) {
         }
         Text(f.message, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
         Mono("${f.scanner} · ${f.file}:${f.startLine}", Modifier.padding(top = 2.dp))
-        if (f.isSecret) Muted("A committed secret: rotate it. It can never be accepted.")
+        if (f.isSecret) {
+            Muted(
+                if (f.canBeMarkedNotASecret) "A possible secret: rotate it, or open it and mark it not a secret with a reason."
+                else "A committed secret: rotate it. It can never be accepted.",
+            )
+        }
         f.releaseNotes().forEach { Muted(it) }
     }
     Hairline()
@@ -393,7 +402,7 @@ fun SampleReleaseScreen(selected: String?, actions: ConsoleActions) {
         Muted("Assay can also propose a fix for a finding, prove it with a test, and wait for your decision.")
         AssayButton("See a proposed fix", onClick = actions::openSampleCandidate, secondary = true, modifier = Modifier.padding(top = 6.dp))
     } else {
-        val result = ReleaseVerdicts.of(app.snapshot)
+        val result = ReleaseVerdicts.of(app.snapshot, SAMPLE_DAY)
         ScreenTitle(app.name)
         VerdictChip(result.verdict)
         VerticalGap(8)
@@ -405,7 +414,7 @@ fun SampleReleaseScreen(selected: String?, actions: ConsoleActions) {
 
 @Composable
 private fun SampleLine(app: SampleApp, onOpen: () -> Unit) {
-    val result = ReleaseVerdicts.of(app.snapshot)
+    val result = ReleaseVerdicts.of(app.snapshot, SAMPLE_DAY)
     HyleCard(onClick = onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             VerdictChip(result.verdict)
@@ -514,3 +523,6 @@ private fun ProPoint(title: String, body: String) {
 fun FlowRow2(content: @Composable () -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
 }
+
+/** The sample is a fixed picture of 20 Dec 2026, so its answers never change with the calendar. */
+private val SAMPLE_DAY: java.time.LocalDate = java.time.LocalDate.of(2026, 12, 20)

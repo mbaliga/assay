@@ -153,7 +153,7 @@ object Sarif {
                     ?: message
                 findings += Finding(
                     scanner = scanner,
-                    ruleId = ruleId,
+                    ruleId = if (scanner == Scanner.GITLEAKS && ruleId == "jwt" && SupabaseAnonKey.isAnonKey(context)) SupabaseAnonKey.RULE_ID else ruleId,
                     message = Redaction.sanitize(message),
                     location = location,
                     context = Redaction.sanitize(context),
@@ -186,8 +186,10 @@ object Sarif {
         val uri = physical.required("artifactLocation").requireObject().string("uri")
         val file = normalizeArtifactUri(uri, sourceRoot)
         val region = physical.objectOrNull("region")
-        val startLine = region?.doubleOrNull("startLine")?.toInt() ?: 1
-        val endLine = region?.doubleOrNull("endLine")?.toInt() ?: startLine
+        // A rule that matches on the file's path alone (Gitleaks' committed-keystore rule) reports line 0: the finding
+        // is about the whole file, so it is placed on line 1 rather than refused.
+        val startLine = (region?.doubleOrNull("startLine")?.toInt() ?: 1).coerceAtLeast(1)
+        val endLine = (region?.doubleOrNull("endLine")?.toInt() ?: startLine).coerceAtLeast(startLine)
         return Location(file, startLine, endLine)
     }
 
@@ -231,4 +233,25 @@ object Sarif {
      * ratified fixtures use for every `targetFindingRef` example.
      */
     private val TARGET_FINDING_REF_PATTERN = Regex("""^findings\.sarif#/runs/0/results/(\d+)$""")
+}
+
+/**
+ * A Supabase anon key is a JWT whose payload says `"role":"anon"`. Supabase ships it in every client and protects data
+ * with row-level security, so it is not a secret the way a service-role key is. Gitleaks reports it as `jwt` (a key to
+ * rotate); Assay reads it as a low-confidence match instead, which blocks until a person marks it "not a secret".
+ * A service-role key, or any other JWT, stays `jwt`.
+ */
+object SupabaseAnonKey {
+    const val RULE_ID = "assay-supabase-anon-key"
+    private val JWT = Regex("eyJ[A-Za-z0-9_-]{10,}\\.(eyJ[A-Za-z0-9_-]{10,})\\.[A-Za-z0-9_-]{10,}")
+    private val ANON = Regex("\"role\"\\s*:\\s*\"anon\"")
+
+    fun isAnonKey(text: String): Boolean {
+        val payloads = JWT.findAll(text).map { it.groupValues[1] }.toList()
+        if (payloads.isEmpty()) return false
+        return payloads.all { payload ->
+            val json = runCatching { String(java.util.Base64.getUrlDecoder().decode(payload.trimEnd('='))) }.getOrNull() ?: return@all false
+            ANON.containsMatchIn(json)
+        }
+    }
 }

@@ -117,6 +117,8 @@ data class CachedResult(
     val latestRun: WorkflowRun?,
     val isPrivate: Boolean?,
     val hasWorkflow: Boolean?,
+    /** Where the default branch pointed when this was read; null if that could not be read. */
+    val sourceHead: BranchHead? = null,
 )
 
 /** Results kept on this phone only (never backed up). A cache that cannot be read is treated as empty, never as clean. */
@@ -184,6 +186,7 @@ object CachedResultCodec {
             .put("isPrivate", r.isPrivate ?: JSONObject.NULL)
             .put("hasWorkflow", r.hasWorkflow ?: JSONObject.NULL)
             .put("latestRun", r.latestRun?.let(::run) ?: JSONObject.NULL)
+            .put("sourceHead", r.sourceHead?.let { JSONObject().put("branch", it.branch).put("sha", it.sha) } ?: JSONObject.NULL)
         when (val load = r.findings) {
             is FindingsLoad.Ready -> root.put("kind", "ready").put("snapshot", snapshot(load.snapshot))
             is FindingsLoad.NoOutput -> root.put("kind", "noOutput").put("reason", load.reason)
@@ -209,6 +212,9 @@ object CachedResultCodec {
             latestRun = if (root.isNull("latestRun")) null else run(root.getJSONObject("latestRun")),
             isPrivate = if (root.isNull("isPrivate")) null else root.getBoolean("isPrivate"),
             hasWorkflow = if (root.isNull("hasWorkflow")) null else root.getBoolean("hasWorkflow"),
+            sourceHead = root.optJSONObject("sourceHead")?.let { h ->
+                BranchHead(h.getString("branch"), h.getString("sha").also { require(it.matches(Regex("[0-9a-f]{40}"))) })
+            },
         )
     } catch (e: JSONException) {
         null
@@ -227,6 +233,7 @@ object CachedResultCodec {
     private fun index(i: FindingsIndex) = JSONObject().put("runId", i.runId).put("sourceCommit", i.sourceCommit).put("completeness", i.completeness)
         .put("explanation", i.explanation ?: JSONObject.NULL).put("finishedAt", i.finishedAt)
         .put("findingsPath", i.findingsPath ?: JSONObject.NULL).put("findingsSha256", i.findingsSha256 ?: JSONObject.NULL).put("findingsCount", i.findingsCount)
+        .put("toolVersion", i.toolVersion ?: JSONObject.NULL)
 
     private fun index(o: JSONObject): FindingsIndex {
         val completeness = o.getString("completeness")
@@ -236,6 +243,8 @@ object CachedResultCodec {
             if (o.isNull("explanation")) null else o.getString("explanation"), o.getString("finishedAt"),
             if (o.isNull("findingsPath")) null else o.getString("findingsPath"),
             if (o.isNull("findingsSha256")) null else o.getString("findingsSha256"), o.getInt("findingsCount"),
+            // Absent in caches written before the app read the engine version: unknown, so not Ready until reloaded.
+            toolVersion = if (!o.has("toolVersion") || o.isNull("toolVersion")) null else o.getString("toolVersion"),
         )
     }
 
@@ -256,10 +265,11 @@ object CachedResultCodec {
     }
 
     private fun entry(e: AcceptedRiskEntry) = JSONObject().put("fingerprint", e.fingerprint).put("reason", e.reason)
-        .put("acceptedBy", e.acceptedBy).put("acceptedAt", e.acceptedAt).put("expires", e.expires)
+        .put("acceptedBy", e.acceptedBy).put("acceptedAt", e.acceptedAt).put("expires", e.expires).put("notASecret", e.notASecret)
 
     private fun entry(o: JSONObject) = AcceptedRiskEntry(
         o.getString("fingerprint"), o.getString("reason"), o.getString("acceptedBy"), o.getString("acceptedAt"), o.getString("expires"),
+        o.optBoolean("notASecret", false),
     )
 
     private fun entries(m: Map<String, AcceptedRiskEntry>) = JSONArray().also { a -> m.values.forEach { a.put(entry(it)) } }
@@ -275,6 +285,7 @@ object CachedResultCodec {
             .put("ref", s.ref)
             .put("risk", JSONObject().put("accepted", entries(s.risk.accepted)).put("expired", entries(s.risk.expired))
                 .put("error", s.risk.error ?: JSONObject.NULL).put("present", s.risk.present))
+        s.scanners?.let { c -> o.put("scanners", JSONObject(c.states as Map<*, *>)) }
         s.diff?.let { d ->
             o.put("diff", JSONObject().put("previousRunId", d.previousRunId).put("new", JSONArray(d.newFingerprints.toList()))
                 .put("resolved", d.resolvedCount ?: JSONObject.NULL))
@@ -306,6 +317,7 @@ object CachedResultCodec {
                 entries(risk.getJSONArray("accepted")), entries(risk.getJSONArray("expired")),
                 if (risk.isNull("error")) null else risk.getString("error"), risk.getBoolean("present"),
             ),
+            scanners = o.optJSONObject("scanners")?.let { c -> ScannerCoverage(c.keys().asSequence().associateWith { c.getString(it) }) },
         )
     }
 }

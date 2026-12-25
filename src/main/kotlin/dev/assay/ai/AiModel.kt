@@ -68,6 +68,9 @@ data class AiFindingInput(
             context: String,
         ): AiFindingInput {
             if (scanner == Scanner.GITLEAKS) throw AiRefusal("Secret findings are never sent to a model.")
+            if (dev.assay.CredentialRules.isCredential(scanner, ruleId)) {
+                throw AiRefusal("This finding is about a password or key, so it is never sent to a model.")
+            }
             return AiFindingInput(
                 fingerprint, scanner, ruleId, severity,
                 Redaction.sanitize(message).take(MAX_FIELD), file, line, Redaction.sanitize(context).take(MAX_FIELD),

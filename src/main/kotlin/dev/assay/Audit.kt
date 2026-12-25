@@ -25,6 +25,8 @@ data class MobSfAuditInput(
     val reportFile: Path?,
     /** Which APK MobSF scans: release or debug (null: not stated). Recorded on every MobSF finding. */
     val apkVariant: String? = null,
+    /** Other APKs of that build (another module or flavour) that MobSF did not scan, by path. */
+    val apksNotScanned: List<String> = emptyList(),
 )
 
 data class AuditConfig(
@@ -48,6 +50,10 @@ data class AuditConfig(
     val fonebrewProjectHint: String? = null,
     /** TSV written by the workflow's Gradle lockfile step (rules/gradle/assay-lockfiles.init.gradle). */
     val gradleLockReport: Path? = null,
+    /** Why the workflow did not run the target's build (no APK, no resolved lockfiles); null when it ran or was not asked for. */
+    val targetNotBuilt: String? = null,
+    /** The folder of the Gradle build, relative to the repository; null: the root, or android/ (see ReleaseCheck.gradleRoot). */
+    val gradleDir: String? = null,
 )
 
 data class AuditResult(
@@ -122,11 +128,34 @@ class AuditRunner(
         val problems = outcomes.filter { it !is ScannerOutcome.Success }
         // A scanner that ran but could not see part of what ships (Gradle dependencies without a lockfile) is a gap:
         // the run is PARTIAL, never COMPLETE, and the explanation says what was not checked.
-        val coverageGaps = if (successes.any { it.scanner == Scanner.OSV }) {
-            ReleaseCheck.gradleGaps(config.repo.toAbsolutePath().normalize(), config.gradleLockReport).map { "osv: $it" }
+        val coverageGaps = listOfNotNull(config.targetNotBuilt?.let {
+            "build: the target was not built because $it, so its APK and resolved dependencies were not checked " +
+                "(build on GitHub's runners, or on a self-hosted runner that takes one job, with ephemeral_runner: true)"
+        }) + (if (successes.any { it.scanner == Scanner.OSV }) {
+            val repo = config.repo.toAbsolutePath().normalize()
+            ReleaseCheck.gradleGaps(ReleaseCheck.gradleRoot(repo, config.gradleDir), config.gradleLockReport).map { "osv: $it" }
         } else {
             emptyList()
-        }
+        }) + (if (successes.any { it.scanner == Scanner.MOBSF }) {
+            // What ships is the release build. A debug APK (or one whose build was not stated) says nothing about it,
+            // so the run is PARTIAL and the release check reads Not checked, never Ready.
+            listOfNotNull(
+                ReleaseCheck.apkGap(config.mobSf?.apkVariant)?.let { "mobsf: $it" },
+                ReleaseCheck.mobSfCodeGap(successes.first { it.scanner == Scanner.MOBSF }.artifact.content)?.let { "mobsf: $it" },
+                ReleaseCheck.otherApksGap(config.mobSf?.apksNotScanned.orEmpty())?.let { "mobsf: $it" },
+            )
+        } else {
+            emptyList()
+        }) + (if (successes.any { it.scanner == Scanner.SEMGREP }) {
+            val raw = rawDir.resolve("${Scanner.SEMGREP.wireName}.sarif").let { if (Files.isRegularFile(it)) runCatching { Files.readString(it) }.getOrNull() else null }
+            listOfNotNull(ReleaseCheck.semgrepGap(raw, config.repo)?.let { "semgrep: $it" })
+        } else {
+            emptyList()
+        }) + (if (successes.any { it.scanner == Scanner.GITLEAKS }) {
+            listOfNotNull(ReleaseCheck.gitleaksIgnoreGap(config.repo)?.let { "gitleaks: $it" })
+        } else {
+            emptyList()
+        })
         val completeness = when {
             successes.isEmpty() -> AssayCompletenessV1.FAILED
             problems.isNotEmpty() || coverageGaps.isNotEmpty() -> AssayCompletenessV1.PARTIAL
@@ -180,6 +209,7 @@ class AuditRunner(
         // the ratified tree is written, can only add files under evidence/, and never changes completeness.
         val aiPass = runAiPass(config, outputRoot, runId, findings)
         val acceptedRisk = writeAcceptedRisk(config, outputRoot, runId, findings, finishedAt)
+        Files.writeString(outputRoot.resolve(".assay/runs/$runId/${ScannerCoverage.FILE}"), ScannerCoverage.encode(outcomes))
 
         var outputCommit: String? = null
         var internalCommit: String? = null
@@ -245,7 +275,7 @@ class AuditRunner(
                 val repo = config.repo.toAbsolutePath().normalize()
                 val lockfiles = ReleaseCheck.lockfilesNeedingAdvisories(findings, repo)
                 if (lockfiles.isEmpty()) {
-                    findings
+                    ReleaseCheck.annotateBuildToolMetadata(findings)
                 } else {
                     val tool = config.toolPaths[Scanner.OSV]
                     val installation = if (tool != null && lock != null) ToolInstallation(lock.require(Scanner.OSV), tool) else null
@@ -253,14 +283,14 @@ class AuditRunner(
                         rel to installation?.let {
                             val out = rawDir.resolve("osv-advisories-$i.json")
                             val args = mutableListOf(
-                                "scan", "source", "--lockfile", repo.resolve(rel).toString(),
+                                "scan", "source", "--no-ignore", "--lockfile", repo.resolve(rel).toString(),
                                 "--format", "json", "--output-file", out.toAbsolutePath().toString(), "--verbosity", "error",
                             )
                             if (!config.online) args += "--offline"
                             orchestrator.runAuxiliary(OsvAdapter, it, args, repo, out)
                         }
                     }
-                    ReleaseCheck.annotateNonRegistryPackages(findings, repo, details)
+                    ReleaseCheck.annotateBuildToolMetadata(ReleaseCheck.annotateNonRegistryPackages(findings, repo, details))
                 }
             }
             else -> findings
@@ -384,7 +414,10 @@ class AuditRunner(
     }.getOrNull()
 
     companion object {
-        const val TOOL_VERSION = "1.1.0"
+        // The engine's own version, published as tool.version in every index. The console reads it and treats a
+        // result from an engine older than the one it was built for as Not checked (strict review round 2, M6).
+        // Raise it whenever what the engine checks changes.
+        const val TOOL_VERSION = "1.16.0"
     }
 }
 
@@ -408,6 +441,14 @@ object AuditCli {
                 println("  ${outcome.scanner.wireName}: $state")
             }
             config.mobSf?.apkVariant?.let { println("apk scanned by mobsf: $it build") }
+            result.outcomes.filterIsInstance<ScannerOutcome.Success>().firstOrNull { it.scanner == Scanner.MOBSF }?.let {
+                println("  mobsf report: ${ReleaseCheck.mobSfShape(it.artifact.content)}")
+                ReleaseCheck.mobSfLogLines(it.artifact.content).forEach { line -> println("  mobsf log: $line") }
+                ReleaseCheck.mobSfManifestLines(it.artifact.content).forEach { line -> println("  mobsf manifest: $line") }
+            }
+            config.workDir.toAbsolutePath().normalize().resolve("raw/${Scanner.SEMGREP.wireName}.sarif").takeIf { Files.isRegularFile(it) }?.let { raw ->
+                ReleaseCheck.semgrepParseErrors(Files.readString(raw), config.repo).forEach { println("  semgrep could not parse: $it") }
+            }
             result.coverageGaps.forEach { println("  not checked: $it") }
             result.explanation?.let { println("explanation: $it") }
             println("output: ${result.outputRoot}")
@@ -469,6 +510,7 @@ object AuditCli {
                     apkVariant = options.optional("--apk-variant")?.also {
                         if (it !in ReleaseCheck.APK_VARIANTS) throw AuditConfigException("--apk-variant must be release or debug")
                     },
+                    apksNotScanned = options.optional("--apk-not-scanned").orEmpty().split(',').map(String::trim).filter(String::isNotEmpty),
                 )
             } else {
                 null
@@ -478,6 +520,14 @@ object AuditCli {
             remoteName = options.optional("--remote-name") ?: "origin",
             fonebrewProjectHint = options.optional("--fonebrew-project-hint"),
             gradleLockReport = options.optional("--gradle-lock-report")?.let(Path::of),
+            gradleDir = options.optional("--gradle-dir")?.takeIf { it.isNotBlank() && it != "." }?.also {
+                if (!it.matches(Regex("[A-Za-z0-9._/-]{1,200}")) || it.split('/').any { part -> part == ".." } || it.startsWith("/")) {
+                    throw AuditConfigException("--gradle-dir takes a folder inside the repository")
+                }
+            },
+            targetNotBuilt = options.optional("--target-not-built")?.also {
+                if (!it.matches(Regex("[A-Za-z0-9 ,.'()-]{1,200}"))) throw AuditConfigException("--target-not-built takes a short plain reason")
+            },
         )
     }
 

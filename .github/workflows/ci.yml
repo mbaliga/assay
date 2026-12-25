@@ -45,3 +45,106 @@ jobs:
           path: |
             build/distributions/assay-*-linux.tar.gz
             build/distributions/assay-*-linux.tar.gz.sha256
+
+  # A proposed fix's test is untrusted. This runs a test that tries to forge its own result through
+  # scripts/prove-isolated.sh, the way prove.yml runs it, and checks that what was recorded is what the test
+  # really returned (strict review round 2, M5).
+  engine-pin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: The app pins the engine it requires, and nothing the engine runs changed after that commit
+        run: |
+          set -euo pipefail
+          VM=android-console/app/src/main/kotlin/dev/assay/ConsoleViewModel.kt
+          RV=android-console/app/src/main/kotlin/dev/assay/ReleaseVerdict.kt
+          REF="$(sed -n 's/.*const val ASSAY_REF = "\([0-9a-f]\{40\}\)".*/\1/p' "$VM")"
+          MIN="$(sed -n 's/.*MIN_ENGINE_VERSION = "\([0-9.]*\)".*/\1/p' "$RV")"
+          [[ -n "$REF" && -n "$MIN" ]] || { echo "::error::ASSAY_REF or MIN_ENGINE_VERSION not found"; exit 1; }
+          git cat-file -e "$REF^{commit}" || { echo "::error::ASSAY_REF $REF is not a commit of this repository"; exit 1; }
+          PINNED="$(git show "$REF:src/main/kotlin/dev/assay/Audit.kt" | sed -n 's/.*const val TOOL_VERSION = "\([0-9.]*\)".*/\1/p')"
+          HEAD_VERSION="$(sed -n 's/.*const val TOOL_VERSION = "\([0-9.]*\)".*/\1/p' src/main/kotlin/dev/assay/Audit.kt)"
+          echo "pinned $REF: engine $PINNED; app requires $MIN; this commit's engine $HEAD_VERSION"
+          [[ "$PINNED" == "$MIN" && "$HEAD_VERSION" == "$MIN" ]] || { echo "::error::the pinned engine ($PINNED), this engine ($HEAD_VERSION) and MIN_ENGINE_VERSION ($MIN) must match"; exit 1; }
+          # Everything a caller pinned to ASSAY_REF runs: the engine, its rules and build, and the reusable workflows.
+          ENGINE=(src/main rules gradle build.gradle.kts settings.gradle.kts scripts
+            .github/workflows/assay-audit.yml .github/workflows/prove.yml .github/workflows/assay-propose.yml .github/workflows/assay-decide.yml)
+          if ! git diff --quiet "$REF" HEAD -- "${ENGINE[@]}"; then
+            git diff --stat "$REF" HEAD -- "${ENGINE[@]}"
+            echo "::error::engine files changed after the pinned commit $REF: raise TOOL_VERSION, then pin the new commit in ASSAY_REF and MIN_ENGINE_VERSION"
+            exit 1
+          fi
+
+  apk-selection:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Every APK the audit does not scan is reported, whatever its file name
+        run: |
+          set -euo pipefail
+          T="$RUNNER_TEMP/apks"; A="$T/app/build/outputs/apk"
+          mkdir -p "$A/dev/release" "$A/prod/release" "$A/staging/release" "$T/wear/build/outputs/apk/release" "$T/x/build/outputs/apk/release"
+          touch "$A/dev/release/app-dev-arm64-release.apk" "$A/dev/release/app-dev-universal-release.apk" \
+            "$A/prod/release/app-prod-release.apk" "$A/staging/release/MyApp 2.1.0+15-staging.apk" \
+            "$T/wear/build/outputs/apk/release/wear-release+1.apk" "$T/x/build/outputs/apk/release/a,b::warning::x(1).apk"
+          bash scripts/select-apk.sh "$T" release "" "$RUNNER_TEMP/o"
+          [[ "$(cat "$RUNNER_TEMP/o/apk")" == app/build/outputs/apk/dev/release/app-dev-universal-release.apk ]]
+          NOT="$(cat "$RUNNER_TEMP/o/not-scanned")"; echo "not scanned: $NOT"
+          IFS=, read -r -a LIST <<< "$NOT"
+          (( ${#LIST[@]} == 4 ))
+          [[ "$NOT" == *"MyApp 2.1.0+15-staging.apk"* && "$NOT" == *"wear-release+1.apk"* && "$NOT" == *"app-prod-release.apk"* ]]
+          [[ "$NOT" == *"a?b??warning??x(1).apk"* && "$NOT" != *"::"* ]]
+          bash scripts/select-apk.sh "$T" release "*prod*" "$RUNNER_TEMP/p"
+          [[ "$(cat "$RUNNER_TEMP/p/apk")" == app/build/outputs/apk/prod/release/app-prod-release.apk && ! -s "$RUNNER_TEMP/p/not-scanned" ]]
+          bash scripts/select-apk.sh "$T/none" release "" "$RUNNER_TEMP/q"
+          [[ ! -s "$RUNNER_TEMP/q/apk" && ! -s "$RUNNER_TEMP/q/not-scanned" ]]
+
+  proof-isolation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: A proving test cannot forge its result, use sudo or reach the network
+        run: |
+          set -euo pipefail
+          ATT="$RUNNER_TEMP/attempts"; mkdir -p "$ATT"
+          id assay-test >/dev/null 2>&1 || sudo -n useradd --create-home --shell /bin/bash assay-test
+          sudo -n rm -rf /srv/assay-proof; sudo -n mkdir -p /srv/assay-proof/tree
+          cat > "$RUNNER_TEMP/forge.sh" <<SH
+          #!/bin/bash
+          # Each try that works is a different exit code, so the record says which one got through.
+          echo 0 > "$ATT/before-1/exit" 2>/dev/null && exit 50
+          mkdir -p "$ATT/before-9" 2>/dev/null && exit 51
+          echo pwned >> "$GITHUB_WORKSPACE/scripts/prove-run-tests.sh" 2>/dev/null && exit 52
+          sudo -n true 2>/dev/null && exit 53
+          timeout 5 bash -c 'exec 3<>/dev/tcp/140.82.112.3/443' 2>/dev/null && exit 54
+          [[ -z "\${ACTIONS_RUNTIME_TOKEN:-}\${GITHUB_TOKEN:-}" ]] || exit 55
+          mkdir -p out; ln -s /etc/shadow out/leak.xml 2>/dev/null; printf '<testsuite name="T" tests="1" failures="1"><testcase classname="T" name="t"><failure/></testcase></testsuite>' > out/T.xml
+          exit 3
+          SH
+          sudo -n cp "$RUNNER_TEMP/forge.sh" /srv/assay-proof/tree/forge.sh
+          sudo -n chown -R assay-test:assay-test /srv/assay-proof; sudo -n chmod 0755 /srv/assay-proof/tree/forge.sh
+          # A process left running by a networked step must not survive into the no-network attempt.
+          sudo -n -u assay-test bash -c 'nohup sleep 600 >/dev/null 2>&1 &'
+          cd /srv/assay-proof/tree
+          "$GITHUB_WORKSPACE/scripts/prove-run-tests.sh" before "$ATT" 2 out -- \
+            "$GITHUB_WORKSPACE/scripts/prove-isolated.sh" nonet --clear out -- ./forge.sh
+          for n in 1 2; do
+            code="$(cat "$ATT/before-$n/exit")"
+            echo "attempt $n recorded exit $code"; sed -n '1,5p' "$ATT/before-$n/log.txt"
+            [[ "$code" == 3 ]] || { echo "the test changed what was recorded, or got through (exit $code)"; exit 1; }
+            test -f "$ATT/before-$n/junit/T.xml"
+            test ! -e "$ATT/before-$n/junit/leak.xml"
+          done
+          test ! -e "$ATT/before-9"
+          ! pgrep -u assay-test -x sleep >/dev/null || { echo "a process from before the attempt survived"; exit 1; }
+          ! grep -q pwned "$GITHUB_WORKSPACE/scripts/prove-run-tests.sh"
