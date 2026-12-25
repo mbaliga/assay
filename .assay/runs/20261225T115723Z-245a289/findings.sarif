@@ -2838,11 +2838,11 @@
                   "uri": "kotlin-fixture/InsecureJava.java"
                 },
                 "region": {
-                  "endLine": 18,
+                  "endLine": 23,
                   "snippet": {
                     "text": "        HttpsURLConnection.setDefaultHostnameVerifier((host, session) -> true);"
                   },
-                  "startLine": 18
+                  "startLine": 23
                 }
               }
             }
@@ -2851,7 +2851,7 @@
             "text": "The hostname verifier accepts every host, so TLS can be intercepted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "bb276d56116f66e8d23476e831dd9f8e10cf7124bd4192da9a098d3f59e216aa"
+            "assayFingerprint/v1": "1f0d751685d2c02ee11e08667137fd82364101d4415aa2ab5822460d14b3516b"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -2872,11 +2872,11 @@
                   "uri": "kotlin-fixture/InsecureJava.java"
                 },
                 "region": {
-                  "endLine": 13,
+                  "endLine": 18,
                   "snippet": {
                     "text": "        public void checkServerTrusted(X509Certificate[] chain, String auth) {}"
                   },
-                  "startLine": 13
+                  "startLine": 18
                 }
               }
             }
@@ -2885,7 +2885,7 @@
             "text": "checkServerTrusted accepts every certificate, so TLS can be intercepted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "d2966ebc3d678302f3b1dd43d1d36f8467acc112b47fa16c8f01d3177f21a880"
+            "assayFingerprint/v1": "87b7ec066f2e402445319406aa52fae5cedf950527be08d5c2534c1b7e55539d"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -2906,11 +2906,11 @@
                   "uri": "kotlin-fixture/InsecureJava.java"
                 },
                 "region": {
-                  "endLine": 20,
+                  "endLine": 25,
                   "snippet": {
                     "text": "        Cipher.getInstance(\"AES/ECB/PKCS5Padding\");"
                   },
-                  "startLine": 20
+                  "startLine": 25
                 }
               }
             }
@@ -2919,7 +2919,7 @@
             "text": "ECB mode, DES or RC4 do not protect data; use AES/GCM."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "a38c2749d55c3448dcd3a0ad4c28f9fd560e1a064327c6224d0ed1655bc8cb61"
+            "assayFingerprint/v1": "37e732c4bfe409c6e9186b47da62767d11e0fdf59387825482e7c52c5ff5f835"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -2940,11 +2940,11 @@
                   "uri": "kotlin-fixture/InsecureJava.java"
                 },
                 "region": {
-                  "endLine": 19,
+                  "endLine": 24,
                   "snippet": {
                     "text": "        web.getSettings().setAllowUniversalAccessFromFileURLs(true);"
                   },
-                  "startLine": 19
+                  "startLine": 24
                 }
               }
             }
@@ -2953,7 +2953,7 @@
             "text": "WebView lets file:// pages read other files or any origin; a loaded page can read app data."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "976ccee0f8185c7db1db83df35d699fcb29861d9388e45d04163a36f55937295"
+            "assayFingerprint/v1": "52e80393a15f125f76ad549e699a5e7746a69664000cef1a332adeda463ae7c8"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -2964,6 +2964,108 @@
             "scannerName": "Semgrep"
           },
           "ruleId": "assay.android.java.webview-file-url-access"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureJava.java"
+                },
+                "region": {
+                  "endLine": 36,
+                  "snippet": {
+                    "text": "        web.loadUrl(target);"
+                  },
+                  "startLine": 36
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "020ebd6fbddd463704ff7a5664a39e4a2351b1a60b15c5ddc9d41eb732a26ee5"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.java.webview-loads-intent-data",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.java.webview-loads-intent-data"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureJava.java"
+                },
+                "region": {
+                  "endLine": 29,
+                  "snippet": {
+                    "text": "                handler.proceed();"
+                  },
+                  "startLine": 29
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "onReceivedSslError calls proceed(), so the WebView accepts any certificate and TLS can be intercepted."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "8e57209e4ce6a9225e53d211c603fec9453adb36c579b41c7c45d748f7cbc16e"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.java.webview-ssl-error-proceed",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.java.webview-ssl-error-proceed"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/InsecureJava.java"
+                },
+                "region": {
+                  "endLine": 37,
+                  "snippet": {
+                    "text": "        activity.openFileOutput(\"shared.txt\", Context.MODE_WORLD_READABLE).close();"
+                  },
+                  "startLine": 37
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "World-readable or world-writable files can be read or changed by any app."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "4dc202bd37b8bfaa1fd5ec39745ee84cdb61927ac847f9c7ee9bea84818fcff9"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.java.world-readable-file",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.java.world-readable-file"
         },
         {
           "level": "note",
@@ -3484,11 +3586,11 @@
                   "uri": "kotlin-fixture/InsecureReleaseKotlin.kt"
                 },
                 "region": {
-                  "endLine": 39,
+                  "endLine": 38,
                   "snippet": {
-                    "text": "            override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {\n                handler.proceed()\n            }"
+                    "text": "                handler.proceed()"
                   },
-                  "startLine": 37
+                  "startLine": 38
                 }
               }
             }
@@ -3497,7 +3599,7 @@
             "text": "onReceivedSslError calls proceed(), so the WebView accepts any certificate and TLS can be intercepted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "b11e8e9317caeb20cedc9c2f350746ea61bffb42884274520b2573e1f67466e6"
+            "assayFingerprint/v1": "01fae6ad1e24507efe9e603ff8a7aa5df503c60956b141668c2a004cb4c3f450"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4893,6 +4995,39 @@
               },
               "shortDescription": {
                 "text": "WebView lets file:// pages read other files or any origin; a loaded page can read app data."
+              }
+            },
+            {
+              "id": "assay.android.java.webview-loads-intent-data",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
+              }
+            },
+            {
+              "id": "assay.android.java.webview-ssl-error-proceed",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "onReceivedSslError calls proceed(), so the WebView accepts any certificate and TLS can be intercepted."
+              }
+            },
+            {
+              "id": "assay.android.java.world-readable-file",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "semgrep",
+                "precision": "very-high"
+              },
+              "shortDescription": {
+                "text": "World-readable or world-writable files can be read or changed by any app."
               }
             },
             {

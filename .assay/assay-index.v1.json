@@ -1,15 +1,15 @@
 {
-  "assayCommit": "bb485bab285b860ed11a1802629aa2e41a12426f",
-  "completeness": "COMPLETE",
-  "explanation": null,
+  "assayCommit": "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef",
+  "completeness": "PARTIAL",
+  "explanation": "mobsf: MobSF found no code to analyse in the APK (decompiling it probably failed or timed out), so the APK's code was not checked",
   "findingFiles": [
     {
-      "count": 118,
+      "count": 121,
       "path": "findings.sarif",
-      "sha256": "8aa99dd79ddc35a379efbdf153e3fc9e5adf0c6f33d1be17117a318b9f6b78c9"
+      "sha256": "583269c92971224aff8334f84df7a9e0282ff985fe17df1105366896a25f9270"
     }
   ],
-  "finishedAt": "2026-12-25T10:56:34.904902472Z",
+  "finishedAt": "2026-12-25T11:57:54.382493822Z",
   "projectRef": {
     "fonebrewProjectHint": null,
     "gitRemote": "https://github.com/mbaliga/assay.git"
@@ -18,13 +18,13 @@
     "count": 0,
     "path": "proving-tests.v1.json"
   },
-  "runId": "20261225T105605Z-22b8c95",
+  "runId": "20261225T115723Z-245a289",
   "schemaVersion": "1.0.0",
-  "sourceCommit": "22b8c9571705b85c906078240edf66514e8a4f1a",
-  "startedAt": "2026-12-25T10:56:05.650373747Z",
+  "sourceCommit": "245a289f8ed66b85ce49ebd6a91f8d4653d4bf26",
+  "startedAt": "2026-12-25T11:57:23.754626642Z",
   "tool": {
     "name": "assay",
-    "version": "1.5.0"
+    "version": "1.6.0"
   },
   "unknownFields": {}
 }
