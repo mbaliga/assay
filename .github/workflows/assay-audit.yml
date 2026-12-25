@@ -509,6 +509,12 @@ jobs:
             echo "ASSAY_APK_VARIANT=$v" >> "$GITHUB_ENV"
           fi
 
+      # Committed lockfiles also list test, lint and annotation-processor classpaths, which never ship. Only the lines a
+      # shipping runtime classpath uses are kept for OSV, judged as the lockfile init script judges them.
+      - name: Keep the lockfile lines that ship
+        shell: bash
+        run: python3 -I "$GITHUB_WORKSPACE/assay-engine/scripts/lockfile-shipping.py" "$GITHUB_WORKSPACE/target"
+
       - name: List submodules left out of the scan
         if: inputs.submodules && !inputs.scan_submodules
         shell: bash

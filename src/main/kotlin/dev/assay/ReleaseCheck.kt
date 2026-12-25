@@ -437,6 +437,25 @@ object ReleaseCheck {
      * states the last affected versions (`database_specific.last_known_affected_version_range` of `< X` or `<= X`); and
      * the installed version is past that bound. Anything less keeps the severity and says why.
      */
+    const val BUILD_TOOL_METADATA = "assay.buildToolMetadata"
+
+    /**
+     * Gradle's verification metadata lists every artifact the build downloads, the Android Gradle Plugin and other build
+     * tools included, not what the app ships; the shipping dependencies are checked through the lockfiles. An advisory
+     * found only there is kept as SEV4, with the reason.
+     */
+    fun annotateBuildToolMetadata(findings: List<Finding>): List<Finding> = findings.map { f ->
+        if (f.scanner == Scanner.OSV && (f.location.file == "gradle/verification-metadata.xml" || f.location.file.endsWith("/verification-metadata.xml"))) {
+            f.with(
+                BUILD_TOOL_METADATA to "true",
+                SEVERITY_REASON to "Found only in Gradle's verification metadata, which lists the build's own tools as well as the app's " +
+                    "libraries. The libraries the release ships are checked through the lockfiles, so this is kept as SEV4.",
+            )
+        } else {
+            f
+        }
+    }
+
     fun annotateNonRegistryPackages(
         findings: List<Finding>,
         repo: Path,

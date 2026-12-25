@@ -275,7 +275,7 @@ class AuditRunner(
                 val repo = config.repo.toAbsolutePath().normalize()
                 val lockfiles = ReleaseCheck.lockfilesNeedingAdvisories(findings, repo)
                 if (lockfiles.isEmpty()) {
-                    findings
+                    ReleaseCheck.annotateBuildToolMetadata(findings)
                 } else {
                     val tool = config.toolPaths[Scanner.OSV]
                     val installation = if (tool != null && lock != null) ToolInstallation(lock.require(Scanner.OSV), tool) else null
@@ -290,7 +290,7 @@ class AuditRunner(
                             orchestrator.runAuxiliary(OsvAdapter, it, args, repo, out)
                         }
                     }
-                    ReleaseCheck.annotateNonRegistryPackages(findings, repo, details)
+                    ReleaseCheck.annotateBuildToolMetadata(ReleaseCheck.annotateNonRegistryPackages(findings, repo, details))
                 }
             }
             else -> findings

@@ -175,7 +175,7 @@ jobs:
           leaks = {(r['ruleId'], uri(r)) for r in results if r['properties']['scannerName'] == 'Gitleaks'}
           assert ('sidekiq-secret', 'kotlin-fixture/src/test/FakeCredentialsTest.kt') in leaks, leaks
           assert not any(rule == 'generic-api-key' and u.startswith('kotlin-fixture/src/test/') for rule, u in leaks), leaks
-          assert ('generic-api-key', 'app/src/main/java/dev/assaysample/MainActivity.java') in leaks, leaks
+          assert any(r in ('generic-api-key', 'assay-android-key-assignment') and f == 'app/src/main/java/dev/assaysample/MainActivity.java' for r, f in leaks), leaks
           # A committed signing keystore is reported by its name; the debug keystore and a test keystore are not.
           assert ('assay-committed-keystore', 'kotlin-fixture/release.jks') in leaks, leaks
           assert not any(rule == 'assay-committed-keystore' and u != 'kotlin-fixture/release.jks' for rule, u in leaks), leaks

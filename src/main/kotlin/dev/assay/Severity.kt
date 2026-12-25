@@ -9,7 +9,7 @@ object SeverityPolicy {
      * Every other Gitleaks rule is provider-specific (AWS, GitHub, Stripe, private keys, ...) and is floored at SEV1.
      */
     val LOW_CONFIDENCE_SECRET_RULES: Set<String> = setOf(
-        "generic-api-key", "assay-android-xml-secret-string", "assay-android-buildconfig-secret", "assay-android-manifest-secret", "assay-android-manifest-secret-value-first", "assay-android-placeholder-secret", "assay-android-header-secret", "assay-android-typed-secret", "assay-android-pair-secret", "assay-android-auth-header-token", "assay-android-basic-credentials", "assay-supabase-anon-key",
+        "generic-api-key", "assay-android-xml-secret-string", "assay-android-buildconfig-secret", "assay-android-manifest-secret", "assay-android-manifest-secret-value-first", "assay-android-placeholder-secret", "assay-android-header-secret", "assay-android-typed-secret", "assay-android-pair-secret", "assay-android-auth-header-token", "assay-android-basic-credentials", "assay-supabase-anon-key", "assay-android-key-assignment",
     )
 
     fun isLowConfidenceSecret(finding: Finding): Boolean =
@@ -67,6 +67,8 @@ object SeverityPolicy {
                 finding.properties[ReleaseCheck.EXPECTED_IN_DEBUG_BUILD] == "true" -> Severity.SEV4
             finding.scanner == Scanner.OSV &&
                 finding.properties[ReleaseCheck.VERSION_PAST_ADVISORY_RANGE] == "true" -> Severity.SEV4
+            finding.scanner == Scanner.OSV &&
+                finding.properties[ReleaseCheck.BUILD_TOOL_METADATA] == "true" -> Severity.SEV4
             else -> null
         }
         val adjusted = context ?: generic

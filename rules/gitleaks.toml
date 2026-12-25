@@ -109,7 +109,7 @@ keywords = ["sk"]
 id = "assay-android-xml-secret-string"
 description = "A string resource named like a key, secret, token or password holding a high-entropy value."
 regex = '''(?i)<string\s+name\s*=\s*"[^"]*(?:api[_-]?key|secret|token|password|passwd|client[_-]?key|private[_-]?key)[^"]*"[^>]*>\s*([0-9A-Za-z_+/=.-]{16,})\s*</string>'''
-entropy = 3.5
+entropy = 3.0
 keywords = ["<string"]
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
@@ -187,7 +187,7 @@ paths = [
 id = "assay-android-typed-secret"
 description = "A Kotlin constant or property named like a key, with an explicit type, holding a random value."
 regex = '''(?i)\b(?:val|var)\s+[a-z0-9_]*(?:api_?key|secret|token|passw(?:or)?d|access_?key|auth_?key|private_?key)[a-z0-9_]*\s*:\s*String\??\s*=\s*"([^"\s$\\]{16,})"'''
-entropy = 3.5
+entropy = 3.0
 keywords = ["key", "secret", "token", "passw"]
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
@@ -199,7 +199,7 @@ paths = [
 id = "assay-android-pair-secret"
 description = "A key, secret or token written as a Kotlin pair (mapOf(\"api_key\" to \"...\"))."
 regex = '''(?i)"[a-z0-9_.-]*(?:api[_-]?key|apikey|secret|token|passw(?:or)?d|authorization|access[_-]?key)[a-z0-9_.-]*"\s+to\s+"(?:Bearer\s+|Basic\s+|Token\s+)?([^"\s$\\]{16,})"'''
-entropy = 3.5
+entropy = 3.0
 keywords = ["key", "secret", "token", "passw", "authorization"]
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
@@ -211,7 +211,7 @@ paths = [
 id = "assay-android-auth-header-token"
 description = "A token written into an Authorization header (Retrofit @Headers, Ktor header() or bearerAuth())."
 regex = '''(?i)(?:authorization:\s*|HttpHeaders\.Authorization\s*,\s*"|bearerAuth\(\s*")(?:(?:Bearer|Token|Basic)\s+)?([A-Za-z0-9._~+/=-]{16,})"'''
-entropy = 3.5
+entropy = 3.0
 keywords = ["authorization", "bearerauth"]
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
@@ -225,6 +225,24 @@ description = "A password written into OkHttp's Credentials.basic()."
 regex = '''Credentials\.basic\(\s*[^,()]{1,80},\s*"([^"\s$\\]{8,})"'''
 entropy = 3.0
 keywords = ["credentials.basic"]
+[[rules.allowlists]]
+description = "Assay: test source sets (low-confidence rule only)"
+paths = [
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+]
+
+# A key-named value written plainly (const val API_KEY = "...", apiKey=... in gradle.properties). Gitleaks' own generic
+# rule asks for more randomness than a 32-character hex key (NewsAPI, TMDB, OpenWeatherMap) often has, so about one such
+# key in six slipped past it. The value must hold a digit, so a constant name or a placeholder word is not matched.
+[[rules]]
+id = "assay-android-key-assignment"
+description = "A key, secret or token assigned a random value with a digit in it."
+regex = '''(?i)\b[a-z0-9_.]*(?:api_?key|apikey|secret|token|access_?key)[a-z0-9_.]*["']?\s*(?::\s*String\??\s*)?[:=]\s*["']?([A-Za-z0-9_-]{20,64})["']?(?:\s|$|[,;)])'''
+entropy = 3.0
+keywords = ["key", "secret", "token"]
+[[rules.allowlists]]
+description = "Assay: a value with no digit is a name or a placeholder, not a key"
+regexes = ['''^[A-Za-z_-]+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [

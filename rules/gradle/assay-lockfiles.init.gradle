@@ -32,10 +32,12 @@ def assayRecord = { String state, String project, String config, int count ->
     }
 }
 
+// Judged by the words of the camelCase name, so a flavour called latest or testnet still ships, while
+// releaseUnitTestRuntimeClasspath and debugRuntimeClasspath do not. scripts/lockfile-shipping.py uses the same words.
+def assayNotShipping = ['test', 'debug', 'benchmark', 'lint', 'kapt', 'ksp', 'processor', 'instrumented', 'baseline'] as Set
 def assayShips = { String name ->
-    def n = name.toLowerCase(Locale.ROOT)
-    n.endsWith('runtimeclasspath') &&
-        !(n =~ /test|debug|benchmark|lint|kapt|ksp|processor|instrumented|baselineprofile/)
+    def words = name.split(/(?<=[a-z0-9])(?=[A-Z])/).collect { it.toLowerCase(Locale.ROOT) }
+    name.toLowerCase(Locale.ROOT).endsWith('runtimeclasspath') && !words.any { it in assayNotShipping }
 }
 
 gradle.allprojects { p ->
@@ -53,9 +55,13 @@ gradle.allprojects { p ->
             // Jars and AARs added as files (files('libs/x.jar'), fileTree(...)) are in no lockfile, so no advisory
             // check reads them. They ship from library modules too, so every module counts them, app or not.
             shipping.each { c ->
-                def fileDeps = c.allDependencies.withType(org.gradle.api.artifacts.FileCollectionDependency).size()
+                // Counted by the files that exist: a template's fileTree(dir: 'libs', include: ['*.jar']) over an empty
+                // or missing folder adds nothing to the app.
+                def fileDeps = c.allDependencies.withType(org.gradle.api.artifacts.FileCollectionDependency).collect { d ->
+                    d.files.files.findAll { f -> f.exists() }.size()
+                }.sum(0)
                 if (fileDeps > 0) {
-                    println "assay-lockfiles: ${p.path} ${c.name} has ${fileDeps} file dependencies (vendored jars or AARs)"
+                    println "assay-lockfiles: ${p.path} ${c.name} has ${fileDeps} vendored jar or AAR file(s)"
                     assayRecord('files', p.path, c.name, fileDeps)
                 }
             }
