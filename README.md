@@ -21,7 +21,7 @@ Each app gets **Ready**, **Not ready** or **Not checked** (a shape and a word, n
 4. **Read the answer.** On the release check tap **Check my app** (or **Check all apps**). Tap an app for what blocks
    it (SEV1/SEV2), what to review (SEV3/SEV4), accepted risks (who, why, until when) and what could not be checked.
 5. **Decide.** Fix what blocks, or open a finding and **Accept this risk**: a pull request that records an expiring
-   acceptance with your reason (a committed secret can never be accepted). Check again before you ship.
+   acceptance with your reason (a committed secret can never be accepted; a low-confidence match can be marked not a secret). Check again before you ship.
 
 Before every release build of your own apps: open Assay, **Check all apps**, ship only what says **Ready**.
 

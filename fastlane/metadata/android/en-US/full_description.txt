@@ -1,7 +1,7 @@
 Assay tells you, before you ship, whether anything in your Android app should stop the release. Each app gets one answer: Ready, Not ready or Not checked, with the reason. The checks run in your own repository's GitHub Actions. There is no Assay server and no Assay account.
 
 WHAT IT CHECKS
-• Committed secrets: API keys, tokens and private keys in the code (Gitleaks). A committed secret always blocks.
+• Committed secrets: API keys, tokens and private keys in the current code (Gitleaks). Every secret found blocks. Earlier commits are not scanned, so rotate any key that was ever committed.
 • Android release mistakes: a debuggable or unminified release, cleartext traffic, exported components, risky WebView and TLS code, passwords in build files (Semgrep, 38 Android rules).
 • Vulnerable dependencies in the libraries your release ships, read from Gradle even when you commit no lockfile (OSV-Scanner).
 • The release APK itself (MobSF), built with a throwaway signing key. Your real signing key is never used.
@@ -20,7 +20,7 @@ HOW IT WORKS
 • If GitHub rejects your token, a permission is missing, you hit a rate limit or you are offline, Assay says so plainly and keeps showing the results it read, with when it read them.
 
 ACCEPT A RISK, THE RIGHT WAY
-Accepting a finding opens a pull request that records who accepted it, why and until when. The scanner still reports it; it stops blocking until the acceptance expires. A committed secret can never be accepted.
+Accepting a finding opens a pull request that records who accepted it, why and until when. The scanner still reports it; it stops blocking until the acceptance expires. A committed secret can never be accepted; a low-confidence match can be marked not a secret, with a reason.
 
 FIXES, WITH A HUMAN IN CHARGE
 Ask your workflow to propose a fix with a proving test. A fix can be approved only after its proof passed, with a press and hold, and the decision is recorded under your GitHub login. Assay opens the pull request; you merge it.

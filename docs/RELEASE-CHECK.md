@@ -108,6 +108,12 @@ The finding keeps its location and fingerprint and gains `assay.packageSource`,
 `assay.versionPastAdvisoryRange` and a plain-language `assay.severityReason`. Anything less keeps the
 severity and adds `assay.packageSourceNote` saying why. A CISA KEV floor still wins.
 
+## What the secret check does not cover
+
+Gitleaks scans the files of the commit being checked (`gitleaks dir`), not earlier commits. A key that
+was committed and later deleted is still in Git history, and Assay does not find it there. Rotate any
+key that was ever committed; deleting it from the code is not enough.
+
 ## The scanned app cannot silence the check
 
 Every narrowing above is Assay's own and is pinned in this repository. Nothing in the scanned
