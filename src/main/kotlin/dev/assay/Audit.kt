@@ -416,7 +416,7 @@ class AuditRunner(
         // The engine's own version, published as tool.version in every index. The console reads it and treats a
         // result from an engine older than the one it was built for as Not checked (strict review round 2, M6).
         // Raise it whenever what the engine checks changes.
-        const val TOOL_VERSION = "1.4.0"
+        const val TOOL_VERSION = "1.5.0"
     }
 }
 
