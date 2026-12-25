@@ -398,6 +398,12 @@ class GitHubClient(
         ).getString("html_url")
     }
 
+    /** The commit [branch] points at now. */
+    fun branchHead(repo: RepoRef, branch: String): String = parsing("branch") {
+        JSONObject(request("GET", "/repos/${repo.slug}/git/ref/heads/${encodeRef(branch)}", what = "Branch $branch").body)
+            .getJSONObject("object").getString("sha").also { if (!it.matches(Regex("[0-9a-f]{40}"))) throw GitHubException.Unexpected("branch") }
+    }
+
     fun repoInfo(repo: RepoRef): RepoInfo = parsing("repository") {
         val json = JSONObject(request("GET", "/repos/${repo.slug}", what = repo.slug).body)
         RepoInfo(isPrivate = json.getBoolean("private"), defaultBranch = json.getString("default_branch"))

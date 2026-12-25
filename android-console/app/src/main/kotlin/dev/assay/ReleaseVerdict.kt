@@ -47,6 +47,8 @@ data class ReleaseCheckResult(
     val riskFileProblem: String? = null,
     /** A note about a newer run than the one this verdict is about (running, or failed before publishing). */
     val runNote: String? = null,
+    /** Set when the default branch has moved past [sourceCommit]: the result is for an older commit. */
+    val staleFor: BranchHead? = null,
 )
 
 /** Why the free version does not check an app. Pro removes both. */
@@ -164,7 +166,29 @@ object ReleaseVerdicts {
             )
             is FindingsLoad.Ready -> of(load.snapshot)
         }
-        return withLatestRun(base, t)
+        return withSourceHead(withLatestRun(base, t), t)
+    }
+
+    /**
+     * A result is for one commit. When the default branch has moved on, the result is said to be for an older commit,
+     * and Ready becomes Not checked: the code that would ship now has not been checked (strict review M3).
+     */
+    fun withSourceHead(base: ReleaseCheckResult, t: TargetState): ReleaseCheckResult {
+        val head = t.sourceHead ?: return base
+        val checked = base.sourceCommit ?: return base
+        if (head.sha.equals(checked, ignoreCase = true)) return base
+        val note = "This check is for commit ${checked.take(7)}, and ${head.branch} is now at ${head.sha.take(7)}, so the newer code has not been checked."
+        return if (base.verdict == Verdict.READY) {
+            base.copy(
+                verdict = Verdict.NOT_CHECKED,
+                reason = "$note Run a release check before you ship. The older commit read: Ready.",
+                notChecked = listOf("${head.branch} has moved to ${head.sha.take(7)} since the check") + base.notChecked,
+                nextStep = NextStep.RUN_CHECK,
+                staleFor = head,
+            )
+        } else {
+            base.copy(staleFor = head, runNote = listOfNotNull(base.runNote, note).joinToString(" "))
+        }
     }
 
     /** A newer run than the published one changes what can be claimed: running is noted, failed is Not checked. */

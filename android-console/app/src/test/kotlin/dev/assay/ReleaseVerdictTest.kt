@@ -120,6 +120,25 @@ class ReleaseVerdictTest {
     }
 
     @Test
+    fun `a result for an older commit says so, and Ready becomes not checked once the branch has moved`() {
+        val loaded = TargetState(target, findings = FindingsLoad.Ready(snapshot(listOf(f(1, "SEV3")))))
+        assertEquals(Verdict.READY, ReleaseVerdicts.forTarget(loaded.copy(sourceHead = BranchHead("main", sha))).verdict)
+        val moved = ReleaseVerdicts.forTarget(loaded.copy(sourceHead = BranchHead("main", "c".repeat(40))))
+        assertEquals(Verdict.NOT_CHECKED, moved.verdict)
+        assertTrue(moved.reason.contains("for commit aaaaaaa, and main is now at ccccccc"))
+        assertEquals(NextStep.RUN_CHECK, moved.nextStep)
+        assertEquals("c".repeat(40), moved.staleFor!!.sha)
+        // Not ready stays Not ready, with the same note.
+        val blocked = ReleaseVerdicts.forTarget(
+            TargetState(target, findings = FindingsLoad.Ready(snapshot(listOf(f(2, "SEV1")))), sourceHead = BranchHead("main", "c".repeat(40))),
+        )
+        assertEquals(Verdict.NOT_READY, blocked.verdict)
+        assertTrue(blocked.runNote!!.contains("newer code has not been checked"))
+        // Without a known head nothing changes.
+        assertEquals(Verdict.READY, ReleaseVerdicts.forTarget(loaded).verdict)
+    }
+
+    @Test
     fun `a partial run is never ready, says what was not checked, and blocking still wins`() {
         val explanation = "osv: Gradle dependencies of :app releaseRuntimeClasspath could not be resolved, so they were not checked; mobsf failed: MobSF did not become ready"
         val partial = ReleaseVerdicts.of(snapshot(listOf(f(1, "SEV3")), "PARTIAL", explanation))

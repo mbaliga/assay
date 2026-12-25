@@ -17,7 +17,7 @@ class NetworkPolicyTest {
 
     private val clientApi = listOf(
         "currentUser", "defaultBranch", "dispatchWorkflow", "listWorkflowRuns", "readFile", "proposeCallerWorkflow",
-        "listRepositories", "proposeFleet", "listCommits", "repoInfo", "createIssue", "loadFindings", "compareToFix", "openFixPullRequest", "proposeFileChange", "loadReleaseHistory",
+        "listRepositories", "proposeFleet", "listCommits", "repoInfo", "createIssue", "loadFindings", "compareToFix", "openFixPullRequest", "proposeFileChange", "loadReleaseHistory", "branchHead",
     )
     private val networkActions: List<String> = Regex("@NetworkAction\\s+fun\\s+(\\w+)")
         .findAll(sources.getValue("dev/assay/ConsoleViewModel.kt")).map { it.groupValues[1] }.toList()

@@ -46,7 +46,11 @@ data class TargetState(
     val fromCache: Boolean = false,
     /** Past release checks, newest first (Pro). Null until loaded. */
     val releaseHistory: List<HistoryEntry>? = null,
+    /** The default branch and the commit it pointed at when results were read; null when it could not be read. */
+    val sourceHead: BranchHead? = null,
 )
+
+data class BranchHead(val branch: String, val sha: String)
 
 sealed interface Overlay {
     data class Loading(val title: String, val body: String) : Overlay
@@ -713,11 +717,20 @@ class ConsoleViewModel(
             } catch (e: GitHubException.NotFound) {
                 null to false
             }
+            // What the default branch points at now, so a result for an older commit is never read as current.
+            val head = try {
+                BranchHead(info.defaultBranch, client.branchHead(target.repo, info.defaultBranch))
+            } catch (e: GitHubException.Unauthorized) {
+                throw e
+            } catch (e: GitHubException) {
+                null
+            }
             val summary = indexSummary(result)
             val now = clock()
             update(key) {
                 it.copy(
                     findings = result,
+                    sourceHead = head,
                     latestRun = run,
                     hasWorkflow = hasWorkflow,
                     index = summary ?: it.index,
