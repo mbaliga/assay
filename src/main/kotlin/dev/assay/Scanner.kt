@@ -68,7 +68,14 @@ object GitleaksAdapter : ExternalScannerAdapter {
             "--report-path", context.output.toAbsolutePath().toString(),
             "--timeout", context.timeout.seconds.toString(),
         )
-        context.config?.let { args += listOf("--config", it.toAbsolutePath().toString()) }
+        // The scanned repository must not be able to silence the check (strict review C4). Always pass Assay's own
+        // config, or a scanned .gitleaks.toml (or GITLEAKS_CONFIG) would be used; ignore inline gitleaks:allow
+        // comments; and point the ignore-file path at an empty folder Assay owns. Gitleaks still reads a
+        // .gitleaksignore at the scanned root whatever the flag says, so the audit records that as a coverage gap.
+        val config = context.config ?: AssayOwnedFiles.write(context.output, "assay-gitleaks-default.toml", "[extend]\nuseDefault = true\n")
+        args += listOf("--config", config.toAbsolutePath().toString())
+        args += "--ignore-gitleaks-allow"
+        args += listOf("--gitleaks-ignore-path", AssayOwnedFiles.emptyDir(context.output, "assay-gitleaks-ignore").toAbsolutePath().toString())
         args += context.target.toAbsolutePath().toString()
         return ScannerCommand(
             executable = context.executable,
@@ -80,6 +87,23 @@ object GitleaksAdapter : ExternalScannerAdapter {
     }
 
     override fun normalize(raw: String, sourceRoot: Path): List<Finding> = Sarif.decode(scanner, raw, sourceRoot)
+}
+
+/**
+ * Files and folders Assay writes beside a scanner's output to override what the scanned repository could set. They
+ * live in Assay's work directory, never in the scanned repository.
+ */
+object AssayOwnedFiles {
+    fun write(output: Path, name: String, text: String): Path {
+        val dir = Files.createDirectories(output.toAbsolutePath().parent)
+        return Files.writeString(dir.resolve(name), text)
+    }
+
+    fun emptyDir(output: Path, name: String): Path {
+        val dir = Files.createDirectories(output.toAbsolutePath().parent.resolve(name))
+        Files.list(dir).use { entries -> check(entries.findAny().isEmpty) { "$dir must be empty" } }
+        return dir
+    }
 }
 
 object SemgrepAdapter : ExternalScannerAdapter {
@@ -131,6 +155,14 @@ object SemgrepAdapter : ExternalScannerAdapter {
             "--metrics", "off",
             "--disable-version-check",
             "--error",
+            // The scanned repository must not be able to silence the check (strict review C4): its .semgrepignore
+            // files and inline nosemgrep comments are not honoured. Only build output and installed packages are
+            // left out, which a release check of the source does not need.
+            "--x-ignore-semgrepignore-files",
+            "--disable-nosem",
+            "--exclude", "build",
+            "--exclude", ".gradle",
+            "--exclude", "node_modules",
             context.target.toAbsolutePath().toString(),
         )
         return ScannerCommand(
@@ -178,7 +210,10 @@ object OsvAdapter : ExternalScannerAdapter {
             "--verbosity", "error",
         )
         if (context.offline) args += "--offline"
-        context.config?.let { args += listOf("--config", it.toAbsolutePath().toString()) }
+        // An osv-scanner.toml in the scanned repository can ignore advisories. Always pass Assay's own (empty)
+        // config, which overrides every per-directory one (strict review C4).
+        val config = context.config ?: AssayOwnedFiles.write(context.output, "assay-osv-scanner.toml", "")
+        args += listOf("--config", config.toAbsolutePath().toString())
         args += context.target.toAbsolutePath().toString()
         return ScannerCommand(
             executable = context.executable,

@@ -108,6 +108,22 @@ The finding keeps its location and fingerprint and gains `assay.packageSource`,
 `assay.versionPastAdvisoryRange` and a plain-language `assay.severityReason`. Anything less keeps the
 severity and adds `assay.packageSourceNote` saying why. A CISA KEV floor still wins.
 
+## The scanned app cannot silence the check
+
+Every narrowing above is Assay's own and is pinned in this repository. Nothing in the scanned
+repository can switch a scanner off or hide a finding:
+
+- Gitleaks always runs with Assay's config (never the app's `.gitleaks.toml` or `GITLEAKS_CONFIG`),
+  ignores inline `gitleaks:allow` comments, and reads no ignore file from the flag path. Gitleaks
+  still honours a `.gitleaksignore` at the root it scans, so a repository that has one is a coverage
+  gap: the run is PARTIAL and the release check reads Not checked until the file is deleted.
+- Semgrep ignores the app's `.semgrepignore` files and inline `nosemgrep` comments. It leaves out
+  only `build`, `.gradle` and `node_modules` folders (build output and installed packages).
+- OSV-Scanner always runs with Assay's own empty config, which overrides every `osv-scanner.toml`.
+
+To live with a finding, record it in `.assay-accepted-risk.json` (docs/ACCEPTED-RISK.md): dated, with
+a reason and a name, expiring, and visible in the result.
+
 ## The Android rule pack (`rules/android-baseline.yml`)
 
 38 rules, all Assay's own (Semgrep's registry rules are licensed for internal use only and are not

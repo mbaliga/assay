@@ -328,6 +328,33 @@ fun main() {
         check(ScannerCoverage.states(result.outcomes).size == 4)
     }
 
+    test("the scanned repository cannot silence a scanner: inline allows, ignore files and repo configs are overridden") {
+        val work = Files.createDirectories(base.resolve("suppress"))
+        val target = Files.createDirectories(base.resolve("suppress-target"))
+        fun ctx(name: String, config: Path? = null) = ScannerCommandContext(work.resolve("bin"), target, work.resolve("$name/out.sarif"), config)
+        val gl = GitleaksAdapter.command(ctx("gitleaks")).arguments
+        check("--ignore-gitleaks-allow" in gl) { "gitleaks:allow comments must be ignored" }
+        val glConfig = Path.of(gl[gl.indexOf("--config") + 1])
+        check(Files.readString(glConfig).contains("useDefault = true") && !glConfig.startsWith(target)) { "Assay's own config is always passed, never the repo's .gitleaks.toml" }
+        val ignoreDir = Path.of(gl[gl.indexOf("--gitleaks-ignore-path") + 1])
+        check(Files.isDirectory(ignoreDir) && !ignoreDir.startsWith(target) && Files.list(ignoreDir).use { it.count() } == 0L)
+        val sg = SemgrepAdapter.command(ctx("semgrep", work.resolve("rules.yml"))).arguments
+        check("--x-ignore-semgrepignore-files" in sg && "--disable-nosem" in sg) { "semgrepignore files and nosemgrep comments must be ignored" }
+        val osv = OsvAdapter.command(ctx("osv")).arguments
+        val osvConfig = Path.of(osv[osv.indexOf("--config") + 1])
+        check(Files.readString(osvConfig).isEmpty() && !osvConfig.startsWith(target)) { "Assay's own empty OSV config overrides any osv-scanner.toml" }
+    }
+
+    test("assay audit: a .gitleaksignore at the scanned root is a gap, so the run is PARTIAL and says why") {
+        install("osv-scanner", "osv-scanner version 2.3.8", sarifOf("CVE-2024-0004", "app/gradle.lockfile", "error"))
+        val (repo, commit) = repoWith("gitleaksignore", mapOf("README.md" to "x\n", ".gitleaksignore" to "abc:app/Keys.kt:generic-api-key:1\n"))
+        val result = audit(repo, commit, "work-gitleaksignore")
+        check(result.completeness == AssayCompletenessV1.PARTIAL) { "was ${result.completeness}" }
+        check(result.coverageGaps.any { it.startsWith("gitleaks: the repository has a .gitleaksignore") })
+        val (clean, cleanCommit) = repoWith("no-gitleaksignore", mapOf("README.md" to "x\n", "sub/.gitleaksignore" to "abc\n"))
+        check(audit(clean, cleanCommit, "work-no-gitleaksignore").coverageGaps.none { it.startsWith("gitleaks:") }) { "a nested .gitleaksignore is not read, so it is no gap" }
+    }
+
     test("assay audit CLI rejects an unknown --apk-variant") {
         val (repo, commit) = repoWith("cli", mapOf("README.md" to "x\n"))
         val code = AuditCli.run(

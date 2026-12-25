@@ -53,6 +53,18 @@ object ReleaseCheck {
         else -> "which APK MobSF scanned was not stated, so the release build was not shown to be checked (pass --apk-variant release)"
     }
 
+    /**
+     * Gitleaks always honours a `.gitleaksignore` at the root it scans, whatever `--gitleaks-ignore-path` says, so a
+     * repository that has one can hide secrets from the check. Nested ones are not read and leave no gap.
+     */
+    fun gitleaksIgnoreGap(repo: Path): String? =
+        if (Files.exists(repo.resolve(".gitleaksignore"), java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+            "the repository has a .gitleaksignore at its root, which Gitleaks always honours, so secrets listed there " +
+                "were not checked; delete it and record decisions in .assay-accepted-risk.json instead"
+        } else {
+            null
+        }
+
     // ---- Gradle dependency coverage ------------------------------------------------------------------------------
 
     private val GRADLE_BUILD_FILES = listOf("settings.gradle", "settings.gradle.kts", "build.gradle", "build.gradle.kts")

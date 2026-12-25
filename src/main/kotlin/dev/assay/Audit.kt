@@ -132,6 +132,10 @@ class AuditRunner(
             listOfNotNull(ReleaseCheck.apkGap(config.mobSf?.apkVariant)?.let { "mobsf: $it" })
         } else {
             emptyList()
+        }) + (if (successes.any { it.scanner == Scanner.GITLEAKS }) {
+            listOfNotNull(ReleaseCheck.gitleaksIgnoreGap(config.repo)?.let { "gitleaks: $it" })
+        } else {
+            emptyList()
         })
         val completeness = when {
             successes.isEmpty() -> AssayCompletenessV1.FAILED
