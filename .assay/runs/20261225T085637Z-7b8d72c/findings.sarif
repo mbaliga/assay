@@ -3427,10 +3427,44 @@
             }
           ],
           "message": {
-            "text": "A content provider is exported with no permission, so any installed app can query or change its data."
+            "text": "A content provider is exported without a permission for both reading and writing (android:permission, or both readPermission and writePermission), so any installed app can query or change its data."
           },
           "partialFingerprints": {
             "assayFingerprint/v1": "3298d7e460dce7e04618f7620fab455bf2c4402ef6569b38730b046666e9a984"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.manifest-exported-provider-no-permission",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.manifest-exported-provider-no-permission"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/manifest/AndroidManifest.xml"
+                },
+                "region": {
+                  "endLine": 19,
+                  "snippet": {
+                    "text": "        <provider\n            android:name=\".ReadOnlyGuardedProvider\"\n            android:authorities=\"dev.assaysample.readonly\"\n            android:exported=\"true\"\n            android:readPermission=\"dev.assaysample.READ\" />"
+                  },
+                  "startLine": 15
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A content provider is exported without a permission for both reading and writing (android:permission, or both readPermission and writePermission), so any installed app can query or change its data."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "6b47157123848f364acb3c26a2284689082c12da14b42a123b7e99b0836d68ed"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3451,11 +3485,11 @@
                   "uri": "kotlin-fixture/manifest/AndroidManifest.xml"
                 },
                 "region": {
-                  "endLine": 16,
+                  "endLine": 22,
                   "snippet": {
                     "text": "        <service\n            android:name=\".OpenService\"\n            android:exported=\"true\" />"
                   },
-                  "startLine": 14
+                  "startLine": 20
                 }
               }
             }
@@ -3464,7 +3498,7 @@
             "text": "A service is exported with no permission, so any installed app can start or bind to it."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "a15923a944c79056b931a47e6c47c506752b4b746abbd06040c4e72bc59ceef7"
+            "assayFingerprint/v1": "17b8871c26853fe671ada96d2cd583e824d20e5314e183e654148df15a41d74b"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4798,7 +4832,7 @@
                 "precision": "very-high"
               },
               "shortDescription": {
-                "text": "A content provider is exported with no permission, so any installed app can query or change its data."
+                "text": "A content provider is exported without a permission for both reading and writing (android:permission, or both readPermission and writePermission), so any installed app can query or change its data."
               }
             },
             {
