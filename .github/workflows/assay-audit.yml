@@ -251,9 +251,21 @@ jobs:
           if [[ ! -f settings.gradle && ! -f settings.gradle.kts && ! -f build.gradle && ! -f build.gradle.kts ]]; then
             echo "Not a Gradle build; nothing to resolve."; rm -f "$REPORT"; exit 0
           fi
-          existing="$(find . -name gradle.lockfile -not -path '*/build/*' -not -path './.git/*' | head -n 1)"
-          if [[ -n "$existing" ]]; then
-            echo "The target commits Gradle lockfiles ($existing); using them as they are."; rm -f "$REPORT"; exit 0
+          # Committed lockfiles are used as they are only when every module has one (strict review M1): one
+          # module's lockfile says nothing about another's dependencies. Otherwise resolve; lockfiles are written
+          # in this job's workspace only.
+          modules="$(grep -hoE "[\"'](:[A-Za-z0-9_.:-]+)[\"']" settings.gradle.kts settings.gradle 2>/dev/null | tr -d "\"'" | sort -u)"
+          missing=0
+          if [[ -z "$modules" ]]; then
+            [[ -f gradle.lockfile ]] || missing=1
+          else
+            for m in $modules; do
+              dir="${m#:}"; dir="${dir//://}"
+              [[ -f "$dir/gradle.lockfile" ]] || { missing=1; echo "No committed lockfile for $m"; }
+            done
+          fi
+          if [[ "$missing" == 0 ]]; then
+            echo "Every module commits a gradle.lockfile; using them as they are."; rm -f "$REPORT"; exit 0
           fi
           if [[ ! -f gradlew ]]; then
             echo "::warning::No Gradle wrapper; dependencies cannot be resolved and will be reported as not checked."

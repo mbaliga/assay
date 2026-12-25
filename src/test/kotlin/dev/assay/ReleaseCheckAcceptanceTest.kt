@@ -101,6 +101,28 @@ fun main() {
         check(ReleaseCheck.gradleGaps(verified.parent, null).isEmpty())
     }
 
+    test("lockfile coverage is judged per module: one module's lockfile does not cover another's dependencies") {
+        val repo = Files.createDirectories(base.resolve("modules"))
+        Files.writeString(
+            repo.resolve("settings.gradle.kts"),
+            "rootProject.name = \"m\"\ninclude(\":app\", \":core:data\")\ninclude(\":feature\")\nproject(\":feature\").projectDir = file(\"features/main\")\n",
+        )
+        listOf("app", "core/data", "features/main").forEach { Files.createDirectories(repo.resolve(it)) }
+        Files.writeString(repo.resolve("app/gradle.lockfile"), "a:b:1=releaseRuntimeClasspath\nempty=\n")
+        check(ReleaseCheck.modulesWithoutLockfile(repo) == listOf(":core:data", ":feature")) { ReleaseCheck.modulesWithoutLockfile(repo).toString() }
+        val gaps = ReleaseCheck.gradleGaps(repo, null)
+        check(gaps.single().contains(":core:data, :feature were not checked")) { gaps.toString() }
+        Files.writeString(repo.resolve("core/data/gradle.lockfile"), "empty=\n")
+        Files.writeString(repo.resolve("features/main/gradle.lockfile"), "empty=\n")
+        check(ReleaseCheck.gradleGaps(repo, null).isEmpty())
+        // A single-module build is the root project.
+        val single = Files.createDirectories(base.resolve("single"))
+        Files.writeString(single.resolve("build.gradle.kts"), "")
+        check(ReleaseCheck.modulesWithoutLockfile(single) == listOf(":"))
+        Files.writeString(single.resolve("gradle.lockfile"), "empty=\n")
+        check(ReleaseCheck.gradleGaps(single, null).isEmpty())
+    }
+
     test("configurations the lockfile step could not resolve are named as not checked; a bad report is a gap too") {
         val repo = Files.createDirectories(base.resolve("report-app"))
         Files.writeString(repo.resolve("settings.gradle"), "")

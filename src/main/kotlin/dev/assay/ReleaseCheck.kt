@@ -105,12 +105,46 @@ object ReleaseCheck {
      * Gaps in OSV-Scanner's view of a Gradle build. Each gap turns the audit PARTIAL: dependencies that were never
      * checked must not read as clean. [lockReport] is the TSV the lockfile step writes (rules/gradle/).
      */
+    private val INCLUDE_LINE = Regex("""(?m)^\s*include(?:Flat)?\b(.*)$""")
+    private val QUOTED = Regex("""["']([^"'\s]+)["']""")
+    private val PROJECT_DIR = Regex("""project\(\s*["'](:[^"']+)["']\s*\)\.projectDir\s*=\s*(?:file|File)\(\s*["']([^"']+)["']""")
+
+    /**
+     * The Gradle modules of [repo] (by path, ":" for the root) whose folder has no gradle.lockfile. Modules come from
+     * the settings file's include lines (with any projectDir override); a build with no included module is the root
+     * alone. A module whose folder is missing counts as not covered: nothing shows its dependencies were checked.
+     */
+    fun modulesWithoutLockfile(repo: Path): List<String> {
+        val settings = listOf("settings.gradle.kts", "settings.gradle").map(repo::resolve).firstOrNull { it.isRegularFile() }
+        val text = settings?.let { runCatching { Files.readString(it) }.getOrNull() }.orEmpty()
+        val overrides = PROJECT_DIR.findAll(text).associate { it.groupValues[1] to it.groupValues[2] }
+        val included = INCLUDE_LINE.findAll(text).flatMap { line -> QUOTED.findAll(line.groupValues[1]).map { it.groupValues[1] } }
+            .map { if (it.startsWith(":")) it else ":$it" }
+            .filter { it.length > 1 }
+            .distinct().toList()
+        val modules = if (included.isEmpty()) listOf(":" to repo) else included.map { path ->
+            path to repo.resolve(overrides[path] ?: path.removePrefix(":").replace(':', '/')).normalize()
+        }
+        return modules
+            .filter { (_, dir) -> dir.startsWith(repo) }
+            .filterNot { (_, dir) -> dir.resolve("gradle.lockfile").isRegularFile() }
+            .map { it.first }
+    }
+
     fun gradleGaps(repo: Path, lockReport: Path?): List<String> {
         if (!isGradleBuild(repo)) return emptyList()
         val gaps = mutableListOf<String>()
-        if (!hasGradleLockfile(repo)) {
+        // Coverage is judged per module (strict review M1): one module's lockfile says nothing about another's
+        // dependencies. Gradle's verification metadata is project-wide, so it covers every module.
+        val missing = if (repo.resolve("gradle/verification-metadata.xml").isRegularFile()) emptyList() else modulesWithoutLockfile(repo)
+        if (missing.isNotEmpty() && !hasGradleLockfile(repo)) {
             gaps += "the Gradle dependencies were not checked: no gradle.lockfile was committed or could be written " +
                 "(commit lockfiles, or run the audit with resolve_dependencies)"
+        } else if (missing.isNotEmpty()) {
+            val shown = missing.take(5).joinToString(", ")
+            val more = if (missing.size > 5) " and ${missing.size - 5} more" else ""
+            gaps += "the Gradle dependencies of $shown$more were not checked: ${if (missing.size == 1) "that module has" else "those modules have"} " +
+                "no gradle.lockfile (commit one for every module, or run the audit with resolve_dependencies)"
         }
         if (lockReport != null) {
             val lines = runCatching { Files.readAllLines(lockReport) }.getOrElse {
