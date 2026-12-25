@@ -29,6 +29,11 @@ object Redaction {
         Regex("xox[baprs]-[A-Za-z0-9-]{10,}"),
         Regex("eyJ[A-Za-z0-9_-]{10,}\\.eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}"),
         Regex("ASSAY_TEST_SECRET_[A-Z0-9]{20}"),
+        Regex("SG\\.[A-Za-z0-9_-]{16,32}\\.[A-Za-z0-9_-]{16,64}"),
+        Regex("https://hooks\\.slack\\.com/(?:services|workflows)/[A-Za-z0-9/_-]{20,}"),
+        Regex("\\b[0-9]{8,10}:AA[0-9A-Za-z_-]{33}\\b"),
+        Regex("shp(?:at|ca|pa|ss)_[a-fA-F0-9]{32}"),
+        Regex("-----BEGIN PGP PRIVATE KEY BLOCK-----[\\s\\S]*?-----END PGP PRIVATE KEY BLOCK-----"),
         Regex("-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----[\\s\\S]*?-----END (?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----"),
     )
 

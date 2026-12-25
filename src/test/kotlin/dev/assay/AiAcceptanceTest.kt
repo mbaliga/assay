@@ -240,6 +240,16 @@ fun main() {
             check(!safe.contains(it)) { "$it was not redacted: $safe" }
         }
         check(!Redaction.containsSecret(safe)) { safe }
+        // Formats Gitleaks knows that the list once missed.
+        // Built at run time, so the source holds no string that looks like a live key.
+        val more = listOf(
+            listOf("SG", "a".repeat(22), "B".repeat(43)).joinToString("."),
+            "https://hooks.slack" + ".com/services/T00000000/B00000000/" + "X".repeat(24),
+            "123456789:" + "AA" + "e".repeat(33),
+            "shp" + "at_" + "0".repeat(32),
+            "-----BEGIN PGP PRIVATE " + "KEY BLOCK-----\nlQOYBF0abc\n-----END PGP PRIVATE " + "KEY BLOCK-----",
+        )
+        more.forEach { check(Redaction.sanitize("x = $it") == "x = [REDACTED]") { "not redacted: ${Redaction.sanitize("x = $it")}" } }
         check(Redaction.sanitize(safe) == safe) { "sanitizing twice changes nothing" }
         // Redaction runs on raw scanner JSON: it must never cut an escape in half and break the document.
         val raw = "{\"a\":\"password=abc\\\"def\\\" token=x1y2z3\\n end\",\"b\":\"storePassword \\\"pw1\\\"\",\"c\":\"secret: \",\"d\":\"x\"}"

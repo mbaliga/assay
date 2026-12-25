@@ -1,6 +1,7 @@
 package dev.assay.prove
 
 import dev.assay.CandidateGitWorkspace
+import dev.assay.CredentialRules
 import dev.assay.CandidateIdentity
 import dev.assay.CandidateLedger
 import dev.assay.CandidateStore
@@ -34,7 +35,11 @@ data class PublishedFinding(
 )
 
 object PublishedFindings {
-    fun find(assayOutput: Path, fingerprint: String): PublishedFinding {
+    fun find(assayOutput: Path, fingerprint: String): PublishedFinding =
+        all(assayOutput).firstOrNull { it.fingerprint == fingerprint } ?: error("finding $fingerprint is not in the published findings")
+
+    fun all(assayOutput: Path): List<PublishedFinding> {
+        val out = mutableListOf<PublishedFinding>()
         val index = Json.parse(Files.readString(assayOutput.resolve(".assay/assay-index.v1.json"))).requireObject()
         val runId = index.string("runId")
         require(runId.matches(Regex("[A-Za-z0-9._-]{1,100}"))) { "invalid run id" }
@@ -47,12 +52,11 @@ object PublishedFindings {
             val runs = Json.parse(bytes.toString(Charsets.UTF_8)).requireObject().required("runs").requireArray("$.runs").values
             for (run in runs) for (result in run.requireObject().required("results").requireArray("$.results").values) {
                 val r = result.requireObject()
-                val fp = (r.required("partialFingerprints").requireObject().values["assayFingerprint/v1"] as? JsonValue.Str)?.value
-                if (fp != fingerprint) continue
+                val fp = (r.required("partialFingerprints").requireObject().values["assayFingerprint/v1"] as? JsonValue.Str)?.value ?: continue
                 val props = r.required("properties").requireObject()
                 val physical = r.required("locations").requireArray().values.first().requireObject().required("physicalLocation").requireObject()
                 val region = physical.required("region").requireObject()
-                return PublishedFinding(
+                out += PublishedFinding(
                     fingerprint = fp,
                     scanner = Scanner.fromWireName(props.values["originatingScanner"].let { (it as? JsonValue.Str)?.value } ?: props.string("scannerName")),
                     ruleId = r.string("ruleId"),
@@ -64,7 +68,7 @@ object PublishedFindings {
                 )
             }
         }
-        error("finding $fingerprint is not in the published findings")
+        return out
     }
 
     private fun JsonValue.Obj.required(name: String): JsonValue = values[name] ?: error("missing $name")
@@ -109,11 +113,17 @@ object Remediate {
         require(git(root, "rev-parse", "HEAD").text().trim() == sourceCommit) { "the repository is not at the audited source commit" }
         require(git(root, "status", "--porcelain").text().isBlank()) { "the repository has uncommitted changes" }
 
-        val finding = PublishedFindings.find(assayOutput, fingerprint)
+        val published = PublishedFindings.all(assayOutput)
+        val finding = published.firstOrNull { it.fingerprint == fingerprint } ?: error("finding $fingerprint is not in the published findings")
         val input = AiFindingInput.of(
             finding.fingerprint, finding.scanner, finding.ruleId, finding.severity, finding.message,
             finding.file, finding.line, finding.snippet,
         )
+        // Redaction knows a dozen key formats; Gitleaks knows hundreds. A file in which the audit found any secret or
+        // committed credential is never sent to a model, whichever finding the fix is for.
+        require(published.none { it.file == finding.file && (it.scanner == Scanner.GITLEAKS || CredentialRules.isCredential(it.scanner, it.ruleId)) }) {
+            "${finding.file} holds a secret or credential the audit found; remove and rotate it before asking for a fix in this file"
+        }
         val current = git(root, "show", "$sourceCommit:${finding.file}", allowed = setOf(0, 128)).let { if (it.exitCode == 0) it.text() else "" }
         // The file goes to the model only after every credential in it is redacted (strict review M2). A patch whose
         // context lines touch a redacted value will not apply, which fails closed.

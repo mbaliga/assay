@@ -125,8 +125,8 @@ cloud provider, **your workflow** calls it, using a key you store as a GitHub Ac
 secret on your repository. The app never asks for or holds that key. According to the
 app's own description, a model sees, for a proposed fix, the rule, the file path, the line,
 the message with secrets redacted and the content of that file (up to 12,000 characters),
-and for an explanation the same without the file; never a secret finding, never the rest of
-the repository and never your token. What the provider does with that text is governed by
+and for an explanation the same without the file; never a secret finding, never a file in which
+the audit found a secret, never the rest of the repository and never your token. What the provider does with that text is governed by
 its own terms.
 
 ## Things that stay on your phone

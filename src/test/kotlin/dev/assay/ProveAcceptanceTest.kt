@@ -212,17 +212,21 @@ fun main() {
         sh(r, "git", "-c", "user.name=t", "-c", "user.email=t@e.invalid", "commit", "-q", "-m", "init")
         return r to sh(r, "git", "rev-parse", "HEAD")
     }
-    fun publish(scanner: String, rule: String, file: String): Path {
+    fun publish(scanner: String, rule: String, file: String, alsoSecretInFile: Boolean = false): Path {
         val root = dir("published")
         val runDir = Files.createDirectories(root.resolve(".assay/runs/run-1"))
         val sarif = """{"version":"2.1.0","runs":[{"results":[{"ruleId":"$rule","level":"warning","message":{"text":"message"},
             "locations":[{"physicalLocation":{"artifactLocation":{"uri":"$file"},"region":{"startLine":1,"snippet":{"text":"val js = true"}}}}],
             "partialFingerprints":{"assayFingerprint/v1":"$fp"},
-            "properties":{"originatingScanner":"$scanner","scannerName":"X","assaySeverity":"SEV3","ruleId":"$rule"}}]}]}"""
+            "properties":{"originatingScanner":"$scanner","scannerName":"X","assaySeverity":"SEV3","ruleId":"$rule"}}""" +
+            (if (alsoSecretInFile) """,{"ruleId":"sendgrid-api-token","level":"error","message":{"text":"secret"},
+            "locations":[{"physicalLocation":{"artifactLocation":{"uri":"$file"},"region":{"startLine":2,"snippet":{"text":"REDACTED"}}}}],
+            "partialFingerprints":{"assayFingerprint/v1":"${"9".repeat(64)}"},
+            "properties":{"originatingScanner":"gitleaks","scannerName":"Gitleaks","assaySeverity":"SEV1","ruleId":"sendgrid-api-token"}}""" else "") + "]}]}"
         Files.writeString(runDir.resolve("findings.sarif"), sarif)
         Files.writeString(
             root.resolve(".assay/assay-index.v1.json"),
-            """{"runId":"run-1","completeness":"COMPLETE","findingFiles":[{"path":"findings.sarif","sha256":"${Fingerprints.sha256(sarif.toByteArray())}","count":1}]}""",
+            """{"runId":"run-1","completeness":"COMPLETE","findingFiles":[{"path":"findings.sarif","sha256":"${Fingerprints.sha256(sarif.toByteArray())}","count":${if (alsoSecretInFile) 2 else 1}}]}""",
         )
         return root
     }
@@ -253,6 +257,9 @@ fun main() {
         val store = CandidateStore(dir("store"))
         val secret = runCatching { Remediate.run(repo, commit, "owner/sample", publish("gitleaks", "generic-api-key", "app/src/main/kotlin/Web.kt"), fp, store, AiAssistant(FakeProvider())) }
         check(secret.exceptionOrNull() is AiRefusal)
+        // A file the audit found a secret in is never sent to a model, whatever finding the fix is for.
+        val sameFile = runCatching { Remediate.run(repo, commit, "owner/sample", publish("semgrep", "webview-js", "app/src/main/kotlin/Web.kt", alsoSecretInFile = true), fp, store, AiAssistant(FakeProvider())) }
+        check(sameFile.exceptionOrNull()?.message.orEmpty().contains("holds a secret")) { sameFile.toString() }
         val evil = object : ModelProvider {
             override val provenance = Provenance(ProviderKind.LOCAL, "evil", "e1")
             override fun complete(system: String, user: String, maxTokens: Int) = Completion(
