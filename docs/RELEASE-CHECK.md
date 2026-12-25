@@ -147,7 +147,7 @@ a reason and a name, expiring, and visible in the result.
 
 ## The Android rule pack (`rules/android-baseline.yml`)
 
-38 rules, all Assay's own (Semgrep's registry rules are licensed for internal use only and are not
+42 rules, all Assay's own (Semgrep's registry rules are licensed for internal use only and are not
 bundled). ERROR maps to SEV2 (blocks), WARNING to SEV3, INFO to SEV4. (Semgrep writes a rule's
 severity only on the rule, as SARIF `defaultConfiguration.level`; until 2026-12-22 Assay read only a
 result's own `level`, so every Semgrep finding was SEV3 and none could block. The SARIF reader now

@@ -53,8 +53,21 @@ rules:
     languages: [kotlin]
     severity: ERROR
     message: checkServerTrusted accepts every certificate, so TLS can be intercepted.
-    pattern: |
-      fun checkServerTrusted($A: $T1, $B: $T2) {}
+    patterns:
+      - pattern: |
+          fun checkServerTrusted($A: $T1, $B: $T2) { ... }
+      - pattern-not: |
+          fun checkServerTrusted($A: $T1, $B: $T2) {
+            ...
+            throw $E
+            ...
+          }
+      - pattern-not: |
+          fun checkServerTrusted($A: $T1, $B: $T2) {
+            ...
+            $D.checkServerTrusted(...)
+            ...
+          }
     metadata:
       cwe: "CWE-295"
   - id: assay.android.kotlin.hostname-verifier-always-true
@@ -64,10 +77,57 @@ rules:
     pattern-either:
       - pattern: $B.hostnameVerifier { $H, $S -> true }
       - pattern: HostnameVerifier { $H, $S -> true }
+      - pattern: $C.setDefaultHostnameVerifier { $H, $S -> true }
+      - pattern: $C.setHostnameVerifier { $H, $S -> true }
     metadata:
       cwe: "CWE-297"
   - id: assay.android.kotlin.weak-cipher
     languages: [kotlin]
+    severity: WARNING
+    message: ECB mode, DES or RC4 do not protect data; use AES/GCM.
+    patterns:
+      - pattern: Cipher.getInstance("$ALG", ...)
+      - metavariable-regex:
+          metavariable: $ALG
+          regex: (?i)(.*\/ECB\/.*|^AES$|^DES.*|^RC4$|^ARCFOUR$)
+    metadata:
+      cwe: "CWE-327"
+  # ---- Java: the same TLS, WebView and crypto mistakes as the Kotlin rules above -------------------
+  - id: assay.android.java.trust-all-certificates
+    languages: [java]
+    severity: ERROR
+    message: checkServerTrusted accepts every certificate, so TLS can be intercepted.
+    patterns:
+      - pattern: |
+          $R checkServerTrusted(...) { ... }
+      - pattern-not: |
+          $R checkServerTrusted(...) { ... throw $E; ... }
+      - pattern-not: |
+          $R checkServerTrusted(...) { ... $D.checkServerTrusted(...); ... }
+    metadata:
+      cwe: "CWE-295"
+  - id: assay.android.java.hostname-verifier-always-true
+    languages: [java]
+    severity: ERROR
+    message: The hostname verifier accepts every host, so TLS can be intercepted.
+    pattern-either:
+      - pattern: $C.setDefaultHostnameVerifier(($H, $S) -> true)
+      - pattern: $C.setHostnameVerifier(($H, $S) -> true)
+      - pattern: |
+          boolean verify(String $H, SSLSession $S) { return true; }
+    metadata:
+      cwe: "CWE-297"
+  - id: assay.android.java.webview-file-url-access
+    languages: [java]
+    severity: ERROR
+    message: WebView lets file:// pages read other files or any origin; a loaded page can read app data.
+    pattern-either:
+      - pattern: $S.setAllowUniversalAccessFromFileURLs(true)
+      - pattern: $S.setAllowFileAccessFromFileURLs(true)
+    metadata:
+      cwe: "CWE-200"
+  - id: assay.android.java.weak-cipher
+    languages: [java]
     severity: WARNING
     message: ECB mode, DES or RC4 do not protect data; use AES/GCM.
     patterns:
