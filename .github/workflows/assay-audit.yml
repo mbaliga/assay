@@ -558,6 +558,8 @@ jobs:
             sleep 2
           done
           [[ "$code" =~ ^(200|301|302|401|403)$ ]] || { docker logs assay-mobsf || true; echo "MobSF did not become ready"; exit 1; }
+          # The decompiler MobSF runs, as it would run it: a failure here means the APK's code is not analysed.
+          docker exec assay-mobsf sh -c "ls -l /home/mobsf/.MobSF/tools/jadx/jadx-${JADX_VERSION}/bin/ && /home/mobsf/.MobSF/tools/jadx/jadx-${JADX_VERSION}/bin/jadx --version" 2>&1 | tail -n 20 || echo "::warning::JADX does not start in the MobSF container"
 
           # If the container ignored MOBSF_API_KEY, recover the key it generated.
           status="$(curl -s -o /dev/null -w '%{http_code}' -H "X-Mobsf-Api-Key: $KEY" http://127.0.0.1:8000/api/v1/scans || true)"
@@ -649,6 +651,8 @@ jobs:
         if: always()
         shell: bash
         run: |
+          # MobSF's own lines about decompiling, so a failed decompile can be told apart from a clean APK.
+          docker logs assay-mobsf 2>&1 | grep -i -A8 'jadx\|decompil' | cut -c1-300 | head -n 80 || true
           docker rm -f assay-mobsf >/dev/null 2>&1 || true
           sudo iptables -D DOCKER-USER -s 172.30.88.0/24 ! -d 172.30.88.0/24 -j REJECT >/dev/null 2>&1 || true
           docker network rm assay-mobsf-net >/dev/null 2>&1 || true
