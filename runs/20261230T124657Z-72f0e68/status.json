@@ -457,14 +457,6 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "6ebc60287f218e448959f3a756b4acb43ef8a2087a64ef1471cf2ceb6f62ed3b",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay-android-password-assignment",
-      "scanner": "gitleaks",
-      "severity": "SEV2"
-    },
-    {
       "findingFingerprint": "6fe65086c75c2beadac4f1f488b3adf41981b879a4cbf48575f29065e90db8c2",
       "lifecycle": "detected",
       "provingId": null,

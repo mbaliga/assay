@@ -1,12 +1,12 @@
 {
-  "createdAt": "2026-12-30T12:23:53.404695138Z",
-  "findingsRef": "runs/20261230T122353Z-44e692a/findings.sarif",
-  "manifestRef": "runs/20261230T122353Z-44e692a/manifest.sha256",
-  "runId": "20261230T122353Z-44e692a",
+  "createdAt": "2026-12-30T12:46:57.368690145Z",
+  "findingsRef": "runs/20261230T124657Z-72f0e68/findings.sarif",
+  "manifestRef": "runs/20261230T124657Z-72f0e68/manifest.sha256",
+  "runId": "20261230T124657Z-72f0e68",
   "scanners": [
     {
-      "artifactRef": "runs/20261230T122353Z-44e692a/scanners/gitleaks.sarif",
-      "configDigest": "ed4503e1ebf561eadcf2a4b2488cf6a3c36079921d2c5d4593a4d5b3506e5d12",
+      "artifactRef": "runs/20261230T124657Z-72f0e68/scanners/gitleaks.sarif",
+      "configDigest": "c5038e95cb56717b45e6428e511a5fac05e47dd9a15e8ebcbcc8a969b5323339",
       "executableDigest": "88f91962aa2f93ac6ab281d553b9e125f5197bbbce38f9f2437f7299c32e5509",
       "exitCode": 1,
       "format": "sarif",
@@ -14,7 +14,7 @@
       "version": "8.30.1"
     },
     {
-      "artifactRef": "runs/20261230T122353Z-44e692a/scanners/mobsf.json",
+      "artifactRef": "runs/20261230T124657Z-72f0e68/scanners/mobsf.json",
       "configDigest": "7d65cfd1940cbfc05b9d7bcf95a0c2ad5d6768160895d6e7c6cf49cc1c13ec38",
       "executableDigest": "6ff89ee509164d2b563927141ab8be05719bfe290f2e1f4af87635f3c739ee24",
       "exitCode": 0,
@@ -23,7 +23,7 @@
       "version": "4.5.1"
     },
     {
-      "artifactRef": "runs/20261230T122353Z-44e692a/scanners/osv.sarif",
+      "artifactRef": "runs/20261230T124657Z-72f0e68/scanners/osv.sarif",
       "configDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "executableDigest": "bc98e15319ed0d515e3f9235287ba53cdc5535d576d24fd573978ecfe9ab92dc",
       "exitCode": 1,
@@ -32,7 +32,7 @@
       "version": "2.3.8"
     },
     {
-      "artifactRef": "runs/20261230T122353Z-44e692a/scanners/semgrep.sarif",
+      "artifactRef": "runs/20261230T124657Z-72f0e68/scanners/semgrep.sarif",
       "configDigest": "2a5c4e093eeb93fc27cd9cc06c5af3d591e16649e81b4522a111d06bc77e7375",
       "executableDigest": "5850468583fa26f8db942c83cf617375ee3c6db534739b16ede7f0ed7d0d8d5d",
       "exitCode": 1,
@@ -43,8 +43,8 @@
   ],
   "schemaVersion": "1.1.0",
   "severityMappingVersion": "sev-map-v1",
-  "sourceCommit": "44e692a12b6e994dff7f4439bfc80f96f25da0a9",
+  "sourceCommit": "72f0e68b1a81f7f2634fcce6e60c166516d3e4d1",
   "sourceRepo": "mbaliga/assay",
   "status": "complete",
-  "statusRef": "runs/20261230T122353Z-44e692a/status.json"
+  "statusRef": "runs/20261230T124657Z-72f0e68/status.json"
 }
