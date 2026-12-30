@@ -316,6 +316,12 @@
        }
       },
       {
+       "id": "assay-url-credentials",
+       "shortDescription": {
+        "text": "A user name and password written into a URL."
+       }
+      },
+      {
        "id": "atlassian-api-token",
        "shortDescription": {
         "text": "Detected an Atlassian API token, posing a threat to project management and collaboration tool security and data confidentiality."
@@ -1551,6 +1557,40 @@
    "results": [
     {
      "message": {
+      "text": "sidekiq-secret has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/src/test/FakeCredentialsTest.kt."
+     },
+     "ruleId": "sidekiq-secret",
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "/home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/src/test/FakeCredentialsTest.kt"
+        },
+        "region": {
+         "startLine": 11,
+         "startColumn": 28,
+         "endLine": 11,
+         "endColumn": 80,
+         "snippet": {
+          "text": "REDACTED"
+         }
+        }
+       }
+      }
+     ],
+     "partialFingerprints": {
+      "commitSha": "",
+      "email": "",
+      "author": "",
+      "date": "",
+      "commitMessage": ""
+     },
+     "properties": {
+      "tags": []
+     }
+    },
+    {
+     "message": {
       "text": "assay-committed-debug-keystore has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/app-debug/debug.keystore."
      },
      "ruleId": "assay-committed-debug-keystore",
@@ -1599,176 +1639,6 @@
          "startColumn": 0,
          "endLine": 0,
          "endColumn": 0,
-         "snippet": {
-          "text": "REDACTED"
-         }
-        }
-       }
-      }
-     ],
-     "partialFingerprints": {
-      "commitSha": "",
-      "email": "",
-      "author": "",
-      "date": "",
-      "commitMessage": ""
-     },
-     "properties": {
-      "tags": []
-     }
-    },
-    {
-     "message": {
-      "text": "sidekiq-secret has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/src/test/FakeCredentialsTest.kt."
-     },
-     "ruleId": "sidekiq-secret",
-     "locations": [
-      {
-       "physicalLocation": {
-        "artifactLocation": {
-         "uri": "/home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/src/test/FakeCredentialsTest.kt"
-        },
-        "region": {
-         "startLine": 11,
-         "startColumn": 28,
-         "endLine": 11,
-         "endColumn": 80,
-         "snippet": {
-          "text": "REDACTED"
-         }
-        }
-       }
-      }
-     ],
-     "partialFingerprints": {
-      "commitSha": "",
-      "email": "",
-      "author": "",
-      "date": "",
-      "commitMessage": ""
-     },
-     "properties": {
-      "tags": []
-     }
-    },
-    {
-     "message": {
-      "text": "assay-android-random-literal has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java."
-     },
-     "ruleId": "assay-android-random-literal",
-     "locations": [
-      {
-       "physicalLocation": {
-        "artifactLocation": {
-         "uri": "/home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java"
-        },
-        "region": {
-         "startLine": 14,
-         "startColumn": 44,
-         "endLine": 14,
-         "endColumn": 79,
-         "snippet": {
-          "text": "REDACTED"
-         }
-        }
-       }
-      }
-     ],
-     "partialFingerprints": {
-      "commitSha": "",
-      "email": "",
-      "author": "",
-      "date": "",
-      "commitMessage": ""
-     },
-     "properties": {
-      "tags": []
-     }
-    },
-    {
-     "message": {
-      "text": "assay-android-key-assignment has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java."
-     },
-     "ruleId": "assay-android-key-assignment",
-     "locations": [
-      {
-       "physicalLocation": {
-        "artifactLocation": {
-         "uri": "/home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java"
-        },
-        "region": {
-         "startLine": 14,
-         "startColumn": 34,
-         "endLine": 14,
-         "endColumn": 80,
-         "snippet": {
-          "text": "REDACTED"
-         }
-        }
-       }
-      }
-     ],
-     "partialFingerprints": {
-      "commitSha": "",
-      "email": "",
-      "author": "",
-      "date": "",
-      "commitMessage": ""
-     },
-     "properties": {
-      "tags": []
-     }
-    },
-    {
-     "message": {
-      "text": "assay-android-named-value has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java."
-     },
-     "ruleId": "assay-android-named-value",
-     "locations": [
-      {
-       "physicalLocation": {
-        "artifactLocation": {
-         "uri": "/home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java"
-        },
-        "region": {
-         "startLine": 14,
-         "startColumn": 38,
-         "endLine": 14,
-         "endColumn": 79,
-         "snippet": {
-          "text": "REDACTED"
-         }
-        }
-       }
-      }
-     ],
-     "partialFingerprints": {
-      "commitSha": "",
-      "email": "",
-      "author": "",
-      "date": "",
-      "commitMessage": ""
-     },
-     "properties": {
-      "tags": []
-     }
-    },
-    {
-     "message": {
-      "text": "assay-android-key-line-value has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java."
-     },
-     "ruleId": "assay-android-key-line-value",
-     "locations": [
-      {
-       "physicalLocation": {
-        "artifactLocation": {
-         "uri": "/home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java"
-        },
-        "region": {
-         "startLine": 14,
-         "startColumn": 38,
-         "endLine": 14,
-         "endColumn": 79,
          "snippet": {
           "text": "REDACTED"
          }
@@ -1925,6 +1795,40 @@
     },
     {
      "message": {
+      "text": "jwt has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/InsecureReleaseKotlin.kt."
+     },
+     "ruleId": "jwt",
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "/home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/InsecureReleaseKotlin.kt"
+        },
+        "region": {
+         "startLine": 23,
+         "startColumn": 33,
+         "endLine": 23,
+         "endColumn": 157,
+         "snippet": {
+          "text": "REDACTED"
+         }
+        }
+       }
+      }
+     ],
+     "partialFingerprints": {
+      "commitSha": "",
+      "email": "",
+      "author": "",
+      "date": "",
+      "commitMessage": ""
+     },
+     "properties": {
+      "tags": []
+     }
+    },
+    {
+     "message": {
       "text": "assay-android-named-value has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/InsecureReleaseKotlin.kt."
      },
      "ruleId": "assay-android-named-value",
@@ -1959,20 +1863,122 @@
     },
     {
      "message": {
-      "text": "jwt has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/InsecureReleaseKotlin.kt."
+      "text": "assay-android-named-value has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java."
      },
-     "ruleId": "jwt",
+     "ruleId": "assay-android-named-value",
      "locations": [
       {
        "physicalLocation": {
         "artifactLocation": {
-         "uri": "/home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/InsecureReleaseKotlin.kt"
+         "uri": "/home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java"
         },
         "region": {
-         "startLine": 23,
-         "startColumn": 33,
-         "endLine": 23,
-         "endColumn": 157,
+         "startLine": 14,
+         "startColumn": 38,
+         "endLine": 14,
+         "endColumn": 79,
+         "snippet": {
+          "text": "REDACTED"
+         }
+        }
+       }
+      }
+     ],
+     "partialFingerprints": {
+      "commitSha": "",
+      "email": "",
+      "author": "",
+      "date": "",
+      "commitMessage": ""
+     },
+     "properties": {
+      "tags": []
+     }
+    },
+    {
+     "message": {
+      "text": "assay-android-key-line-value has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java."
+     },
+     "ruleId": "assay-android-key-line-value",
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "/home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java"
+        },
+        "region": {
+         "startLine": 14,
+         "startColumn": 38,
+         "endLine": 14,
+         "endColumn": 79,
+         "snippet": {
+          "text": "REDACTED"
+         }
+        }
+       }
+      }
+     ],
+     "partialFingerprints": {
+      "commitSha": "",
+      "email": "",
+      "author": "",
+      "date": "",
+      "commitMessage": ""
+     },
+     "properties": {
+      "tags": []
+     }
+    },
+    {
+     "message": {
+      "text": "assay-android-random-literal has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java."
+     },
+     "ruleId": "assay-android-random-literal",
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "/home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java"
+        },
+        "region": {
+         "startLine": 14,
+         "startColumn": 44,
+         "endLine": 14,
+         "endColumn": 79,
+         "snippet": {
+          "text": "REDACTED"
+         }
+        }
+       }
+      }
+     ],
+     "partialFingerprints": {
+      "commitSha": "",
+      "email": "",
+      "author": "",
+      "date": "",
+      "commitMessage": ""
+     },
+     "properties": {
+      "tags": []
+     }
+    },
+    {
+     "message": {
+      "text": "assay-android-key-assignment has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java."
+     },
+     "ruleId": "assay-android-key-assignment",
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "/home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java"
+        },
+        "region": {
+         "startLine": 14,
+         "startColumn": 34,
+         "endLine": 14,
+         "endColumn": 80,
          "snippet": {
           "text": "REDACTED"
          }

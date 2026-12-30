@@ -137,14 +137,6 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "1cfddad6caddb149e4929d68c93146b1601d4b04e7257dd32a30619dbca257af",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.backend.admin-key-in-client",
-      "scanner": "semgrep",
-      "severity": "SEV2"
-    },
-    {
       "findingFingerprint": "1e91f753ebc494ba5f61bac1666f8d780a49c2b214f90888c7505c940eaa10c2",
       "lifecycle": "detected",
       "provingId": null,
@@ -329,6 +321,22 @@
       "severity": "SEV2"
     },
     {
+      "findingFingerprint": "4394cf0aca5f4110419063efc49def5aefd1f1542d425caeb8183e6d9861b661",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle.signing-password-fallback",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "47c65ed5215292984d6b11eac22056382e2fd0ed3a8bfda8750b9cb8b350310e",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.backend.admin-key-in-client",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
       "findingFingerprint": "4ad4ecc2bfa795506cc677087e3b350c4a1b5521aadbbe362d7f075369ceae50",
       "lifecycle": "detected",
       "provingId": null,
@@ -478,14 +486,6 @@
       "provingId": null,
       "ruleId": "CVE-2020-14061",
       "scanner": "osv",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "70fdecb693798f167ef12be8050e4960346e5835ff8ef9bc96ccf547718fe745",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.gradle.signing-password-fallback",
-      "scanner": "semgrep",
       "severity": "SEV2"
     },
     {
@@ -897,6 +897,14 @@
       "severity": "SEV2"
     },
     {
+      "findingFingerprint": "bfd0cf004eb15f8bd0f35e902ecfedcdd3f07d842e50d50f5bd34f09469d0acd",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "android_hardcoded",
+      "scanner": "mobsf",
+      "severity": "SEV3"
+    },
+    {
       "findingFingerprint": "c0b491ef9cff1395feca716b362c4e7ad2f28892bc818b02f3fc641d828e5ca6",
       "lifecycle": "detected",
       "provingId": null,
@@ -921,14 +929,6 @@
       "severity": "SEV1"
     },
     {
-      "findingFingerprint": "c80e4d444942aed0f74ec3121755fc8ea5513f154d53c637d388ac1f0688ae11",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "android_webview",
-      "scanner": "mobsf",
-      "severity": "SEV3"
-    },
-    {
       "findingFingerprint": "c83543eea6c5476671f02daa8985db22751d72f0cb4dca3c6f6920192cf711a7",
       "lifecycle": "detected",
       "provingId": null,
@@ -942,6 +942,14 @@
       "provingId": null,
       "ruleId": "assay.android.manifest-test-only",
       "scanner": "semgrep",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "c9a55104a6c210354d5585990e81cf9fcb2d28724edbfbccbf2088f54701fc7b",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "android_webview",
+      "scanner": "mobsf",
       "severity": "SEV3"
     },
     {
@@ -1057,14 +1065,6 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "e1d701cd213093b096422986711cc5920c11551eb8c08dd462156cef6a8be537",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "android_hardcoded",
-      "scanner": "mobsf",
-      "severity": "SEV3"
-    },
-    {
       "findingFingerprint": "e2f5139673252fa3626abd63a76ccc8659df2a4fc245a1136c2f2dad1bf982f1",
       "lifecycle": "detected",
       "provingId": null,
@@ -1103,6 +1103,14 @@
       "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
       "scanner": "semgrep",
       "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "eab007bdcd0b72adcf22660449f184e5c5c0e6f2e6b0047c52c78cbc3580a684",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "android_webview",
+      "scanner": "mobsf",
+      "severity": "SEV3"
     },
     {
       "findingFingerprint": "ecaa5a7e0e3ebf7d8896142067a96c7330f53119562b9de9ff743d1b32fa6906",
