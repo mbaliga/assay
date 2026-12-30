@@ -4,16 +4,19 @@ import java.security.MessageDigest
 import java.text.Normalizer
 
 object Fingerprints {
-    private const val VERSION = "assay-fingerprint-v1"
+    private const val VERSION = "assay-fingerprint-v2"
 
+    /**
+     * A finding's identity: scanner, rule, file and the code (or report text) at the finding, but not its line numbers.
+     * A line added above an accepted finding leaves it the same finding, so an acceptance or a "not a secret" mark
+     * keeps applying until the code there changes. The same code twice in one file is one finding.
+     */
     fun finding(scanner: Scanner, ruleId: String, location: Location, context: String): String {
         val canonical = listOf(
             VERSION,
             scanner.wireName,
             normalize(ruleId).lowercase(),
             normalizePath(location.file),
-            location.startLine.toString(),
-            location.endLine.toString(),
             normalize(Redaction.sanitize(context)),
         ).joinToString("\u001f")
         return sha256(canonical.toByteArray(Charsets.UTF_8))

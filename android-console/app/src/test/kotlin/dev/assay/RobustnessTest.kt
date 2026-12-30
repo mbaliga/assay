@@ -258,22 +258,24 @@ class RobustnessTest {
         val sarif = FindingsFixtures.sarif(keep = { false })
         val index = FindingsParser.parseIndex(FindingsFixtures.index(sarif, "run-1"))
         val clean = FindingsSnapshot(index, FindingsParser.parseFindings(sarif, index), null, null, "abc", scanners = ScannerCoverage.ALL)
+        // Judged on a day within a week of the fixture's run, so the result's age is never the reason it is not Ready.
+        fun ConsoleViewModel.verdictOn(t: TargetState) = ui.copy(today = java.time.LocalDate.parse("2026-12-21")).releaseCheck(t)
         val cache = InMemoryResultCache()
         cache.save(widget.key, CachedResult(5L, FindingsLoad.Ready(clean), null, false, true, BranchHead("main", "c".repeat(40))))
         val vm = viewModel(cache = cache)
         val t = vm.widgetState()
         assertTrue(t.fromCache && t.sourceHead != null)
-        assertEquals(Verdict.NOT_CHECKED, vm.ui.releaseCheck(t).verdict)
+        assertEquals(Verdict.NOT_CHECKED, vm.verdictOn(t).verdict)
         // Even with the head it was checked at, a kept result is not Ready until it is read again this session.
         cache.save(widget.key, CachedResult(5L, FindingsLoad.Ready(clean), null, false, true, BranchHead("main", index.sourceCommit)))
         val same = viewModel(cache = cache)
-        val kept = same.ui.releaseCheck(same.widgetState())
+        val kept = same.verdictOn(same.widgetState())
         assertEquals(Verdict.NOT_CHECKED, kept.verdict)
         assertEquals(NextStep.LOAD, kept.nextStep)
         // An older cache that never recorded the branch head is not Ready either.
         cache.save(widget.key, CachedResult(5L, FindingsLoad.Ready(clean), null, false, true, null))
         val old = viewModel(cache = cache)
-        assertEquals(Verdict.NOT_CHECKED, old.ui.releaseCheck(old.widgetState()).verdict)
+        assertEquals(Verdict.NOT_CHECKED, old.verdictOn(old.widgetState()).verdict)
     }
 
     @Test

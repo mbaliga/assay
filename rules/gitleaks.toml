@@ -108,9 +108,12 @@ keywords = ["sk"]
 [[rules]]
 id = "assay-android-xml-secret-string"
 description = "A string resource named like a key, secret, token or password holding a high-entropy value."
-regex = '''(?i)<string\s+name\s*=\s*"[^"]*(?:api[_-]?key|secret|token|password|passwd|client[_-]?key|private[_-]?key)[^"]*"[^>]*>\s*([0-9A-Za-z_+/=.-]{16,})\s*</string>'''
-entropy = 3.0
+regex = '''(?i)<string\s+name\s*=\s*"[^"]*(?:key|secret|token|password|passwd|credential|app[_-]?id)[^"]*"[^>]*>\s*([0-9A-Za-z_+/=.-]{16,})\s*</string>'''
+entropy = 2.5
 keywords = ["<string"]
+[[rules.allowlists]]
+description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
+regexes = ['''^[/.]?(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -125,8 +128,11 @@ paths = [
 id = "assay-android-buildconfig-secret"
 description = "A buildConfigField named like a key, token, secret or password holding a random-looking value."
 regex = '''(?i)buildConfigField\s*\(?\s*["']String["']\s*,\s*["'][A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|AUTH)[A-Z0-9_]*["']\s*,\s*["']\\?["']([0-9A-Za-z_+/=.:-]{16,})\\?["']["']'''
-entropy = 3.0
+entropy = 2.5
 keywords = ["buildconfigfield"]
+[[rules.allowlists]]
+description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
+regexes = ['''^[/.]?(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -137,8 +143,11 @@ paths = [
 id = "assay-android-manifest-secret"
 description = "A manifest meta-data entry named like a key, token or secret holding a random-looking value."
 regex = '''(?i)<meta-data[^>]*android:name\s*=\s*"[^"]*(?:key|token|secret|password)[^"]*"[^>]*android:value\s*=\s*"([0-9A-Za-z_+/=.:-]{16,})"'''
-entropy = 3.0
+entropy = 2.5
 keywords = ["<meta-data"]
+[[rules.allowlists]]
+description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
+regexes = ['''^[/.]?(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -149,8 +158,11 @@ paths = [
 id = "assay-android-manifest-secret-value-first"
 description = "A manifest meta-data entry (value written before name) named like a key, token or secret."
 regex = '''(?i)<meta-data[^>]*android:value\s*=\s*"([0-9A-Za-z_+/=.:-]{16,})"[^>]*android:name\s*=\s*"[^"]*(?:key|token|secret|password)[^"]*"'''
-entropy = 3.0
+entropy = 2.5
 keywords = ["<meta-data"]
+[[rules.allowlists]]
+description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
+regexes = ['''^[/.]?(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -161,8 +173,11 @@ paths = [
 id = "assay-android-placeholder-secret"
 description = "A manifestPlaceholders entry named like a key, token or secret holding a random-looking value."
 regex = '''(?i)manifestPlaceholders[^\n]*?["'][A-Za-z0-9_.]*(?:key|token|secret)[A-Za-z0-9_.]*["']\s*\]?\s*(?:to|:|=|,)\s*["']([0-9A-Za-z_+/=.:-]{16,})["']'''
-entropy = 3.0
+entropy = 2.5
 keywords = ["manifestplaceholders"]
+[[rules.allowlists]]
+description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
+regexes = ['''^[/.]?(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -173,8 +188,11 @@ paths = [
 id = "assay-android-header-secret"
 description = "An API key or bearer token written into a request header."
 regex = '''(?i)["'](?:x-api-key|api-key|apikey|x-apikey|authorization|x-auth-token|x-access-token|x-client-secret)["']\s*(?:to|:|,|=)\s*["'](?:Bearer\s+|Basic\s+|Token\s+)?([0-9A-Za-z_+/=.:-]{16,})["']'''
-entropy = 3.0
+entropy = 2.5
 keywords = ["api-key", "apikey", "authorization", "auth-token", "access-token", "client-secret"]
+[[rules.allowlists]]
+description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
+regexes = ['''^[/.]?(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -187,8 +205,11 @@ paths = [
 id = "assay-android-typed-secret"
 description = "A Kotlin constant or property named like a key, with an explicit type, holding a random value."
 regex = '''(?i)\b(?:val|var)\s+[a-z0-9_]*(?:api_?key|secret|token|passw(?:or)?d|access_?key|auth_?key|private_?key)[a-z0-9_]*\s*:\s*String\??\s*=\s*"([^"\s$\\]{16,})"'''
-entropy = 3.0
+entropy = 2.5
 keywords = ["key", "secret", "token", "passw"]
+[[rules.allowlists]]
+description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
+regexes = ['''^[/.]?(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -198,9 +219,12 @@ paths = [
 [[rules]]
 id = "assay-android-pair-secret"
 description = "A key, secret or token written as a Kotlin pair (mapOf(\"api_key\" to \"...\"))."
-regex = '''(?i)"[a-z0-9_.-]*(?:api[_-]?key|apikey|secret|token|passw(?:or)?d|authorization|access[_-]?key)[a-z0-9_.-]*"\s+to\s+"(?:Bearer\s+|Basic\s+|Token\s+)?([^"\s$\\]{16,})"'''
-entropy = 3.0
-keywords = ["key", "secret", "token", "passw", "authorization"]
+regex = '''(?i)"(?:[a-z0-9_.-]*(?:api[_-]?key|apikey|secret|token|passw(?:or)?d|authorization|access[_-]?key|app[_-]?id|app[_-]?key)[a-z0-9_.-]*|key)"\s+to\s+"(?:Bearer\s+|Basic\s+|Token\s+)?([^"\s$\\]{16,})"'''
+entropy = 2.5
+keywords = ["key", "secret", "token", "passw", "authorization", "appid", "app_id", "app-id"]
+[[rules.allowlists]]
+description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
+regexes = ['''^[/.]?(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -211,8 +235,11 @@ paths = [
 id = "assay-android-auth-header-token"
 description = "A token written into an Authorization header (Retrofit @Headers, Ktor header() or bearerAuth())."
 regex = '''(?i)(?:authorization:\s*|HttpHeaders\.Authorization\s*,\s*"|bearerAuth\(\s*")(?:(?:Bearer|Token|Basic)\s+)?([A-Za-z0-9._~+/=-]{16,})"'''
-entropy = 3.0
+entropy = 2.5
 keywords = ["authorization", "bearerauth"]
+[[rules.allowlists]]
+description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
+regexes = ['''^[/.]?(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -223,8 +250,11 @@ paths = [
 id = "assay-android-basic-credentials"
 description = "A password written into OkHttp's Credentials.basic()."
 regex = '''Credentials\.basic\(\s*[^,()]{1,80},\s*"([^"\s$\\]{8,})"'''
-entropy = 3.0
+entropy = 2.5
 keywords = ["credentials.basic"]
+[[rules.allowlists]]
+description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
+regexes = ['''^[/.]?(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -238,11 +268,11 @@ paths = [
 id = "assay-android-key-assignment"
 description = "A key, secret or token assigned a random value with a digit in it."
 regex = '''(?i)\b[a-z0-9_.]*(?:api_?key|apikey|secret|token|access_?key|app_?key|app_?id|auth_?key|client_?key)[a-z0-9_.]*["']?\s*(?::\s*String\??\s*)?[:=]\s*["']?([A-Za-z0-9_+/=-]{20,128})["']?(?:\s|$|[,;)])'''
-entropy = 3.0
+entropy = 2.5
 keywords = ["key", "secret", "token", "appid", "app_id"]
 [[rules.allowlists]]
-description = "Assay: a value with no digit is a name, a path or a placeholder, not a key"
-regexes = ['''^[A-Za-z_/+=-]+$''']
+description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
+regexes = ['''^[/.]?(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -257,11 +287,11 @@ paths = [
 id = "assay-android-call-arg-secret"
 description = "A key, secret or token passed as a call argument beside its name."
 regex = '''(?i)(?:\(\s*"(?:[a-z0-9_.-]*(?:api[_-]?key|apikey|secret|token|passw(?:or)?d|access[_-]?key|app[_-]?key|app[_-]?id|auth[_-]?key|client[_-]?key|private[_-]?key)[a-z0-9_.-]*|key)"\s*,\s*|@(?:Query|Header|Field|Path)\(\s*"(?:[a-z0-9_.-]*(?:api[_-]?key|apikey|secret|token|passw(?:or)?d|access[_-]?key|app[_-]?key|app[_-]?id|auth[_-]?key|client[_-]?key|private[_-]?key)[a-z0-9_.-]*|key)"\s*\)\s*[a-z_][a-z0-9_]*\s*:\s*String\??\s*=\s*)"([^"\s$\\]{16,})"'''
-entropy = 3.0
+entropy = 2.5
 keywords = ["key", "secret", "token", "passw", "appid", "app_id", "app-id"]
 [[rules.allowlists]]
-description = "Assay: a value with no digit is a name, a path or a placeholder, not a key"
-regexes = ['''^[A-Za-z_./+=:-]+$''']
+description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
+regexes = ['''^[/.]?(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -292,11 +322,11 @@ keywords = ["mii", "mig", "caqee"]
 id = "assay-android-url-query-secret"
 description = "A key, secret or token in a URL query string."
 regex = '''(?i)[?&](?:api[_-]?key|apikey|key|app[_-]?id|appid|app[_-]?key|access[_-]?token|auth[_-]?token|token|secret|client[_-]?secret)=([A-Za-z0-9_-]{16,128})(?:[&#"'\s]|$)'''
-entropy = 3.0
+entropy = 2.5
 keywords = ["key=", "id=", "token=", "secret="]
 [[rules.allowlists]]
-description = "Assay: a value with no digit is a name or a placeholder, not a key"
-regexes = ['''^[A-Za-z_-]+$''']
+description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
+regexes = ['''^[/.]?(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -312,8 +342,14 @@ regex = '''(?i)\b[a-z0-9_.]*(?:passw(?:or)?d|passphrase|pwd)[a-z0-9_.]*["']?\s*(
 entropy = 2.8
 keywords = ["passw", "passphrase", "pwd"]
 [[rules.allowlists]]
-description = "Assay: one lower-case, upper-case or CamelCase word is a placeholder, not a password"
-regexes = ['''^(?:[a-z_.-]+|[A-Z_.-]+|(?:[A-Z][a-z]+)+)$''']
+description = "Assay: a web address with no user name or password in it, not a password"
+regexes = ['''^[a-z][a-z0-9+.-]*://[^@]*$''']
+[[rules.allowlists]]
+description = "Assay: a validation pattern (a regex with a character class or a repeat count), not a password"
+regexes = ['''\[[A-Za-z0-9]-[A-Za-z0-9]|\{[0-9]+,[0-9]*\}|^\^''']
+[[rules.allowlists]]
+description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
+regexes = ['''^[/.]?(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -327,3 +363,48 @@ id = "assay-android-fcm-server-key"
 description = "A Firebase Cloud Messaging legacy server key."
 regex = '''\b(AAAA[A-Za-z0-9_-]{7}:APA91b[A-Za-z0-9_-]{134})(?:[^A-Za-z0-9_-]|$)'''
 keywords = ["apa91b"]
+
+# Any value written next to a key-like name, in any file: ENCRYPTION_KEY = "...", @Headers("X-Api-Key: ..."),
+# "key": "..." in JSON, key: ... in YAML, maps.key=... in a properties file, resValue("string", "tmdb_key", "..."),
+# mapOf("key" to ...), "Bearer ...". Gitleaks' own generic rule finds the same shapes but asks for more randomness
+# than about one random 32-character hex key in six has. This rule asks less, and leaves out a value made only of
+# words, short numbers and separators (a route, a preference name, a placeholder), so ordinary names do not block.
+[[rules]]
+id = "assay-android-named-value"
+description = "A random-looking value next to a key, secret, token or password name."
+regex = '''(?i)(?:key|secret|token|passw(?:or)?d|passphrase|pwd|credential|creds|app[_-]?id|bearer)[a-z0-9_.-]{0,30}(?:["']?\s*(?:={1,2}|:{1,3}=?|=>)\s*["'`]?|["']\s*(?:,|\bto\b)\s*["'`])(?:(?:Bearer|Basic|Token)\s+)?([A-Za-z0-9_+/][A-Za-z0-9_+/=.-]{15,127})(?:["'`<&]|[ \t]*(?:\r?\n|$))'''
+entropy = 2.5
+keywords = ["key", "secret", "token", "passw", "passphrase", "pwd", "credential", "creds", "appid", "app_id", "app-id", "bearer"]
+[[rules.allowlists]]
+description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
+regexes = ['''^[/.]?(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+[[rules.allowlists]]
+description = "Assay: minified third-party scripts, whose property names sit next to random-looking strings"
+paths = ['''\.min\.(?:js|mjs|css)$''']
+[[rules.allowlists]]
+description = "Assay: a Kotlin or Java reference (Type.MEMBER), not a value"
+regexes = ['''^[A-Z][A-Za-z0-9]*(?:\.[A-Z][A-Za-z0-9_]*)+$''']
+[[rules.allowlists]]
+description = "Assay: test source sets (low-confidence rule only)"
+paths = [
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+]
+
+# A key written straight into SecretKeySpec("...".toByteArray(), "AES"): a fixed encryption key in the app.
+[[rules]]
+id = "assay-android-secret-key-spec"
+description = "A fixed key passed to SecretKeySpec."
+regex = '''SecretKeySpec\(\s*"([^"\s$\\]{8,})"'''
+keywords = ["secretkeyspec"]
+[[rules.allowlists]]
+description = "Assay: test source sets (low-confidence rule only)"
+paths = [
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+]
+
+# A Discord webhook URL: anyone holding it can post to the channel.
+[[rules]]
+id = "assay-android-discord-webhook"
+description = "A Discord webhook URL."
+regex = '''(https://(?:(?:ptb|canary)\.)?discord(?:app)?\.com/api/webhooks/[0-9]{17,20}/[A-Za-z0-9_-]{60,72})'''
+keywords = ["discord"]

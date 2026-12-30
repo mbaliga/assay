@@ -249,6 +249,26 @@ jobs:
               + 'interface Tmdb { @GET("movie") fun popular(@Query("api_key") key: String = "' + hexkey() + '"): Call<Page> }\n'
               + 'const val BOT_TOKEN = "' + str(r.randint(10**8, 10**9)) + ':AA' + rnd(33) + '"\n'
               + 'const val PRIVATE_KEY = "' + bare + '"\n')
+          # Key-named values in every shape an Android app holds them, one per file so each is counted, and
+          # ordinary names, routes and preference keys that must not block.
+          named = {
+              'Enc.kt': 'private const val ENCRYPTION_KEY = "{k}"', 'Hdr.kt': '@Headers("X-Api-Key: {k}")',
+              'cfg.json': '{{ "baseUrl": "https://api.example.org", "key": "{k}" }}', 'cfg.yaml': 'service:\n  key: {k}',
+              'app.properties': 'maps.key={k}', 'Pair.kt': 'val q = mapOf("q" to city, "appid" to "{k}")',
+              'res.gradle.kts': 'resValue("string", "weather_api_key", "{k}")', 'Spec.kt': 'val s = SecretKeySpec("{k}".toByteArray(), "AES")',
+              'keys.xml': '<resources><string name="tmdb_key" translatable="false">{k}</string></resources>',
+              'Hook.kt': 'const val WEBHOOK_URL = "https://discord.com/api/webhooks/' + str(r.randint(10**17, 10**18)) + '/' + rnd(68) + '"',
+          }
+          (d / 'named').mkdir()
+          for f, t in named.items():
+              (d / 'named' / f).write_text(t.format(k=hexkey()) + '\n')
+          (d / 'routes').mkdir()
+          (d / 'routes/Routes.kt').write_text(
+              'const val REFRESH_TOKEN_ENDPOINT = "api/v1/auth/refresh-token"\nconst val CHANGE_PASSWORD_ROUTE = "settings/change-password"\n'
+              + 'const val RESET_PASSWORD = "reset_password/{token}"\nconst val SECRET_SHARED_PREFS = "secret_shared_prefs_v2"\n'
+              + 'const val API_KEY_PREF = "pref_api_key_override_v3"\nconst val KEY_ALIAS = "MyAppMasterKeyAlias2024"\n'
+              + 'const val PASSWORD_PATTERN = "[A-Za-z0-9!@#]{8,20}"\nconst val FORGOT_PASSWORD_DEEPLINK = "myapp://forgot-password"\n'
+              + 'const val EXTRA_TOKEN = "com.example.app.extra.TOKEN_V2"\nval notASecret = draft.notASecret,\n')
           (d / 'app/src/test/res/values/keys.xml').write_text('<resources><string name="test_api_key">' + rnd(32) + '</string></resources>\n')
           (d / 'expected.txt').write_text('\n'.join(keys) + '\n')
           PY
@@ -270,6 +290,9 @@ jobs:
                           ('assay-android-call-arg-secret', 'plain/Calls.kt'), ('assay-android-telegram-bot-token', 'plain/Calls.kt'),
                           ('assay-android-bare-private-key', 'plain/Calls.kt')):
               assert (rule, f) in found, ('plain key missed', rule, f)
+          for f in ('Enc.kt', 'Hdr.kt', 'cfg.json', 'cfg.yaml', 'app.properties', 'Pair.kt', 'res.gradle.kts', 'Spec.kt', 'keys.xml', 'Hook.kt'):
+              assert any(p == 'named/' + f for _, p in found), ('key-named value missed', f)
+          assert not any(p.startswith('routes/') for _, p in found), ('a name or route was flagged', [x for x in found if x[1].startswith('routes/')])
           PY
 
       - name: A scanned repository cannot silence the scanners

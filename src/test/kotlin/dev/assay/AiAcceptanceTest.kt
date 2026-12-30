@@ -261,6 +261,15 @@ fun main() {
         )
         more.forEach { check(Redaction.sanitize("x = $it") == "x = [REDACTED]") { "not redacted: ${Redaction.sanitize("x = $it")}" } }
         check(Redaction.sanitize(safe) == safe) { "sanitizing twice changes nothing" }
+        // Any key-named value that looks random, in the shapes Android code and assets hold it.
+        val hex = (1..32).map { "0123456789abcdef"[(it * 7) % 16] }.joinToString("")
+        listOf(
+            "private const val ENCRYPTION_KEY = \"$hex\"", "@Headers(\"X-Api-Key: $hex\")", "{ \"key\": \"$hex\" }",
+            "maps.key=$hex", "service:\n  key: $hex", "static final String AES_KEY = \"$hex\";",
+        ).forEach { line -> check(!Redaction.sanitize(line).contains(hex)) { "not redacted: ${Redaction.sanitize(line)}" } }
+        listOf("const val KEY_ALIAS = \"MyAppMasterKeyAlias\"", "val tokenPath = \"api/v1/auth/refresh-token\"").forEach {
+            check(Redaction.sanitize(it) == it) { "a name was redacted: ${Redaction.sanitize(it)}" }
+        }
         // Redaction runs on raw scanner JSON: it must never cut an escape in half and break the document.
         val raw = "{\"a\":\"password=abc\\\"def\\\" token=x1y2z3\\n end\",\"b\":\"storePassword \\\"pw1\\\"\",\"c\":\"secret: \",\"d\":\"x\"}"
         Json.parse(raw)

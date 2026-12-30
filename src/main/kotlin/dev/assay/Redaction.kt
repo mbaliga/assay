@@ -14,6 +14,15 @@ object Redaction {
     )
     // A value never takes a backslash: redaction runs on raw JSON and SARIF too, and dropping half of an escape such
     // as \" would break the document.
+    // Any other key-named value that looks random (16+ characters with a letter and a digit): ENCRYPTION_KEY = "...",
+    // "key": "...", maps.key=..., @Headers("X-Api-Key: ..."). Names and routes (no digit, or words only) stay readable.
+    private val keyedRandom = Regex(
+        "(?i)([A-Za-z0-9_.-]{0,40}(?:key|secret|token|bearer|app[_-]?id))([\"']?\\s*[:=]\\s*[\"']?)([A-Za-z0-9_+/=-]{16,200})",
+    )
+    private val wordPart = Regex("[a-z]+|[A-Z]+[0-9]{0,3}|[A-Z]?[a-z]+(?:[A-Z][a-z]+)*[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[a-z]{2,}[0-9]{1,2}")
+    private fun looksRandom(value: String) = value.any(Char::isDigit) && value.any(Char::isLetter) && !value.startsWith("REDACTED") &&
+        !value.split('_', '.', '/', ':', '-').filter { it.isNotEmpty() }.all { wordPart.matches(it) }
+
     // Groovy's call style: storePassword "x" / keyPassword 'x'.
     private val groovyCall = Regex("(?i)($keyName)\\s+(['\"])([^'\"\\\\\\n]{3,200}?)\\2")
     private val standalone = listOf(
@@ -33,6 +42,9 @@ object Redaction {
         Regex("https://hooks\\.slack\\.com/(?:services|workflows)/[A-Za-z0-9/_-]{20,}"),
         Regex("\\b[0-9]{8,10}:AA[0-9A-Za-z_-]{33}\\b"),
         Regex("shp(?:at|ca|pa|ss)_[a-fA-F0-9]{32}"),
+        Regex("https://(?:(?:ptb|canary)\\.)?discord(?:app)?\\.com/api/webhooks/[0-9]{17,20}/[A-Za-z0-9_-]{60,72}"),
+        Regex("AAAA[A-Za-z0-9_-]{7}:APA91b[A-Za-z0-9_-]{134}"),
+        Regex("(?:MII[A-Za-z0-9+/]{3}IBA(?:DAN|AK)|MIG[A-Za-z0-9+/]AgEAM|M[HD][A-Za-z]CAQEE)[A-Za-z0-9+/]{40,}={0,2}"),
         // A key block never holds a quote. Without that limit, a header in one JSON string and an END line in another
         // (MobSF quotes both from an app's code) matched across them, and redacting it broke the report.
         Regex("-----BEGIN PGP PRIVATE KEY BLOCK-----[^\"]*?-----END PGP PRIVATE KEY BLOCK-----"),
@@ -48,6 +60,9 @@ object Redaction {
         result = groovyCall.replace(result) { match ->
             if (match.groups[3]?.value.orEmpty().startsWith("[REDACTED")) match.value else "${match.groups[1]?.value ?: "credential"} [REDACTED]"
         }
+        result = keyedRandom.replace(result) { match ->
+            if (looksRandom(match.groupValues[3])) match.groupValues[1] + match.groupValues[2] + "[REDACTED]" else match.value
+        }
         standalone.forEach { pattern -> result = pattern.replace(result, "[REDACTED]") }
         return result
     }
@@ -56,11 +71,12 @@ object Redaction {
     fun secretKinds(text: String): List<String> =
         (assignment.findAll(text).filterNot { it.value.contains("[REDACTED") }.map { "a value assigned to ${it.groupValues[1].take(40)}" } +
             groovyCall.findAll(text).map { "a value after ${it.groupValues[1].take(40)}" } +
+            keyedRandom.findAll(text).filter { looksRandom(it.groupValues[3]) }.map { "a random-looking value named ${it.groupValues[1].takeLast(40)}" } +
             standalone.filter { it.containsMatchIn(text) }.map { "a key shaped like ${it.pattern.take(24)}" }).distinct().take(3).toList()
 
     fun containsSecret(text: String): Boolean =
         assignment.findAll(text).any { !it.value.contains("[REDACTED") } || groovyCall.containsMatchIn(text) ||
-            standalone.any { it.containsMatchIn(text) }
+            keyedRandom.findAll(text).any { looksRandom(it.groupValues[3]) } || standalone.any { it.containsMatchIn(text) }
 }
 
 /**

@@ -111,7 +111,7 @@ fun main() {
 
     // Real-shaped Gitleaks 8.30.1 SARIF from `gitleaks dir`: no level on the result or rule, and the
     // commit fields in partialFingerprints are empty because dir mode reads the tree, not history.
-    fun gitleaksSarif(rule: String, file: String) = """{"${'$'}schema":"https://json.schemastore.org/sarif-2.1.0.json","version":"2.1.0","runs":[{"tool":{"driver":{"name":"gitleaks","semanticVersion":"v8.30.1","informationUri":"https://github.com/gitleaks/gitleaks","rules":[{"id":"$rule","shortDescription":{"text":"$rule"}}]}},"results":[{"message":{"text":"$rule has detected secret for file $file."},"ruleId":"$rule","locations":[{"physicalLocation":{"artifactLocation":{"uri":"$file"},"region":{"startLine":7,"startColumn":18,"endLine":7,"endColumn":58,"snippet":{"text":"REDACTED"}}}}],"partialFingerprints":{"commitSha":"","email":"","author":"","date":"","commitMessage":""},"properties":{"tags":[]}}]}]}"""
+    fun gitleaksSarif(rule: String, file: String, line: Int = 7) = """{"${'$'}schema":"https://json.schemastore.org/sarif-2.1.0.json","version":"2.1.0","runs":[{"tool":{"driver":{"name":"gitleaks","semanticVersion":"v8.30.1","informationUri":"https://github.com/gitleaks/gitleaks","rules":[{"id":"$rule","shortDescription":{"text":"$rule"}}]}},"results":[{"message":{"text":"$rule has detected secret for file $file."},"ruleId":"$rule","locations":[{"physicalLocation":{"artifactLocation":{"uri":"$file"},"region":{"startLine":$line,"startColumn":18,"endLine":$line,"endColumn":58,"snippet":{"text":"REDACTED"}}}}],"partialFingerprints":{"commitSha":"","email":"","author":"","date":"","commitMessage":""},"properties":{"tags":[]}}]}]}"""
 
     test("a secret in real Gitleaks dir-mode output blocks: a provider key is SEV1, a low-confidence match SEV2") {
         val aws = Sarif.decode(Scanner.GITLEAKS, gitleaksSarif("aws-access-token", "app/src/main/Keys.kt")).single()
@@ -183,6 +183,12 @@ fun main() {
         val result = AcceptedRisk.evaluate(marked, listOf(second), today)
         check(result.accepted.isEmpty() && result.unmatched.size == 1) { "the old mark no longer applies" }
         check(second.severity == Severity.SEV2) { "and the new key blocks" }
+        // A line added above the marked value leaves it the same finding: the mark still applies.
+        write("Zq81placeholderValueFromDocs0000")
+        Files.writeString(file, "import a.B\n" + Files.readString(file))
+        val moved = GitleaksAdapter.normalize(gitleaksSarif("generic-api-key", "app/src/main/Config.kt", line = 8), repo).single()
+        check(moved.fingerprint == first.fingerprint) { "a line added above must not make a new finding" }
+        check(AcceptedRisk.evaluate(marked, listOf(moved), today).accepted.size == 1) { "the mark survives a line added above" }
         // The published context round-trips, so the fingerprint survives canonical decoding.
         check(Sarif.decodeCanonical(Sarif.encode(listOf(second))).single().fingerprint == second.fingerprint)
         // A line that cannot be read never matches an acceptance.
