@@ -114,14 +114,14 @@ object AssayWidgets {
     )
 
     fun release(c: Context, facts: WidgetFacts?, id: Int, shown: Boolean): Face {
-        empty(c, facts, R.string.w_release, R.drawable.w_question)?.let { return it }
+        empty(c, facts, R.string.w_release_top, R.drawable.w_question)?.let { return it }
         val apps = facts!!.apps
         val read = apps.filter { it.verdict != WidgetVerdict.UNREAD }
-        if (read.none { it.readAt > 0 }) return unread(c, R.string.w_release, R.drawable.w_question)
+        if (read.none { it.readAt > 0 }) return unread(c, R.string.w_release_top, R.drawable.w_question)
         val notReady = apps.filter { it.verdict == WidgetVerdict.NOT_READY }
         val notChecked = apps.filter { it.verdict == WidgetVerdict.NOT_CHECKED || it.verdict == WidgetVerdict.UNREAD }
         val wasReady = apps.filter { it.verdict == WidgetVerdict.WAS_READY }
-        val f = Face().label(c.getString(R.string.w_release)).asOf(time(c, apps.filter { it.readAt > 0 }.minOf { it.readAt })).tap(open(c, WidgetOpen.RELEASE))
+        val f = Face().label(c.getString(R.string.w_release_top)).asOf(time(c, apps.filter { it.readAt > 0 }.minOf { it.readAt })).tap(open(c, WidgetOpen.RELEASE))
             .glyph(if (notReady.isNotEmpty()) R.drawable.w_cross else if (notChecked.isNotEmpty()) R.drawable.w_question else R.drawable.w_clock)
         val lines = listOfNotNull(
             notReady.size.takeIf { it > 0 }?.let { c.getString(R.string.w_n_not_ready, it) },
@@ -184,10 +184,10 @@ object AssayWidgets {
 
     /** Counts only: this widget never has a name to hide. */
     fun findings(c: Context, facts: WidgetFacts?): Face {
-        empty(c, facts, R.string.w_findings, R.drawable.w_diamond)?.let { return it }
+        empty(c, facts, R.string.w_findings_top, R.drawable.w_diamond)?.let { return it }
         val apps = facts!!.apps
         val counted = apps.filter { it.open != null }
-        if (counted.isEmpty()) return unread(c, R.string.w_findings, R.drawable.w_diamond)
+        if (counted.isEmpty()) return unread(c, R.string.w_findings_top, R.drawable.w_diamond)
         val sev = AuditFinding.SEVERITIES.indices.map { i -> counted.sumOf { it.open!![i] } }
         val open = sev.sum()
         val left = apps.size - counted.size
@@ -195,32 +195,33 @@ object AssayWidgets {
             if (counted.any { !it.complete }) c.getString(R.string.w_part_not_checked) else null,
             if (left > 0) c.resources.getQuantityString(R.plurals.w_not_counted, left, left) else null,
         )
-        val f = Face().label(c.getString(R.string.w_findings)).glyph(R.drawable.w_diamond).asOf(time(c, counted.minOf { it.checkedAt })).tap(open(c, WidgetOpen.FINDINGS))
+        val f = Face().label(c.getString(R.string.w_findings_top)).glyph(R.drawable.w_diamond).asOf(time(c, counted.minOf { it.checkedAt })).tap(open(c, WidgetOpen.FINDINGS))
         if (open == 0 && gaps.isNotEmpty()) {
             // "0 open" on its own would claim more than was checked.
             return f.title(c.getString(R.string.w_incomplete)).body((listOf(c.getString(R.string.w_zero_in_what_ran)) + gaps).joinToString(" "))
         }
         val each = AuditFinding.SEVERITIES.mapIndexedNotNull { i, name -> if (sev[i] > 0) c.getString(R.string.w_sev, name, sev[i]) else null }.joinToString(", ")
         f.value(open.toString(), c.getString(R.string.w_unit_open)).title(c.getString(R.string.w_n_blocking, counted.sumOf { it.blocking }))
-            .body(((if (open == 0) listOf(c.getString(R.string.w_zero_open_body)) else listOf(each)) + gaps).joinToString("\n"))
-        if (open > 0) f.art(SeverityArt(sev))
+            .body(((if (open == 0) listOf(c.getString(R.string.w_zero_open_body)) else emptyList()) + gaps).joinToString("\n"))
+        // The bars are only a picture, so what they show is said in words too.
+        if (open > 0) f.art(SeverityArt(sev)).says(listOf(f.label, "${f.value} ${f.unit}", f.title, each, f.body.replace(".\n", ". ").removeSuffix("."), f.asOf).filter { it.isNotEmpty() }.joinToString(". "))
         return f
     }
 
     /** Counts only, like [findings]. */
     fun changed(c: Context, facts: WidgetFacts?): Face {
-        empty(c, facts, R.string.w_changed, R.drawable.w_diamond)?.let { return it }
+        empty(c, facts, R.string.w_changed_top, R.drawable.w_diamond)?.let { return it }
         val apps = facts!!.apps
-        if (apps.none { it.open != null }) return unread(c, R.string.w_changed, R.drawable.w_diamond)
+        if (apps.none { it.open != null }) return unread(c, R.string.w_changed_top, R.drawable.w_diamond)
         val compared = apps.filter { it.fresh != null }
-        if (compared.isEmpty()) return message(c, R.string.w_changed, R.string.w_no_compare, R.string.w_no_compare_body, R.drawable.w_diamond, WidgetOpen.CHANGES)
+        if (compared.isEmpty()) return message(c, R.string.w_changed_top, R.string.w_no_compare, R.string.w_no_compare_body, R.drawable.w_diamond, WidgetOpen.CHANGES)
         val left = apps.size - compared.size
         val body = listOfNotNull(
             // One unknown makes the sum unknown.
             if (compared.any { it.resolved == null }) c.getString(R.string.w_resolved_unknown) else c.getString(R.string.w_n_resolved, compared.sumOf { it.resolved!! }),
             if (left > 0) c.resources.getQuantityString(R.plurals.w_not_compared, left, left) else null,
         )
-        return Face().label(c.getString(R.string.w_changed)).title(c.getString(R.string.w_n_new, compared.sumOf { it.fresh!! })).body(body.joinToString("\n"))
+        return Face().label(c.getString(R.string.w_changed_top)).title(c.getString(R.string.w_n_new, compared.sumOf { it.fresh!! })).body(body.joinToString("\n"))
             .glyph(R.drawable.w_diamond).asOf(time(c, compared.minOf { it.checkedAt })).tap(open(c, WidgetOpen.CHANGES))
     }
 

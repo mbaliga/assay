@@ -141,7 +141,8 @@ class WidgetsTest {
         assertEquals("4", f.value)
         // A secret blocks whatever its severity, as in the release check.
         assertEquals("3 blocking", f.title)
-        assertEquals("SEV1 1, SEV2 1, SEV3 2\n1 app not counted.", f.body)
+        assertEquals("1 app not counted.", f.body)
+        assertTrue(f.says, f.says.contains("SEV1 1, SEV2 1, SEV3 2. 1 app not counted. Dec 2"))
         val partial = AssayWidgets.findings(c, facts(app("a", snapshot(emptyList(), completeness = "PARTIAL"))))
         assertEquals("", partial.value)
         assertEquals("Incomplete", partial.title)
@@ -158,7 +159,7 @@ class WidgetsTest {
         assertEquals("No earlier run", AssayWidgets.changed(c, facts(app("a", snapshot(listOf(one))))).title)
         val known = AssayWidgets.changed(c, facts(app("a", snapshot(listOf(one), FindingsDiff("r", setOf(one.fingerprint), 2)))))
         assertEquals("1 new", known.title)
-        assertEquals("2 resolved.", known.body)
+        assertEquals("2 resolved since the run before.", known.body)
         val unknown = AssayWidgets.changed(c, facts(app("a", snapshot(listOf(one), FindingsDiff("r", emptySet(), 2))), app("b", snapshot(listOf(one), FindingsDiff("r", emptySet(), null)))))
         assertEquals("0 new", unknown.title)
         assertTrue(unknown.body.startsWith("Resolved: not known"))

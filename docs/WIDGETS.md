@@ -7,7 +7,7 @@ Six widgets for the Android console. They show counts and states from what Assay
 | Release check | How many apps are not ready, not checked, or were ready | The release check; with one app, that app's |
 | Needs you | The Bench's list: fixes to decide, failed or partial audits, new findings, stale fixes | The Bench |
 | Open findings | Open findings by severity, and how many block a release | With one app, its findings; otherwise the Bench |
-| Since last run | New and resolved findings since the previous complete run | With one app, only its new findings; otherwise the Bench |
+| What changed | New and resolved findings since the previous complete run | With one app, only its new findings; otherwise the Bench |
 | Audits | Audits running, waiting and finished | Runs |
 | Quick start | Scan APK, New audit, Results | The file picker, Runs, the release check |
 
@@ -20,8 +20,8 @@ All resize both ways, from 110 x 40 dp up. All follow light and dark, large text
 - **Zero is not shown alone** when a scanner did not run, the engine was too old, or an app was not counted. It says "Incomplete".
 - **Resolved is "not known"** when either run was not complete.
 - **Audits are "when last read".** Assay does not follow a run by itself, so neither does the widget.
-- Open findings and Since last run are dated by when the check finished. The others are dated by when Assay read them. With several apps, the oldest date is shown.
-- Findings hidden on this phone still count as open, as in the release check. Since last run leaves them out, as the Bench does.
+- Open findings and What changed are dated by when the check finished. The others are dated by when Assay read them. With several apps, the oldest date is shown.
+- Findings hidden on this phone still count as open, as in the release check. What changed leaves them out, as the Bench does.
 
 ## Where it comes from
 

@@ -7,12 +7,17 @@
     <string name="w_needs_about">Fixes to decide, failed audits and new findings</string>
     <string name="w_findings">Open findings</string>
     <string name="w_findings_about">Open findings by severity, as counts only</string>
-    <string name="w_changed">Since last run</string>
+    <string name="w_changed">What changed</string>
     <string name="w_changed_about">Findings that are new or resolved since the run before</string>
     <string name="w_audits">Audits</string>
     <string name="w_audits_about">Audits running, waiting and finished when last read</string>
     <string name="w_quick">Quick start</string>
     <string name="w_quick_about">Scan an APK, start an audit, or open your results</string>
+
+    <!-- The quiet name at the top. Shorter than the name in the launcher's list, so large text still fits. -->
+    <string name="w_release_top">Release</string>
+    <string name="w_findings_top">Findings</string>
+    <string name="w_changed_top">Changes</string>
 
     <string name="w_when" translatable="false">%1$s, %2$s</string>
     <string name="w_pair" translatable="false">%1$s · %2$s</string>
@@ -50,7 +55,7 @@
     </plurals>
     <string name="w_nothing">Nothing</string>
     <string name="w_nothing_body">That is as far as Assay last read. Open it to check again.</string>
-    <string name="w_need_decide">%1$d to decide</string>
+    <string name="w_need_decide">Decide %1$d</string>
     <string name="w_need_failed">%1$d failed</string>
     <string name="w_need_partial">%1$d partial</string>
     <string name="w_need_new">New in %1$d</string>
@@ -73,9 +78,9 @@
         <item quantity="other">%1$d apps not counted.</item>
     </plurals>
 
-    <!-- Since last run. -->
+    <!-- What changed. -->
     <string name="w_n_new">%1$d new</string>
-    <string name="w_n_resolved">%1$d resolved.</string>
+    <string name="w_n_resolved">%1$d resolved since the run before.</string>
     <string name="w_resolved_unknown">Resolved: not known, a run was not complete.</string>
     <string name="w_no_compare">No earlier run</string>
     <string name="w_no_compare_body">Assay needs an earlier complete run to compare with.</string>
