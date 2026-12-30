@@ -267,6 +267,19 @@ jobs:
           (d / 'named').mkdir()
           for f, t in named.items():
               (d / 'named' / f).write_text(t.format(k=hexkey()) + '\n')
+          # Passwords under a pass name, passed by position to JavaMail, a Google app password and a letters-only key.
+          pw = lambda: rnd(10) + r.choice('!@#%*') + rnd(5)
+          (d / 'pw').mkdir()
+          for f, t in {
+              'SmtpPass.kt': 'const val SMTP_PASS = "{p}"', 'DbPass.kt': 'private val dbPass = "{p}"',
+              'PassPair.kt': 'val auth = mapOf("username" to "app", "pass" to "{p}")',
+              'Mail.kt': 'override fun getPasswordAuthentication() = PasswordAuthentication("me@example.com", "{p}")',
+              'Transport.kt': 't.connect("smtp.example.com", "me@example.com", "{p}")',
+              'AppPw.kt': 'const val EMAIL_PASSWORD = "{g}"',
+              'Letters.kt': 'const val API_KEY = "{l}"',
+          }.items():
+              g = ' '.join(rnd(4, string.ascii_lowercase) for _ in range(4))
+              (d / 'pw' / f).write_text(t.format(p=pw(), g=g, l=rnd(32, string.ascii_lowercase)) + '\n')
           (d / 'routes').mkdir()
           (d / 'routes/Routes.kt').write_text(
               'const val REFRESH_TOKEN_ENDPOINT = "api/v1/auth/refresh-token"\nconst val CHANGE_PASSWORD_ROUTE = "settings/change-password"\n'
@@ -276,7 +289,9 @@ jobs:
               + 'const val EXTRA_TOKEN = "com.example.app.extra.TOKEN_V2"\nval notASecret = draft.notASecret,\n'
               + 'val f = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")\nval c = Cipher.getInstance("AES/GCM/NoPadding")\n'
               + 'val keyboardHint = "settings_keyboard_layout_v2"\nval keyType = listOf("application/jwk+json")\n'
-              + 'pinner.add("example.com", "sha256/' + rnd(43) + '=")\n')
+              + 'pinner.add("example.com", "sha256/' + rnd(43) + '=")\n'
+              + 'const val PASSENGER_COUNT = "passenger_count_v2"\nval compass = "north_east_heading"\nval bypassCache = "cache_bypass_enabled"\n'
+              + 'val label = mapOf("auth" to "confirmation code")\n')
           (d / 'app/src/test/res/values/keys.xml').write_text('<resources><string name="test_api_key">' + rnd(32) + '</string></resources>\n')
           (d / 'expected.txt').write_text('\n'.join(keys) + '\n')
           PY
@@ -301,6 +316,8 @@ jobs:
           for f in ('Enc.kt', 'Hdr.kt', 'cfg.json', 'cfg.yaml', 'app.properties', 'Pair.kt', 'res.gradle.kts', 'Spec.kt', 'keys.xml', 'Hook.kt',
                     'Setter.kt', 'Builder.kt', 'Getter.java', 'Lazy.kt', 'When.kt', 'env.gradle.kts', 'extra.gradle.kts', 'Positional.kt'):
               assert any(p == 'named/' + f for _, p in found), ('key-named value missed', f)
+          for f in ('SmtpPass.kt', 'DbPass.kt', 'PassPair.kt', 'Mail.kt', 'Transport.kt', 'AppPw.kt', 'Letters.kt'):
+              assert any(p == 'pw/' + f for _, p in found), ('password missed', f)
           assert not any(p.startswith('routes/') for _, p in found), ('a name or route was flagged', [x for x in found if x[1].startswith('routes/')])
           PY
 

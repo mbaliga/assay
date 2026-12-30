@@ -146,7 +146,7 @@ description = "Assay: a number alone is an id (an app id, a sender id), not a ke
 regexes = ['''^[0-9]+$''']
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -165,7 +165,7 @@ entropy = 2.5
 keywords = ["buildconfigfield"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -180,7 +180,7 @@ entropy = 2.5
 keywords = ["<meta-data"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -195,7 +195,7 @@ entropy = 2.5
 keywords = ["<meta-data"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -210,7 +210,7 @@ entropy = 2.5
 keywords = ["manifestplaceholders"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -225,7 +225,7 @@ entropy = 2.5
 keywords = ["api-key", "apikey", "authorization", "auth-token", "access-token", "client-secret"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -242,7 +242,7 @@ entropy = 2.5
 keywords = ["key", "secret", "token", "passw"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -257,7 +257,7 @@ entropy = 2.5
 keywords = ["key", "secret", "token", "passw", "authorization", "appid", "app_id", "app-id"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -272,7 +272,7 @@ entropy = 2.5
 keywords = ["authorization", "bearerauth"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -287,7 +287,7 @@ entropy = 2.5
 keywords = ["credentials.basic"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -305,7 +305,7 @@ entropy = 2.5
 keywords = ["key", "secret", "token", "appid", "app_id"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -324,7 +324,7 @@ entropy = 2.5
 keywords = ["key", "secret", "token", "passw", "appid", "app_id", "app-id"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -359,7 +359,7 @@ entropy = 2.5
 keywords = ["key=", "id=", "token=", "secret="]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -382,7 +382,61 @@ description = "Assay: a validation pattern (a regex with a character class or a 
 regexes = ['''\[[A-Za-z0-9]-[A-Za-z0-9]|\{[0-9]+,[0-9]*\}|^\^''']
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+[[rules.allowlists]]
+description = "Assay: test source sets (low-confidence rule only)"
+paths = [
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+]
+
+# A password under a "pass" name (SMTP_PASS, dbPass, pass = ..., "pass" to ...), which the password rule's
+# passw/pwd names miss. Case-sensitive so compass, passenger and bypass are not names.
+[[rules]]
+id = "assay-android-pass-assignment"
+description = "A password under a pass name assigned a value that is not a plain word."
+regex = '''(?:^|[^A-Za-z0-9])(?:[A-Za-z0-9_.]*(?:[a-z0-9]Pass|_PASS|_pass|\.pass)|PASS|pass|Pass)(?:[_.][A-Za-z0-9_]*|[0-9]+|[A-Z][a-z][A-Za-z0-9]*)?(?:["']?\s*(?::\s*String\??\s*)?(?:={1,2}|:|=>)\s*|["']\s*(?:,|\bto\b)\s*)["']([^"'\s$\\]{8,64})["']'''
+entropy = 2.8
+keywords = ["pass"]
+[[rules.allowlists]]
+description = "Assay: a web address with no user name or password in it, not a password"
+regexes = ['''^[a-z][a-z0-9+.-]*://[^@]*$''']
+[[rules.allowlists]]
+description = "Assay: a validation pattern (a regex with a character class or a repeat count), not a password"
+regexes = ['''\[[A-Za-z0-9]-[A-Za-z0-9]|\{[0-9]+,[0-9]*\}|^\^''']
+[[rules.allowlists]]
+description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
+regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+[[rules.allowlists]]
+description = "Assay: test source sets (low-confidence rule only)"
+paths = [
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+]
+
+# A password passed by position to JavaMail (PasswordAuthentication(user, "..."), Transport.connect(host, user, "..."))
+# or to an FTP login: no name sits next to it, so the named rules cannot see it.
+[[rules]]
+id = "assay-android-positional-password"
+description = "A password passed by position to JavaMail or an FTP login."
+regex = '''(?:PasswordAuthentication\(\s*[^,()\n]{1,80},|\.connect\(\s*[^,()\n]{1,80},\s*(?:[^,()\n]{1,20},\s*)?[^,()\n]{1,80},|\.login\(\s*[^,()\n]{1,80},)\s*"([^"\n$\\]{8,64})"\s*(?:\.toCharArray\(\)\s*)?\)'''
+entropy = 2.5
+keywords = ["passwordauthentication(", ".connect(", ".login("]
+[[rules.allowlists]]
+description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
+regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+[[rules.allowlists]]
+description = "Assay: test source sets (low-confidence rule only)"
+paths = [
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+]
+
+# A Google app password (four groups of four lower-case letters), the usual way an app sends mail through Gmail, on a
+# line about a password or mail. Letters only, so every other rule reads it as a word.
+[[rules]]
+id = "assay-android-app-password"
+description = "A Google app password on a line about a password or mail."
+regex = '''(?i:pass|pwd|smtp|mail|auth)[^\n]{0,120}?["']([a-z]{16}|[a-z]{4} [a-z]{4} [a-z]{4} [a-z]{4})["']'''
+entropy = 3.0
+keywords = ["pass", "pwd", "smtp", "mail", "auth"]
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -410,7 +464,7 @@ entropy = 2.5
 keywords = ["key", "secret", "token", "passw", "passphrase", "pwd", "credential", "creds", "appid", "app_id", "app-id", "bearer"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: minified third-party scripts, whose property names sit next to random-looking strings"
 paths = ['''\.min\.(?:js|mjs|css)$''']
@@ -460,7 +514,7 @@ description = "Assay: prose and minified scripts, where key words sit beside unr
 paths = ['''\.(?:md|markdown|txt|rst|adoc|html?)$''', '''\.min\.(?:js|mjs|css)$''']
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: public material, not a key: certificate pins, public keys, image data"
 regexes = ['''^(?:sha(?:1|256)/|MIIBIjAN|MIICIjAN|MFkwEwYHKoZIzj0CAQ|MHYwEAYHKoZIzj0CAQ|iVBORw0KGgo|/9j/|R0lGOD|(?:application|text|image|audio|video|font|multipart)/)''']
@@ -483,7 +537,7 @@ path = '''\.(?:kt|kts|java|gradle)$'''
 keywords = ["key", "secret", "token", "passw", "credential", "bearer"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -521,7 +575,7 @@ description = "Assay: a name built from words and acronyms (PBKDF2WithHmacSHA256
 regexes = ['''^(?:[A-Z]{2,6}[0-9]{0,3}|[A-Z][a-z]{0,2}[aeiouy][a-z]{0,10}|[a-z]{0,2}[aeiouy][a-z]{1,10}|[a-z]{2,4}[0-9]{1,3}|[0-9]{1,4}|No|To|Of|And|With|By|In|On)+(?:[=_./:+-]+(?:[A-Z]{2,6}[0-9]{0,3}|[A-Z][a-z]{0,2}[aeiouy][a-z]{0,10}|[a-z]{0,2}[aeiouy][a-z]{1,10}|[a-z]{2,4}[0-9]{1,3}|[0-9]{1,4}|No|To|Of|And|With|By|In|On)+)*$''']
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: public material, not a key: certificate pins, public keys, image data"
 regexes = ['''^(?:sha(?:1|256)/|MIIBIjAN|MIICIjAN|MFkwEwYHKoZIzj0CAQ|MHYwEAYHKoZIzj0CAQ|iVBORw0KGgo|/9j/|R0lGOD|(?:application|text|image|audio|video|font|multipart)/)''']
@@ -564,7 +618,7 @@ description = "Assay: a name built from words and acronyms (PBKDF2WithHmacSHA256
 regexes = ['''^(?:[A-Z]{2,6}[0-9]{0,3}|[A-Z][a-z]{0,2}[aeiouy][a-z]{0,10}|[a-z]{0,2}[aeiouy][a-z]{1,10}|[a-z]{2,4}[0-9]{1,3}|[0-9]{1,4}|No|To|Of|And|With|By|In|On)+(?:[=_./:+-]+(?:[A-Z]{2,6}[0-9]{0,3}|[A-Z][a-z]{0,2}[aeiouy][a-z]{0,10}|[a-z]{0,2}[aeiouy][a-z]{1,10}|[a-z]{2,4}[0-9]{1,3}|[0-9]{1,4}|No|To|Of|And|With|By|In|On)+)*$''']
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: public material, not a key: certificate pins, public keys, image data"
 regexes = ['''^(?:sha(?:1|256)/|MIIBIjAN|MIICIjAN|MFkwEwYHKoZIzj0CAQ|MHYwEAYHKoZIzj0CAQ|iVBORw0KGgo|/9j/|R0lGOD|(?:application|text|image|audio|video|font|multipart)/)''']

@@ -95,6 +95,23 @@ fun main() {
         check(osv.severity == Severity.SEV1) { "KEV floor must win over the advisory-range downgrade" }
     }
 
+    test("every library advisory blocks whatever its CVSS score, unless the context lowers it") {
+        fun osv(score: Double?, vararg props: Pair<String, String>) = Finding(
+            Scanner.OSV, "CVE-2023-3635", "okio", Location("app/gradle.lockfile", 1), "com.squareup.okio:okio@3.3.0", SarifLevel.WARNING,
+            securitySeverity = score, properties = mapOf(*props),
+        )
+        check(osv(5.9).severity == Severity.SEV2) { "a moderate advisory (5.9) must block: ${osv(5.9).severity}" }
+        check(osv(2.0).severity == Severity.SEV2) { "a low advisory must block too" }
+        check(osv(null).severity == Severity.SEV2) { "an unscored advisory blocks" }
+        check(osv(7.5).severity == Severity.SEV2)
+        check(osv(9.8).severity == Severity.SEV1)
+        check(osv(5.9, ReleaseCheck.VERSION_PAST_ADVISORY_RANGE to "true").severity == Severity.SEV4) { "past the advisory's range" }
+        check(osv(5.9, ReleaseCheck.BUILD_TOOL_METADATA to "true").severity == Severity.SEV4) { "build-tool metadata" }
+        check(Finding(Scanner.SEMGREP, "r", "m", Location("a.kt", 1), "x", SarifLevel.WARNING, securitySeverity = 5.9).severity == Severity.SEV3) {
+            "the advisory floor is for OSV only"
+        }
+    }
+
     test("a SARIF result without a level takes its rule's defaultConfiguration level (Semgrep ERROR blocks)") {
         val raw = """{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"Semgrep OSS","rules":[
             {"id":"r.error","defaultConfiguration":{"level":"error"}},

@@ -19,7 +19,7 @@ object Redaction {
     private val keyedRandom = Regex(
         "(?i)([A-Za-z0-9_.-]{0,40}(?:key|secret|token|bearer|app[_-]?id))([\"']?\\s*[:=]\\s*[\"']?)([A-Za-z0-9_+/=-]{16,200})",
     )
-    private val wordPart = Regex("[a-z]+|[A-Z]+[0-9]{0,3}|[A-Z]?[a-z]+(?:[A-Z][a-z]+)*[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[a-z]{2,}[0-9]{1,2}")
+    private val wordPart = Regex("[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|[A-Z]?[a-z]{1,12}(?:[A-Z][a-z]{1,12})*[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[a-z]{2,12}[0-9]{1,2}")
     private fun looksRandom(value: String) = value.any(Char::isDigit) && value.any(Char::isLetter) && !value.startsWith("REDACTED") &&
         !value.split('_', '.', '/', ':', '-').filter { it.isNotEmpty() }.all { wordPart.matches(it) }
 

@@ -102,7 +102,7 @@ private fun StepWhat() {
             "Earlier commits are not scanned, so a key removed from the code but still in Git history is not found: rotate any key that was ever committed.",
     )
     CheckPoint("Android release mistakes", "A debuggable or unminified release, cleartext traffic, exported components, risky WebView and TLS code (Semgrep, 49 Android rules for Kotlin, Java and build files).")
-    CheckPoint("Vulnerable dependencies", "Known advisories in the libraries your release ships, read from Gradle even without a lockfile (OSV-Scanner).")
+    CheckPoint("Vulnerable dependencies", "Known advisories in the libraries your release ships, read from Gradle even without a lockfile (OSV-Scanner). Each one blocks until you update the library or accept it.")
     CheckPoint("The release APK itself", "What the built app really contains and asks for (MobSF), on a release build signed with a throwaway key. One APK per app: an app that ships two (free and paid flavours, a Wear OS app) reads Not checked.")
     SectionTitle("One answer per app")
     VerdictLine(Verdict.READY, "All four scanners ran and nothing blocks the release.")

@@ -379,7 +379,7 @@ fun FindingDetailScreen(
                 Text(
                     "This sends the finding's rule, file path, line and message, and the content of that file (up to 12,000 characters), to ${ModelChoices.describe(modelProvider)} so it can write a patch and a " +
                         "proving test. It uses the ASSAY_MODEL_KEY secret of ${state.target.repo.slug}. The result is only a proposal: it is tested in " +
-                        "isolation, and nothing is applied until you approve it.",
+                        "isolation, and nothing is applied until you approve it. This feature is new and has not yet been run end to end on a real app, so read the run's logs.",
                 )
             },
             confirmButton = { AssayButton("Propose a fix", onClick = { actions.confirmPropose() }, enabled = !view.busy) },
