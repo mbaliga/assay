@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.assay.widget.WidgetOpen
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -600,6 +601,9 @@ class ConsoleViewModel(
     private fun mutateView(change: (FindingsView) -> FindingsView) {
         mutate { state -> state.findingsView?.let { state.copy(findingsView = change(it)) } ?: state }
     }
+
+    /** A widget press: closes what is open and shows the screen it names. Local only; nothing is read or started. */
+    fun openFromWidget(open: WidgetOpen) = mutate { WidgetOpen.apply(open, it) }
 
     fun showOverlay(overlay: Overlay?) {
         mutate { it.copy(overlay = overlay) }

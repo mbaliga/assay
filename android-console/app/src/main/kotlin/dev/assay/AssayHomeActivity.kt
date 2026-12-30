@@ -8,12 +8,20 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.asystemofcells.crashrecovery.CrashRecovery
+import com.asystemofcells.widgetkit.WidgetKit
 import dev.assay.ui.AssayRoot
 import dev.assay.ui.AssayTheme
 import dev.assay.ui.ConsoleActions
+import dev.assay.ui.RoomJump
+import dev.assay.ui.Tab
+import dev.assay.widget.AssayWidgets
+import dev.assay.widget.WidgetOpen
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.Executors
 
@@ -147,6 +155,30 @@ class AssayHomeActivity : ComponentActivity() {
         override fun restorePro() = viewModel.restorePro()
     }
 
+    private var jump by mutableStateOf<RoomJump?>(null)
+
+    /** Opens the screen a widget press names, from a fixed list. A word that is not on it does nothing. */
+    private fun openFromWidget(intent: Intent?) {
+        val open = WidgetOpen.of(intent) ?: return
+        // One press, once: not again when Android rebuilds the screen.
+        intent?.removeExtra(WidgetKit.EXTRA_OPEN)
+        viewModel.openFromWidget(open)
+        jump = RoomJump(
+            when (open) {
+                WidgetOpen.RUNS -> Tab.RUNS
+                WidgetOpen.REPOS -> Tab.REPOS
+                else -> Tab.HOME
+            },
+            (jump?.count ?: 0) + 1,
+        )
+        if (open == WidgetOpen.SCAN) actions.pickApk()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openFromWidget(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (CrashRecovery.maybeShowRecovery(this, "Assay")) return
@@ -155,13 +187,15 @@ class AssayHomeActivity : ComponentActivity() {
         viewModel.startBilling()
         // The cell-growth loader plays once on a fresh install's first launch, never after a rotation or process restore.
         val coldStartLoader = savedInstanceState == null && viewModel.ui.firstRun
+        AssayWidgets.follow(this, viewModel) { viewModel.ui }
+        if (savedInstanceState == null) openFromWidget(intent)
         setContent {
             val ui = viewModel.ui
             AssayTheme(darkTheme = when (ui.appearance.theme) {
                 ThemeChoice.DARK -> true
                 ThemeChoice.LIGHT -> false
                 ThemeChoice.SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
-            }) { AssayRoot(ui, actions, playLoader = coldStartLoader) }
+            }) { AssayRoot(ui, actions, playLoader = coldStartLoader, jump = jump) }
         }
     }
 

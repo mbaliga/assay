@@ -45,9 +45,27 @@ class NetworkPolicyTest {
             forbidden.forEach { word -> assertTrue("$file mentions $word", !text.contains(word)) }
         }
         val manifest = File("src/main/AndroidManifest.xml").readText()
-        listOf("<service", "<receiver", "<provider").forEach {
+        listOf("<service", "<provider").forEach {
             assertTrue("manifest declares $it", !manifest.contains(it))
         }
+        // The only receivers are the home screen widgets: private, and woken by Android's widget host, a language or time
+        // zone change or an update of this app. Never by boot, connectivity, a timer or another app.
+        val receivers = Regex("<receiver[\\s\\S]*?</receiver>").findAll(manifest).map { it.value }.toList()
+        assertEquals(Regex("<receiver").findAll(manifest).count(), receivers.size)
+        assertEquals(
+            listOf("ReleaseWidget", "NeedsWidget", "FindingsWidget", "ChangedWidget", "AuditsWidget", "QuickWidget").map { ".widget.$it" },
+            receivers.map { Regex("android:name=\"(.widget.\\w+)\"").find(it)!!.groupValues[1] },
+        )
+        val wakes = setOf(
+            "android.appwidget.action.APPWIDGET_UPDATE", "android.intent.action.LOCALE_CHANGED",
+            "android.intent.action.TIMEZONE_CHANGED", "android.intent.action.MY_PACKAGE_REPLACED",
+        )
+        receivers.forEach { r ->
+            assertTrue(r.contains("android:exported=\"false\""))
+            assertEquals(wakes, Regex("<action android:name=\"([^\"]+)\"").findAll(r).map { it.groupValues[1] }.toSet())
+        }
+        File("src/main/res/xml").listFiles().orEmpty().filter { it.name.startsWith("w_") }.also { assertEquals(6, it.size) }
+            .forEach { assertTrue("${it.name} has a timer", it.readText().contains("android:updatePeriodMillis=\"0\"")) }
         assertTrue(manifest.contains("android.permission.INTERNET"))
         assertTrue("cleartext must stay off", manifest.contains("android:usesCleartextTraffic=\"false\""))
         assertTrue("backups must stay off", manifest.contains("android:allowBackup=\"false\""))
@@ -119,6 +137,22 @@ class NetworkPolicyTest {
                 assertTrue("$file references $it", !text.contains(it))
             }
         }
+    }
+
+    @Test
+    fun `widgets and what a widget press opens never reach the network`() {
+        val widgets = sources.filterKeys { it.startsWith("dev/assay/widget/") }
+        assertEquals(4, widgets.size)
+        widgets.forEach { (file, text) ->
+            (networkActions + clientApi + listOf("GitHubClient", "ConsoleViewModel", "HttpURLConnection", "java.net", "TokenStore")).forEach { name ->
+                val used = if (name == "refresh") Regex("(?<!WidgetKit\\.)\\brefresh\\(") else Regex("\\b${Regex.escape(name)}\\b")
+                assertTrue("$file mentions $name", !used.containsMatchIn(text))
+            }
+        }
+        val activity = sources.getValue("dev/assay/AssayHomeActivity.kt")
+        val press = block(activity, activity.indexOf("private fun openFromWidget"))
+        assertTrue(press.contains("viewModel.openFromWidget(open)"))
+        (networkActions + clientApi).forEach { assertTrue("a widget press reaches $it", !Regex("\\b$it\\b").containsMatchIn(press)) }
     }
 
     /** Text of the brace-delimited block that starts at or after [from] (balanced braces). */
