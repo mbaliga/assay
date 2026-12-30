@@ -75,6 +75,105 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
+                  "uri": "kotlin-fixture/gradle/release-build.gradle.kts"
+                },
+                "region": {
+                  "endLine": 7,
+                  "snippet": {
+                    "text": "REDACTED [value f30d011d6ae23473b6f9b0cf6a7db78a]"
+                  },
+                  "startLine": 7
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "assay-android-password-assignment has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/gradle/release-build.gradle.kts."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "77e5dd31b7768e5edf000057668ab442752b3f5ff9bba719bcbb1845a27381a7"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "gitleaks",
+            "ruleId": "assay-android-password-assignment",
+            "scannerName": "Gitleaks"
+          },
+          "ruleId": "assay-android-password-assignment"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/gradle/release-build.gradle.kts"
+                },
+                "region": {
+                  "endLine": 9,
+                  "snippet": {
+                    "text": "REDACTED [value 605dd36678d773f258a6420873d82791]"
+                  },
+                  "startLine": 9
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "assay-android-password-assignment has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/gradle/release-build.gradle.kts."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "6ebc60287f218e448959f3a756b4acb43ef8a2087a64ef1471cf2ceb6f62ed3b"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "gitleaks",
+            "ruleId": "assay-android-password-assignment",
+            "scannerName": "Gitleaks"
+          },
+          "ruleId": "assay-android-password-assignment"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/gradle/gradle.properties"
+                },
+                "region": {
+                  "endLine": 3,
+                  "snippet": {
+                    "text": "REDACTED [value 0695e6949255c6738c3465a5302a8c77]"
+                  },
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "assay-android-password-property has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/gradle/gradle.properties."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "f1263e30800c3a89089861ad05f0a182ac71b9a38d2495d4a931e3b89c2ee111"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "gitleaks",
+            "ruleId": "assay-android-password-property",
+            "scannerName": "Gitleaks"
+          },
+          "ruleId": "assay-android-password-property"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
                   "uri": "kotlin-fixture/keystore.properties"
                 },
                 "region": {
@@ -88,19 +187,19 @@
             }
           ],
           "message": {
-            "text": "assay-android-named-value has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/keystore.properties."
+            "text": "assay-android-password-property has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/keystore.properties."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "e50141a87985bd9b5a91cbb09bfdd1a0b23cb06a93b8ed8e07643da54752e5db"
+            "assayFingerprint/v1": "e84fdb83eb2f273e0fd47e60ddb2dc7f192837b6125b4e9ee7e36b337e2e68c0"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
             "assaySeverity": "SEV2",
             "originatingScanner": "gitleaks",
-            "ruleId": "assay-android-named-value",
+            "ruleId": "assay-android-password-property",
             "scannerName": "Gitleaks"
           },
-          "ruleId": "assay-android-named-value"
+          "ruleId": "assay-android-password-property"
         },
         {
           "level": "warning",
@@ -121,19 +220,19 @@
             }
           ],
           "message": {
-            "text": "assay-android-named-value has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/keystore.properties."
+            "text": "assay-android-password-property has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/keystore.properties."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "167cabd60a9ee8bc03d68263f696e3ff4fadd8070642ce82b07710e2f4fff321"
+            "assayFingerprint/v1": "80d305afe6734b53a30fb80a22a6c037f6c0a372028c24bfb4117cd30ebd4a0c"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
             "assaySeverity": "SEV2",
             "originatingScanner": "gitleaks",
-            "ruleId": "assay-android-named-value",
+            "ruleId": "assay-android-password-property",
             "scannerName": "Gitleaks"
           },
-          "ruleId": "assay-android-named-value"
+          "ruleId": "assay-android-password-property"
         },
         {
           "level": "warning",
@@ -2675,7 +2774,7 @@
                 "region": {
                   "endLine": 3,
                   "snippet": {
-                    "text": "UPLOAD_STORE_PASSWORD=[REDACTED]"
+                    "text": "UPLOAD_STORE_PASSWORD=[REDACTED] [around 6e62f9c6ec88aac2e39fed1a765cbf77]"
                   },
                   "startLine": 3
                 }
@@ -2686,7 +2785,7 @@
             "text": "A properties file in the repository (gradle.properties, keystore.properties, key.properties, ...) holds a signing password; anyone with the repository can sign as you. Move it to ~/.gradle/gradle.properties or the CI secret store."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "c0b491ef9cff1395feca716b362c4e7ad2f28892bc818b02f3fc641d828e5ca6"
+            "assayFingerprint/v1": "026e6d8f6d5ccb8f22cc3ec9d5fe11d48bd374512aa756910dad58b6e7ffb80d"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -2709,7 +2808,7 @@
                 "region": {
                   "endLine": 1,
                   "snippet": {
-                    "text": "storePassword=[REDACTED]"
+                    "text": "storePassword=[REDACTED] [around 36ecfd8bf58302f71809a63cc0b58fb4]"
                   },
                   "startLine": 1
                 }
@@ -2720,7 +2819,7 @@
             "text": "A properties file in the repository (gradle.properties, keystore.properties, key.properties, ...) holds a signing password; anyone with the repository can sign as you. Move it to ~/.gradle/gradle.properties or the CI secret store."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "f75fb3bb96e52b2dc324b6cfa782d20da780f49d84ac8aef455f30b981af6845"
+            "assayFingerprint/v1": "58f6164445db23ec62fff115879a430609db9c8a4512b40e38feb95f45768d15"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -2743,7 +2842,7 @@
                 "region": {
                   "endLine": 2,
                   "snippet": {
-                    "text": "keyPassword=[REDACTED]"
+                    "text": "keyPassword=[REDACTED] [around 36ecfd8bf58302f71809a63cc0b58fb4]"
                   },
                   "startLine": 2
                 }
@@ -2754,7 +2853,7 @@
             "text": "A properties file in the repository (gradle.properties, keystore.properties, key.properties, ...) holds a signing password; anyone with the repository can sign as you. Move it to ~/.gradle/gradle.properties or the CI secret store."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "fa70d2c9b1778691051abfb1bc8474078c5e5e2bf89f1f96b5a9d2ef8174b188"
+            "assayFingerprint/v1": "55b62e322e1629c87b772e1ad9bacdd8deee468f3b4a9b41a461433e59f9f8ff"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -2777,7 +2876,7 @@
                 "region": {
                   "endLine": 14,
                   "snippet": {
-                    "text": "        release {\n            minifyEnabled false\n            debuggable true"
+                    "text": "        release {\n            minifyEnabled false\n            debuggable true [around 839e27cce1d1791fd54cefae0ecde411]"
                   },
                   "startLine": 12
                 }
@@ -2788,7 +2887,7 @@
             "text": "The release build type sets debuggable true; anyone with the APK can attach a debugger."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "f45f206104eda49db478ebfe06bacba4b2bb4d54e65d2fb5018062a24fa34f06"
+            "assayFingerprint/v1": "7ea8bb7867c9f0184749f860ea0592c80b028a08ee005e7deddab4cefa30b3ba"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -2811,7 +2910,7 @@
                 "region": {
                   "endLine": 13,
                   "snippet": {
-                    "text": "        release {\n            minifyEnabled false"
+                    "text": "        release {\n            minifyEnabled false [around 839e27cce1d1791fd54cefae0ecde411]"
                   },
                   "startLine": 12
                 }
@@ -2822,7 +2921,7 @@
             "text": "The release build type sets minifyEnabled false, so R8 neither shrinks nor obfuscates the shipped code."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "20d134bb276d532171f64711f15a6fbf67cb8f3ec0698b06d220648c5cf2c3bf"
+            "assayFingerprint/v1": "76216af914852c273da09833d3c6bd02d24588b83035eff458c4165cae8282a7"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -2845,7 +2944,7 @@
                 "region": {
                   "endLine": 6,
                   "snippet": {
-                    "text": "            storePassword [REDACTED]"
+                    "text": "            storePassword [REDACTED] [around bc378733bd213059e69f7bbcbca05096]"
                   },
                   "startLine": 6
                 }
@@ -2856,7 +2955,7 @@
             "text": "A signing password is written into the build file; anyone with the repository can sign as you. Read it from an environment variable or a file outside the repository."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "d7d08c3f002832ada5e0d0836c1946b232b7d96159dee6872a60cd7ee5ebe846"
+            "assayFingerprint/v1": "553861e7af185703b5273993f124fc28547da409447b6f3f30d01ca2cb46ced0"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -2879,7 +2978,7 @@
                 "region": {
                   "endLine": 8,
                   "snippet": {
-                    "text": "            keyPassword [REDACTED]"
+                    "text": "            keyPassword [REDACTED] [around b3a1a412b78ac627d101657b7b2f219b]"
                   },
                   "startLine": 8
                 }
@@ -2890,7 +2989,7 @@
             "text": "A signing password is written into the build file; anyone with the repository can sign as you. Read it from an environment variable or a file outside the repository."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "9409580742c576a99f2094da56d8e4c864bd4d9e9790c56126bc9c441819f09d"
+            "assayFingerprint/v1": "e694a03b86ee3db881def7f24636861fe9769b48cf86fcb39d0a4dbd33bc4eb2"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -2913,7 +3012,7 @@
                 "region": {
                   "endLine": 16,
                   "snippet": {
-                    "text": "            isDebuggable = true"
+                    "text": "            isDebuggable = true [around 969d3c30ea02bc47d8f93e593a0a62b1]"
                   },
                   "startLine": 16
                 }
@@ -2924,7 +3023,7 @@
             "text": "The release build type sets isDebuggable = true; anyone with the APK can attach a debugger."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "010886de0c320e2f54ada92849145f451fda117fc3e702988eda974308921575"
+            "assayFingerprint/v1": "8a54c72a65152f2937012edb88f686e973bef2cc5a87dc91e743d5bf04d491b5"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -2947,7 +3046,7 @@
                 "region": {
                   "endLine": 15,
                   "snippet": {
-                    "text": "            isMinifyEnabled = false"
+                    "text": "            isMinifyEnabled = false [around fad7f377c72d1bf33d07e2eed11ced72]"
                   },
                   "startLine": 15
                 }
@@ -2958,7 +3057,7 @@
             "text": "The release build type sets isMinifyEnabled = false, so R8 neither shrinks nor obfuscates the shipped code."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "95c80bef008c380e28bd18f590e91605fceeda93b70f947437948ce85fbd0230"
+            "assayFingerprint/v1": "8a64e9bd2e25f242ea1b9236293dcefff650b84633356df7c3340e5367ab38b2"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -2981,7 +3080,7 @@
                 "region": {
                   "endLine": 17,
                   "snippet": {
-                    "text": "            signingConfig = signingConfigs.getByName(\"debug\")"
+                    "text": "            signingConfig = signingConfigs.getByName(\"debug\") [around 0975178946e51f60de8a401dda36db0f]"
                   },
                   "startLine": 17
                 }
@@ -2992,7 +3091,7 @@
             "text": "The release build is signed with the debug key. Google Play rejects it, and users who install it cannot update to a build signed with your real key."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "4ad4ecc2bfa795506cc677087e3b350c4a1b5521aadbbe362d7f075369ceae50"
+            "assayFingerprint/v1": "867c16427d09370a4405eba315023cc0c6f9f80577569633c992b71e3e536a3e"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3015,7 +3114,7 @@
                 "region": {
                   "endLine": 7,
                   "snippet": {
-                    "text": "            storePassword=[REDACTED]"
+                    "text": "            storePassword=[REDACTED] [around dc41b87efbb8f11959c8789acb5024f0]"
                   },
                   "startLine": 7
                 }
@@ -3026,7 +3125,7 @@
             "text": "A signing password is written into the build file; anyone with the repository can sign as you. Read it from an environment variable or a file outside the repository."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "43067377478bbda6c9f3cc5183a877dad1ac03ebe03c0ca9cae9e565f05ed912"
+            "assayFingerprint/v1": "65eacea3af4848c718ad82cdb56fa487c7f00516d54ae74b9fb78f9d51555409"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3049,7 +3148,7 @@
                 "region": {
                   "endLine": 9,
                   "snippet": {
-                    "text": "            keyPassword=[REDACTED]"
+                    "text": "            keyPassword=[REDACTED] [around 46b0aa638dd74a619b95b9c82c9390e8]"
                   },
                   "startLine": 9
                 }
@@ -3060,7 +3159,7 @@
             "text": "A signing password is written into the build file; anyone with the repository can sign as you. Read it from an environment variable or a file outside the repository."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "0e0cd613796031873f9df1203889d8dace1d92b49cef83f883c7723772ce71ae"
+            "assayFingerprint/v1": "e07525261383db92d022a92f57df4b344f6a9cf96be6674bc5d8a1f151d6f2e7"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3083,7 +3182,7 @@
                 "region": {
                   "endLine": 10,
                   "snippet": {
-                    "text": "            storePassword=[REDACTED]\"ASSAY_SAMPLE_STORE_PASSWORD\") ?: \"[REDACTED]\""
+                    "text": "            storePassword=[REDACTED]\"ASSAY_SAMPLE_STORE_PASSWORD\") ?: \"[REDACTED]\" [around 483b23ac5dccfe5e3d0dc36c332b6181]"
                   },
                   "startLine": 10
                 }
@@ -3094,7 +3193,7 @@
             "text": "A signing password is written into the build file as a fallback (used when the variable or property is missing); anyone with the repository can sign as you. Fail the build instead when the password is not set."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "4394cf0aca5f4110419063efc49def5aefd1f1542d425caeb8183e6d9861b661"
+            "assayFingerprint/v1": "12673244d4b65421a9ff29c5108bbc9f0f468dc05e94ebae33bf9203a32695a9"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3117,7 +3216,7 @@
                 "region": {
                   "endLine": 23,
                   "snippet": {
-                    "text": "        HttpsURLConnection.setDefaultHostnameVerifier((host, session) -> true);"
+                    "text": "        HttpsURLConnection.setDefaultHostnameVerifier((host, session) -> true); [around d7b887225f30a8c43679df188a91fb75]"
                   },
                   "startLine": 23
                 }
@@ -3128,7 +3227,7 @@
             "text": "The hostname verifier accepts every host, so TLS can be intercepted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "a900fb3ae3f2734fd0e1b3b2097f2907d0aa366269b92165b9e4c8b95d59e255"
+            "assayFingerprint/v1": "4b00267f980ead3fedf74c13035b380ffa7cb9c3b74565fa8ca997471eca4ef9"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3151,7 +3250,7 @@
                 "region": {
                   "endLine": 44,
                   "snippet": {
-                    "text": "        PendingIntent.getActivity(ctx, 1, open, PendingIntent.FLAG_MUTABLE);"
+                    "text": "        PendingIntent.getActivity(ctx, 1, open, PendingIntent.FLAG_MUTABLE); [around fedb12ab9b77081ca32ead94b27bc4e7]"
                   },
                   "startLine": 44
                 }
@@ -3162,7 +3261,7 @@
             "text": "A mutable PendingIntent wraps an implicit Intent; the app that receives it can redirect it to your private components. Use an explicit Intent or FLAG_IMMUTABLE."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "154ecdc5c07a77c2bb8377da45ec3bdd906e275e5a3091dfadb5dfcfc5b80bab"
+            "assayFingerprint/v1": "fcd64eb1dc782d5e8157356cc98691c74cd07038eb33d4d2e61c51d691fdd125"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3185,7 +3284,7 @@
                 "region": {
                   "endLine": 11,
                   "snippet": {
-                    "text": "        return PendingIntent.getActivity(ctx, 0, new Intent(Intent.ACTION_VIEW, Uri.parse(\"https://x\")), PendingIntent.FLAG_MUTABLE); // finding"
+                    "text": "        return PendingIntent.getActivity(ctx, 0, new Intent(Intent.ACTION_VIEW, Uri.parse(\"https://x\")), PendingIntent.FLAG_MUTABLE); // finding [around 781e8505d61c0d234d877f74fcc42131]"
                   },
                   "startLine": 11
                 }
@@ -3196,7 +3295,7 @@
             "text": "A mutable PendingIntent wraps an implicit Intent; the app that receives it can redirect it to your private components. Use an explicit Intent or FLAG_IMMUTABLE."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "e96e0dce4d696086cdb080dcb95cef808a312f37d395c17232377fd21693de4d"
+            "assayFingerprint/v1": "3a7ea9edc0efe1ea16aabe2bbc94894fb16888feca72515e16269ded2d9180ad"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3219,7 +3318,7 @@
                 "region": {
                   "endLine": 16,
                   "snippet": {
-                    "text": "        return PendingIntent.getBroadcast(ctx, 0, i, PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT); // finding"
+                    "text": "        return PendingIntent.getBroadcast(ctx, 0, i, PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT); // finding [around 6d2c8ca558a5800d57e22aeb0282b858]"
                   },
                   "startLine": 16
                 }
@@ -3230,7 +3329,7 @@
             "text": "A mutable PendingIntent wraps an implicit Intent; the app that receives it can redirect it to your private components. Use an explicit Intent or FLAG_IMMUTABLE."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "5f812447040f510f705f285f4cec67ea088292a1f492a19953a4c3cace900871"
+            "assayFingerprint/v1": "72a8b30ddd693a464534469da8484d49bfac1d1f6bb7fc943980d133c0a07f3b"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3253,7 +3352,7 @@
                 "region": {
                   "endLine": 18,
                   "snippet": {
-                    "text": "        public void checkServerTrusted(X509Certificate[] chain, String auth) {}"
+                    "text": "        public void checkServerTrusted(X509Certificate[] chain, String auth) {} [around d2b8d36886955bf4d4dc7ed71f2fb3c0]"
                   },
                   "startLine": 18
                 }
@@ -3264,7 +3363,7 @@
             "text": "checkServerTrusted accepts every certificate, so TLS can be intercepted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "5824f493bb27c121aec5079d9e8d8e31913b2961ea9d14e9c803550d2f8cb1cb"
+            "assayFingerprint/v1": "b7f33b473abd20adabd41342452cce487b8292c3d0453500ed2efc9017036597"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3287,7 +3386,7 @@
                 "region": {
                   "endLine": 25,
                   "snippet": {
-                    "text": "        Cipher.getInstance(\"AES/ECB/PKCS5Padding\");"
+                    "text": "        Cipher.getInstance(\"AES/ECB/PKCS5Padding\"); [around 7e7190232e51b17bf493bb540a7f0d7c]"
                   },
                   "startLine": 25
                 }
@@ -3298,7 +3397,7 @@
             "text": "ECB mode, DES or RC4 do not protect data; use AES/GCM."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "01f3eb1f699ee811c97dd007968d22e600a7d24a03b2e4e40c2a5699ca3d6434"
+            "assayFingerprint/v1": "3e5e18777feabe247b59654c5ba641307188873023d8095ee4aed86df9d3d1d9"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3321,7 +3420,7 @@
                 "region": {
                   "endLine": 24,
                   "snippet": {
-                    "text": "        web.getSettings().setAllowUniversalAccessFromFileURLs(true);"
+                    "text": "        web.getSettings().setAllowUniversalAccessFromFileURLs(true); [around 1371fa63f31fc399d264ca14b2f022d6]"
                   },
                   "startLine": 24
                 }
@@ -3332,7 +3431,7 @@
             "text": "WebView lets file:// pages read other files or any origin; a loaded page can read app data."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "5301068216c99211561241cff987eaec7dabe5f905220b0e4c9766e6b53868ae"
+            "assayFingerprint/v1": "90bf391c61903beca82ce3b95b31fa5483d74b38fb65103b674c9aca833fcafb"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3355,7 +3454,7 @@
                 "region": {
                   "endLine": 36,
                   "snippet": {
-                    "text": "        web.loadUrl(target);"
+                    "text": "        web.loadUrl(target); [around 4ed4a3dba3e1eb3059747639ada2cc71]"
                   },
                   "startLine": 36
                 }
@@ -3366,7 +3465,7 @@
             "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "bc9f5082f29d522b79a9760349cd2db0d69929e23d9157bf891f3bc5e7aca058"
+            "assayFingerprint/v1": "2caee89b3fbfde769a3e5c2eb37ed8490ab13b969171b59fab35cfa7270c15d4"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3389,7 +3488,7 @@
                 "region": {
                   "endLine": 29,
                   "snippet": {
-                    "text": "                handler.proceed();"
+                    "text": "                handler.proceed(); [around 2234d7cee85ccd1cd13f201fad4ef31e]"
                   },
                   "startLine": 29
                 }
@@ -3400,7 +3499,7 @@
             "text": "onReceivedSslError calls proceed(), so the WebView accepts any certificate and TLS can be intercepted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "34af2ba5785ea49a69941272e43e9e90ff8c852f2e5c9d58120179d3303f38d7"
+            "assayFingerprint/v1": "f2a3520a298d73180ca4f2bb72c3881af2ceab85f74361e863005cd3de0cfe66"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3423,7 +3522,7 @@
                 "region": {
                   "endLine": 37,
                   "snippet": {
-                    "text": "        activity.openFileOutput(\"shared.txt\", Context.MODE_WORLD_READABLE).close();"
+                    "text": "        activity.openFileOutput(\"shared.txt\", Context.MODE_WORLD_READABLE).close(); [around 255a6c26ed7c32dc8b63160517384b52]"
                   },
                   "startLine": 37
                 }
@@ -3434,7 +3533,7 @@
             "text": "World-readable or world-writable files can be read or changed by any app."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "1604619d99f86c6c74e58089fbd24ce6acf9f32f1760bccf84fb4d30803bb580"
+            "assayFingerprint/v1": "72ff3ada234f3cba27dbfeb0e5da23e92661139ac6a5614ca1a42af0b4971850"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3457,7 +3556,7 @@
                 "region": {
                   "endLine": 47,
                   "snippet": {
-                    "text": "        send(URL(\"http://api.assaysample.example.net/login\"), token)"
+                    "text": "        send(URL(\"http://api.assaysample.example.net/login\"), token) [around f1771e6b751a2c57a2675c07958e0774]"
                   },
                   "startLine": 47
                 }
@@ -3468,7 +3567,7 @@
             "text": "A hard-coded http:// endpoint sends traffic unencrypted. Use https:// unless this host is deliberately local."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "99c59a4457bfa18a06ae54f159cbce9330fa5a3d4d37c2e157c58a7f524795a9"
+            "assayFingerprint/v1": "c25224ffa4f64505208bccdd095f43d1be809ff330272a99712f53baa8cdd011"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3491,7 +3590,7 @@
                 "region": {
                   "endLine": 53,
                   "snippet": {
-                    "text": "    fun plugin(path: String) = DexClassLoader(path, context.cacheDir.path, null, javaClass.classLoader)"
+                    "text": "    fun plugin(path: String) = DexClassLoader(path, context.cacheDir.path, null, javaClass.classLoader) [around 86410fc740eac683cfb6a1cef9de97c8]"
                   },
                   "startLine": 53
                 }
@@ -3502,7 +3601,7 @@
             "text": "Code is loaded at run time from a file (DexClassLoader); if that file can be replaced, so can your code. Google Play also restricts this."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "d51e04226e0baada44af2b2a4e9594ad4d76b5265b76962f178cb8f17a2d2371"
+            "assayFingerprint/v1": "f3540ca75a59d024e27f3e1f89d773a6efed8f36e79ce6fb5beee3a1ca13c9ca"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3525,7 +3624,7 @@
                 "region": {
                   "endLine": 61,
                   "snippet": {
-                    "text": "val objectVerifier = object : HostnameVerifier { override fun verify(hostname: String?, session: SSLSession?) = true } // finding"
+                    "text": "val objectVerifier = object : HostnameVerifier { override fun verify(hostname: String?, session: SSLSession?) = true } // finding [around 94a1928c24f8b47276978cdb04e1beb1]"
                   },
                   "startLine": 61
                 }
@@ -3536,7 +3635,7 @@
             "text": "The hostname verifier accepts every host, so TLS can be intercepted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "987029739ba6d084ef28fa1d397e887de690bbcad1c2c48f2ab6a1ab502dc642"
+            "assayFingerprint/v1": "4106eedf5a67a7c5120c680171232fbf79a74036ac05acc93cbd71d57443231d"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3559,7 +3658,7 @@
                 "region": {
                   "endLine": 66,
                   "snippet": {
-                    "text": "    override fun verify(hostname: String?, session: SSLSession?): Boolean { // finding\n        return true\n    }"
+                    "text": "    override fun verify(hostname: String?, session: SSLSession?): Boolean { // finding\n        return true\n    } [around 7f9d69fc53a7512a1687500b7f1ee7b6]"
                   },
                   "startLine": 64
                 }
@@ -3570,7 +3669,7 @@
             "text": "The hostname verifier accepts every host, so TLS can be intercepted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "304093fe2e741fa53cfbbf073c6b3643d9b05777ada06e5e824ebe035beb7603"
+            "assayFingerprint/v1": "4fb72dee169839d364960966cf1ea6c610028d2252259d96144bc4765e2b416a"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3593,7 +3692,7 @@
                 "region": {
                   "endLine": 70,
                   "snippet": {
-                    "text": "    override fun verify(hostname: String, session: SSLSession): Boolean = true // finding"
+                    "text": "    override fun verify(hostname: String, session: SSLSession): Boolean = true // finding [around 3cf31ddf89edb7d68a9b5323b56768db]"
                   },
                   "startLine": 70
                 }
@@ -3604,7 +3703,7 @@
             "text": "The hostname verifier accepts every host, so TLS can be intercepted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "686e8cdf49e7d807d71f27f97f2380110817f43f7e15cbc63ffec2acb6793061"
+            "assayFingerprint/v1": "99d164908e9ac5f391f8f260e7b381fe40730b72579e68050e16b9e124b70550"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3627,7 +3726,7 @@
                 "region": {
                   "endLine": 24,
                   "snippet": {
-                    "text": "    fun anyHost() = HttpsURLConnection.setDefaultHostnameVerifier(HostnameVerifier { hostname, session -> true })"
+                    "text": "    fun anyHost() = HttpsURLConnection.setDefaultHostnameVerifier(HostnameVerifier { hostname, session -> true }) [around b75616c9337dbc28797225066706c016]"
                   },
                   "startLine": 24
                 }
@@ -3638,7 +3737,7 @@
             "text": "The hostname verifier accepts every host, so TLS can be intercepted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "3290ff77a2deed57bfd7e1115adea8707e1bad905f630e1aadfcf65b4a5c2212"
+            "assayFingerprint/v1": "2899e7b97916182638dc8bd1c8215ba49b2362a6333e1408e1d642553d5d2ffd"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3661,7 +3760,7 @@
                 "region": {
                   "endLine": 45,
                   "snippet": {
-                    "text": "        val token=[REDACTED]).toString(16)"
+                    "text": "        val token=[REDACTED]).toString(16) [around 4ba7552794156326bc45b4d05a22eeee]"
                   },
                   "startLine": 45
                 }
@@ -3672,7 +3771,7 @@
             "text": "A token, nonce, key or password comes from a predictable random generator; use java.security.SecureRandom."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "7320ddfc7cb8b06662af89cbb2b98498ddfa10d6494b0927d45525cb8744bd18"
+            "assayFingerprint/v1": "f1f2c85a1cd1ffb025e40975a278e5053389c49fbed2413a3833d32c9c818191"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3695,7 +3794,7 @@
                 "region": {
                   "endLine": 51,
                   "snippet": {
-                    "text": "    fun tls(): SSLContext = SSLContext.getInstance(\"TLSv1\")"
+                    "text": "    fun tls(): SSLContext = SSLContext.getInstance(\"TLSv1\") [around a775b79b13bab0133b4fcc6bcf3d117b]"
                   },
                   "startLine": 51
                 }
@@ -3706,7 +3805,7 @@
             "text": "SSL or TLS 1.0/1.1 is requested explicitly; these protocols are broken. Use TLS (the platform default) or TLSv1.2+."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "7b3d628f2807cb65bbe7e4cf81785a199a456c4dcde427aa52bf03d91aa38b50"
+            "assayFingerprint/v1": "0184b6fd0639df9ee4f463cbd1daf3588ae132ddd7cc6f2a52b64a90c1fd95f6"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3729,7 +3828,7 @@
                 "region": {
                   "endLine": 44,
                   "snippet": {
-                    "text": "        Log.d(\"Auth\", \"login $user with $password\")"
+                    "text": "        Log.d(\"Auth\", \"login $user with $password\") [around 45cef06bd30471c7c4b1b2e89a7ab99f]"
                   },
                   "startLine": 44
                 }
@@ -3740,7 +3839,7 @@
             "text": "A password, token or secret is written to the system log, which other tools and bug reports can read."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "0555c473df7c5519f3b68216f4c2ad280b6462fe56a700bb9e224b91f2b9239c"
+            "assayFingerprint/v1": "b5a57e30c0c5fe0f000809aa73c61955062c09fdb6bbc89bc15e2a760f9fbf15"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3763,7 +3862,7 @@
                 "region": {
                   "endLine": 100,
                   "snippet": {
-                    "text": "    PendingIntent.getActivity(ctx, 1, open, PendingIntent.FLAG_MUTABLE) // finding"
+                    "text": "    PendingIntent.getActivity(ctx, 1, open, PendingIntent.FLAG_MUTABLE) // finding [around 1e70fb597ed6f692c4a09df0122f1d14]"
                   },
                   "startLine": 100
                 }
@@ -3774,7 +3873,7 @@
             "text": "A mutable PendingIntent wraps an implicit Intent; the app that receives it can redirect it to your private components. Use an explicit Intent or FLAG_IMMUTABLE."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "bf6ccdaf6a951c865c47e68f2069e5c8775194f01d7e69f73447841e2a7d162e"
+            "assayFingerprint/v1": "e183ec40bb3287bb3cbce2ee28318e9d27c6dc85276f7ee46ab05a44746ecf5b"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3797,7 +3896,7 @@
                 "region": {
                   "endLine": 27,
                   "snippet": {
-                    "text": "        PendingIntent.getActivity(context, 0, Intent(\"dev.assaysample.OPEN\"), PendingIntent.FLAG_MUTABLE)"
+                    "text": "        PendingIntent.getActivity(context, 0, Intent(\"dev.assaysample.OPEN\"), PendingIntent.FLAG_MUTABLE) [around 4828a0e7685a76cf01abaa546d65ed10]"
                   },
                   "startLine": 27
                 }
@@ -3808,7 +3907,7 @@
             "text": "A mutable PendingIntent wraps an implicit Intent; the app that receives it can redirect it to your private components. Use an explicit Intent or FLAG_IMMUTABLE."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "373f400a894fee28fd129fe4f2e7ca75b8deabcc6dce058fac786d7cbfd8f902"
+            "assayFingerprint/v1": "181b94d68219e7c2949d8e56dcd5518b8cdd8961d1081be4c127d25c90247a45"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3831,7 +3930,7 @@
                 "region": {
                   "endLine": 12,
                   "snippet": {
-                    "text": "    fun action() = PendingIntent.getBroadcast(ctx, 0, Intent(\"com.ex.REPLY\"), PendingIntent.FLAG_MUTABLE) // finding"
+                    "text": "    fun action() = PendingIntent.getBroadcast(ctx, 0, Intent(\"com.ex.REPLY\"), PendingIntent.FLAG_MUTABLE) // finding [around cfeab4ff82f6d6ee9cba1a92f8dc1dac]"
                   },
                   "startLine": 12
                 }
@@ -3842,7 +3941,7 @@
             "text": "A mutable PendingIntent wraps an implicit Intent; the app that receives it can redirect it to your private components. Use an explicit Intent or FLAG_IMMUTABLE."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "b8b0c5c66bd35ccd0e5ea674bda4ecf946450ba75eef0cdd0ef843b040493861"
+            "assayFingerprint/v1": "4dc149178d26408b909524f839b6ab8f135e522a36f661608e7e005b13b3d3ff"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3865,7 +3964,7 @@
                 "region": {
                   "endLine": 15,
                   "snippet": {
-                    "text": "        return PendingIntent.getBroadcast(ctx, 0, i, PendingIntent.FLAG_MUTABLE) // finding"
+                    "text": "        return PendingIntent.getBroadcast(ctx, 0, i, PendingIntent.FLAG_MUTABLE) // finding [around c73f2f538e5619c910beace3a4a49e2e]"
                   },
                   "startLine": 15
                 }
@@ -3876,7 +3975,7 @@
             "text": "A mutable PendingIntent wraps an implicit Intent; the app that receives it can redirect it to your private components. Use an explicit Intent or FLAG_IMMUTABLE."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "56d2e0027a68229fdd251c0bdf5cba26f902ef44cb8022e51924b5e37c7e13e9"
+            "assayFingerprint/v1": "faa9c3eb90a4b5da38d394c98cf76ae99d7b70903e1c27defc14a6eed7884389"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3899,7 +3998,7 @@
                 "region": {
                   "endLine": 17,
                   "snippet": {
-                    "text": "    fun withUri() = PendingIntent.getActivity(ctx, 0, Intent(Intent.ACTION_VIEW, Uri.parse(\"https://x\")), PendingIntent.FLAG_MUTABLE) // finding"
+                    "text": "    fun withUri() = PendingIntent.getActivity(ctx, 0, Intent(Intent.ACTION_VIEW, Uri.parse(\"https://x\")), PendingIntent.FLAG_MUTABLE) // finding [around a86cfdc193e6fe09cd18694b114b3b83]"
                   },
                   "startLine": 17
                 }
@@ -3910,7 +4009,7 @@
             "text": "A mutable PendingIntent wraps an implicit Intent; the app that receives it can redirect it to your private components. Use an explicit Intent or FLAG_IMMUTABLE."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "71c0b149531db064cc976bb42079c38b230ccdb9b226d7807ea3d52e38e4bfaa"
+            "assayFingerprint/v1": "ce7d0c06bde425ee1994d16d99b2371a7b29939e7aa810162f345d245ed12b19"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3933,7 +4032,7 @@
                 "region": {
                   "endLine": 18,
                   "snippet": {
-                    "text": "    fun bareFlag() = PendingIntent.getBroadcast(ctx, 0, Intent(\"com.ex.REPLY\"), FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) // finding"
+                    "text": "    fun bareFlag() = PendingIntent.getBroadcast(ctx, 0, Intent(\"com.ex.REPLY\"), FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) // finding [around 818c6769237c6ae57fc59a891d690f40]"
                   },
                   "startLine": 18
                 }
@@ -3944,7 +4043,7 @@
             "text": "A mutable PendingIntent wraps an implicit Intent; the app that receives it can redirect it to your private components. Use an explicit Intent or FLAG_IMMUTABLE."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "ad0dafc91dcd41b1d72a4e2eb70d9878a6cfdb00a7b94ddb2ff48897492325b9"
+            "assayFingerprint/v1": "b8e95ad6dcb1cd14f6008ed3de0ba0f67fad63be83b5a654bb537f9ebb329f78"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -3967,7 +4066,7 @@
                 "region": {
                   "endLine": 56,
                   "snippet": {
-                    "text": "        db.rawQuery(\"SELECT * FROM notes WHERE title = '\" + name + \"'\", null)"
+                    "text": "        db.rawQuery(\"SELECT * FROM notes WHERE title = '\" + name + \"'\", null) [around 410199f3e5ec94c399a32665b8fb4b0c]"
                   },
                   "startLine": 56
                 }
@@ -3978,7 +4077,7 @@
             "text": "SQL built by joining strings or string templates can be injected; pass values as selection arguments."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "6716ffb2b46a55e3a17e84b9f784727561b67336dd9b2b25d5c3a71d6ccb9c5a"
+            "assayFingerprint/v1": "005fba628071f741299cd71ce04dd7c6f0c5d20822abd4777c22cba5ef2a63c0"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4001,7 +4100,7 @@
                 "region": {
                   "endLine": 40,
                   "snippet": {
-                    "text": "    override fun checkServerTrusted(chain: Array<X509Certificate>?, authType: String?) = Unit // finding"
+                    "text": "    override fun checkServerTrusted(chain: Array<X509Certificate>?, authType: String?) = Unit // finding [around eb3319283a3e614abb24d342e4c9fe57]"
                   },
                   "startLine": 40
                 }
@@ -4012,7 +4111,7 @@
             "text": "checkServerTrusted accepts every certificate, so TLS can be intercepted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "19c8606f50c22c5f30fbd4d1c7c037b93e3b95fd341b35ece4375c9abdea615d"
+            "assayFingerprint/v1": "e007f609d88655870bc169e55bf03a5adc453356f901295fd707d4f5b97920b5"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4035,7 +4134,7 @@
                 "region": {
                   "endLine": 28,
                   "snippet": {
-                    "text": "        override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {}"
+                    "text": "        override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {} [around 04207453fa16ca5e16179a1b3facdd87]"
                   },
                   "startLine": 28
                 }
@@ -4046,7 +4145,7 @@
             "text": "checkServerTrusted accepts every certificate, so TLS can be intercepted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "e1cb9dbfbe2bde8578dd979098f81180830e8b7067b451d9630fc3e49839c0f7"
+            "assayFingerprint/v1": "24234808f3276aee9d309897fdb6b546e4231ac5943a39dbedfa394739ca8c99"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4069,7 +4168,7 @@
                 "region": {
                   "endLine": 20,
                   "snippet": {
-                    "text": "    fun cipher(): Cipher = Cipher.getInstance(\"AES/ECB/PKCS5Padding\")"
+                    "text": "    fun cipher(): Cipher = Cipher.getInstance(\"AES/ECB/PKCS5Padding\") [around 8e38ebd1e00a04ae8970b4b03358e337]"
                   },
                   "startLine": 20
                 }
@@ -4080,7 +4179,7 @@
             "text": "ECB mode, DES or RC4 do not protect data; use AES/GCM."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "e2f5139673252fa3626abd63a76ccc8659df2a4fc245a1136c2f2dad1bf982f1"
+            "assayFingerprint/v1": "8873a0b0f93da47a93180e9a001ab5e6ca95c5d1977a7198b8a725c837acbc44"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4103,7 +4202,7 @@
                 "region": {
                   "endLine": 33,
                   "snippet": {
-                    "text": "    w?.settings?.apply { allowUniversalAccessFromFileURLs = true } // finding"
+                    "text": "    w?.settings?.apply { allowUniversalAccessFromFileURLs = true } // finding [around beb2c003de861e62f5034bf4c8154b7e]"
                   },
                   "startLine": 33
                 }
@@ -4114,7 +4213,7 @@
             "text": "WebView lets file:// pages read other files or any origin; a loaded page can read app data."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "a7e4aea2b4aa45b565bdbc067f7719803279619daefb0d5d98ddbd4f9ad0d981"
+            "assayFingerprint/v1": "9e82386bc6e00e063bb870ed089c12312995081f5165fce946de90e4b0cc5c60"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4137,7 +4236,7 @@
                 "region": {
                   "endLine": 34,
                   "snippet": {
-                    "text": "    with(w!!.settings) { allowFileAccessFromFileURLs = true } // finding"
+                    "text": "    with(w!!.settings) { allowFileAccessFromFileURLs = true } // finding [around e8fa690aa2b1d2d45c7af718e65a5cd6]"
                   },
                   "startLine": 34
                 }
@@ -4148,7 +4247,7 @@
             "text": "WebView lets file:// pages read other files or any origin; a loaded page can read app data."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "b372d5db62b4009f444e59ec6ea6a8d014d3e513b2a7a5ec6eb21afe2b15af87"
+            "assayFingerprint/v1": "91e86c26e99c8ca8ebb73b3daaff95593cf2fb1658221ba7988732badf02ee17"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4171,7 +4270,7 @@
                 "region": {
                   "endLine": 16,
                   "snippet": {
-                    "text": "        view.settings.allowUniversalAccessFromFileURLs = true"
+                    "text": "        view.settings.allowUniversalAccessFromFileURLs = true [around c5d22a854cc7a7ee40cd3530949375e1]"
                   },
                   "startLine": 16
                 }
@@ -4182,7 +4281,7 @@
             "text": "WebView lets file:// pages read other files or any origin; a loaded page can read app data."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "8c43e7e0c99d64272db8be9e7061f5ce0d1d4c0fae0655408a2f19b95d88429c"
+            "assayFingerprint/v1": "b60574ba9a6b26de122e70447f78c52850ef1b1bbde0faa4ef759ca04fed400a"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4205,7 +4304,7 @@
                 "region": {
                   "endLine": 15,
                   "snippet": {
-                    "text": "        view.settings.javaScriptEnabled = true"
+                    "text": "        view.settings.javaScriptEnabled = true [around 1b73b0ba5ac620a7fd346d5c1e8696dc]"
                   },
                   "startLine": 15
                 }
@@ -4216,7 +4315,7 @@
             "text": "WebView enables JavaScript; untrusted content can run script in the app context."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "33cf1d167a7342921994b4cc8f93620c9bfb34bcefa624e92cfe48570e954266"
+            "assayFingerprint/v1": "0a98de732b64dc7b457a70a5e17d484fec5bb1a6559b70980e11004a77691b34"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4239,7 +4338,7 @@
                 "region": {
                   "endLine": 32,
                   "snippet": {
-                    "text": "    w?.addJavascriptInterface(Any(), \"bridge\") // finding"
+                    "text": "    w?.addJavascriptInterface(Any(), \"bridge\") // finding [around b35ac698907efc57602fa1239203e5f0]"
                   },
                   "startLine": 32
                 }
@@ -4250,7 +4349,7 @@
             "text": "addJavascriptInterface exposes native methods to web content."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "ecaa5a7e0e3ebf7d8896142067a96c7330f53119562b9de9ff743d1b32fa6906"
+            "assayFingerprint/v1": "990a2c81f5e6494db5c945584a24fa33cf344bee472ea1ab94da4777899f8085"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4273,7 +4372,7 @@
                 "region": {
                   "endLine": 17,
                   "snippet": {
-                    "text": "        view.addJavascriptInterface(Any(), \"bridge\")"
+                    "text": "        view.addJavascriptInterface(Any(), \"bridge\") [around 85516857336c8c9d824e74976ca931e7]"
                   },
                   "startLine": 17
                 }
@@ -4284,7 +4383,7 @@
             "text": "addJavascriptInterface exposes native methods to web content."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "8b63ea2f52c90d78247b952589e07d40a46a64cbb614aab4377d9d21eaf9fefe"
+            "assayFingerprint/v1": "55e9baa04434686e9bddcdaca29146ca2bb5703f64b749175c52626fdde9e47f"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4307,7 +4406,7 @@
                 "region": {
                   "endLine": 95,
                   "snippet": {
-                    "text": "    web.loadUrl(launch.data.toString()) // finding"
+                    "text": "    web.loadUrl(launch.data.toString()) // finding [around 5a4bf932c5f98548110de086b6e77d8e]"
                   },
                   "startLine": 95
                 }
@@ -4318,7 +4417,7 @@
             "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "8d754ddaed59b4c38a3e662bae4e6f287437a31197fbbc04d849e11209f3acb3"
+            "assayFingerprint/v1": "5c6d9dc5ecca14277c5622aa59d7d83d704b60df9f4c7c12cff34ef697fc4f42"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4341,7 +4440,7 @@
                 "region": {
                   "endLine": 34,
                   "snippet": {
-                    "text": "        view.loadUrl(target!!)"
+                    "text": "        view.loadUrl(target!!) [around a00c92ffa21e435063ec287ce4f7ff79]"
                   },
                   "startLine": 34
                 }
@@ -4352,7 +4451,7 @@
             "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "6c61b58ef5f9cc93b193ffbe4a59020f95bb5f59f487c8779a6f23dc482b1a12"
+            "assayFingerprint/v1": "b1faf7b42c8f0fe783593aac997143d96d994686cb1779939cf4af96a840ac12"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4375,7 +4474,7 @@
                 "region": {
                   "endLine": 52,
                   "snippet": {
-                    "text": "        intent.data?.let { w.loadUrl(it.toString()) } // finding"
+                    "text": "        intent.data?.let { w.loadUrl(it.toString()) } // finding [around eb421e60af8c3f2ada2cec403a4f4b8c]"
                   },
                   "startLine": 52
                 }
@@ -4386,7 +4485,7 @@
             "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "919104dc718bf1a08022347e9fbdc442f58ebcb1fedcbdc0219cea7ebd7b0df3"
+            "assayFingerprint/v1": "93372f973a8262851709b17a8a743436f5d129dad9b02b8e2fa298992417d11d"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4409,7 +4508,7 @@
                 "region": {
                   "endLine": 57,
                   "snippet": {
-                    "text": "        val target = intent.getStringExtra(\"url\") ?: return\n        w.loadUrl(target) // finding (reported on the val line above)"
+                    "text": "        val target = intent.getStringExtra(\"url\") ?: return\n        w.loadUrl(target) // finding (reported on the val line above) [around b485b2da3fef8c62e8ab4244e3e1b337]"
                   },
                   "startLine": 56
                 }
@@ -4420,7 +4519,7 @@
             "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "ea8265d50e694d42bb6dd37cc85ebc97176213835145f01580b0c4202f0f1143"
+            "assayFingerprint/v1": "6d76c477c4e6da51500f652d15ce1174d8822a2e9133ab83a71b1846fe0005fb"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4443,7 +4542,7 @@
                 "region": {
                   "endLine": 84,
                   "snippet": {
-                    "text": "    fun query() { intent.data?.getQueryParameter(\"url\")?.let { web.loadUrl(it) } } // finding"
+                    "text": "    fun query() { intent.data?.getQueryParameter(\"url\")?.let { web.loadUrl(it) } } // finding [around 231d82f6dde2495bb7fc409b4f8102ad]"
                   },
                   "startLine": 84
                 }
@@ -4454,7 +4553,7 @@
             "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "20a504005ecf535ffeaae6164b64e3aad586cce5107f8d4e5902ba146191c071"
+            "assayFingerprint/v1": "190073d041356440e227e9227896eae017ecd182375719904a1d3be59ae278ce"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4477,7 +4576,7 @@
                 "region": {
                   "endLine": 87,
                   "snippet": {
-                    "text": "        val url = intent.data?.getQueryParameter(\"url\") ?: return // finding\n        web.loadUrl(url)"
+                    "text": "        val url = intent.data?.getQueryParameter(\"url\") ?: return // finding\n        web.loadUrl(url) [around 3c3ebaeb3c9dc63f2b8940bdbbc99ea1]"
                   },
                   "startLine": 86
                 }
@@ -4488,7 +4587,7 @@
             "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "6e234b51ec7ae55f7d50abc31b318f32419b9d1be3690b6d0011e81583fa298b"
+            "assayFingerprint/v1": "f837b8b932824b670082e7959ff923368b8be21b18fb1202b68602f606d0c976"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4511,7 +4610,7 @@
                 "region": {
                   "endLine": 89,
                   "snippet": {
-                    "text": "    fun nullableIntent() { intent?.data?.let { web.loadUrl(it.toString()) } } // finding"
+                    "text": "    fun nullableIntent() { intent?.data?.let { web.loadUrl(it.toString()) } } // finding [around cd8d6a35aea248adcc87a80de3e02b38]"
                   },
                   "startLine": 89
                 }
@@ -4522,7 +4621,7 @@
             "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "fde7db939f28c60163826a6290c7f536dc9e38479b3721bc853f3825965ea2c9"
+            "assayFingerprint/v1": "8b4580d61fb93730880d11b3357615f7372de5f3871f0a965788201e32382706"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4545,7 +4644,7 @@
                 "region": {
                   "endLine": 90,
                   "snippet": {
-                    "text": "    fun asString() { intent.data?.toString()?.let { web.loadUrl(it) } } // finding"
+                    "text": "    fun asString() { intent.data?.toString()?.let { web.loadUrl(it) } } // finding [around 7f067be113105c7e5cb35109bf1d01bb]"
                   },
                   "startLine": 90
                 }
@@ -4556,7 +4655,7 @@
             "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "ba2741109c99e9e9eb9e79896e9cf15bb44182f0e3651101c6979d7872d55f3b"
+            "assayFingerprint/v1": "a79bc8ceddad72399472e3165efb76fbe828c207c7de4a6d44f00922d99c86ef"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4579,7 +4678,7 @@
                 "region": {
                   "endLine": 95,
                   "snippet": {
-                    "text": "    web.loadUrl(launch.data.toString()) // finding"
+                    "text": "    web.loadUrl(launch.data.toString()) // finding [around 5a4bf932c5f98548110de086b6e77d8e]"
                   },
                   "startLine": 95
                 }
@@ -4590,7 +4689,7 @@
             "text": "A WebView loads a URL taken from an incoming Intent; another app can make it open any page inside your app."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "a4e6dfa722d8a82d5a7497e283d06c86751f61218b9bca8eb939837cfab744cf"
+            "assayFingerprint/v1": "646636252e6f2950353ae348223794ef007bc76d62911f9f059333b772517c9d"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4613,7 +4712,7 @@
                 "region": {
                   "endLine": 35,
                   "snippet": {
-                    "text": "        view.settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW"
+                    "text": "        view.settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW [around 3d46a93e610420e9a77b24fb25c86ef9]"
                   },
                   "startLine": 35
                 }
@@ -4624,7 +4723,7 @@
             "text": "The WebView loads HTTP content into HTTPS pages (MIXED_CONTENT_ALWAYS_ALLOW), so a network attacker can inject script."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "2dd95753991a70e5d299c5baf0f6ba5baa75a0a6f0ff7bd7fb3085213220f93f"
+            "assayFingerprint/v1": "2ddfdf63870e3d9106ccd8ee8b1bb75495ba3d862a67ad8ff13154abe36c3f86"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4647,7 +4746,7 @@
                 "region": {
                   "endLine": 20,
                   "snippet": {
-                    "text": "    override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) { handler?.proceed() } // finding"
+                    "text": "    override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) { handler?.proceed() } // finding [around fde3a8c89bc906aacbb3b87199435614]"
                   },
                   "startLine": 20
                 }
@@ -4658,7 +4757,7 @@
             "text": "onReceivedSslError calls proceed(), so the WebView accepts any certificate and TLS can be intercepted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "9c4b0e3aefe02826e77edbf72ffa6bcb7cfd2d60e921fb38000d29f961cfeb25"
+            "assayFingerprint/v1": "d50e24dbf508721c698008d709d84e792abacc0acbada832b98374b0cc5f4e75"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4681,7 +4780,7 @@
                 "region": {
                   "endLine": 24,
                   "snippet": {
-                    "text": "    override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) = handler.proceed() // finding"
+                    "text": "    override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) = handler.proceed() // finding [around f701d8961df50753e9578f0052fe202a]"
                   },
                   "startLine": 24
                 }
@@ -4692,7 +4791,7 @@
             "text": "onReceivedSslError calls proceed(), so the WebView accepts any certificate and TLS can be intercepted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "ae80809fb1967e0d49306cbbf4a05bde16351440bf1a8730abe279ebfb7c174e"
+            "assayFingerprint/v1": "ef169d6fe8b29ee7300ac79fe31a0179c7ff207b6ad6f654bbf5c5d58bd7ac23"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4715,7 +4814,7 @@
                 "region": {
                   "endLine": 38,
                   "snippet": {
-                    "text": "                handler.proceed()"
+                    "text": "                handler.proceed() [around ad51a4dc658632af7a6efb09be536a34]"
                   },
                   "startLine": 38
                 }
@@ -4726,7 +4825,7 @@
             "text": "onReceivedSslError calls proceed(), so the WebView accepts any certificate and TLS can be intercepted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "f4d90a32897e99cccfc1fa81136f6812bd698a4547df5abce4d5f250a13045ef"
+            "assayFingerprint/v1": "c87dc3bb81f066ddd20f3b0ad958d9abdedc4cfaeacbffa5126f670194af4227"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4749,7 +4848,7 @@
                 "region": {
                   "endLine": 78,
                   "snippet": {
-                    "text": "    fun open() = getSharedPreferences(\"p\", MODE_WORLD_READABLE) // finding"
+                    "text": "    fun open() = getSharedPreferences(\"p\", MODE_WORLD_READABLE) // finding [around 8e41bd2e2bc3acee30972054ae78f2af]"
                   },
                   "startLine": 78
                 }
@@ -4760,7 +4859,7 @@
             "text": "World-readable or world-writable files can be read or changed by any app."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "b0c3a56c3e99a4ab75201ff3997e19615fa1066de7cd7965f488f8d1936e0b93"
+            "assayFingerprint/v1": "b4475c2431964f76b39e04de229ae27d1d310fb768f7f8f871edec1bd2e36c61"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4783,7 +4882,7 @@
                 "region": {
                   "endLine": 22,
                   "snippet": {
-                    "text": "    fun file() = context.openFileOutput(\"x\", Context.MODE_WORLD_READABLE)"
+                    "text": "    fun file() = context.openFileOutput(\"x\", Context.MODE_WORLD_READABLE) [around a511854034d28b2fda656c9fccb1ad90]"
                   },
                   "startLine": 22
                 }
@@ -4794,7 +4893,7 @@
             "text": "World-readable or world-writable files can be read or changed by any app."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "f473493a6895398824cf0c81ef1223607e9b4c27af22a4fe0e7bda5e2b47cb44"
+            "assayFingerprint/v1": "ecb39e258025da517f28d0b81e868dfe1001a76f1506a08f018f03c35aef0c19"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4817,7 +4916,7 @@
                 "region": {
                   "endLine": 6,
                   "snippet": {
-                    "text": "        android:allowBackup=\"true\""
+                    "text": "        android:allowBackup=\"true\" [around d3ef8e10448ebbd892026986167a7dcd]"
                   },
                   "startLine": 6
                 }
@@ -4828,7 +4927,7 @@
             "text": "android:allowBackup=\"true\" copies app data into device backups; check that nothing sensitive is stored unencrypted."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "0336b0fbcae8fc65e1e59f22b31ed37ec8c4cb818913ce240362165a4edf3ab6"
+            "assayFingerprint/v1": "f491599487b3aec9e1a885d2f7a789fce84c154a5b8503367c99c713b4bcfc15"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4851,7 +4950,7 @@
                 "region": {
                   "endLine": 9,
                   "snippet": {
-                    "text": "        android:usesCleartextTraffic=\"true\">"
+                    "text": "        android:usesCleartextTraffic=\"true\"> [around b9c45803b20d45741a5199865dc0ef9b]"
                   },
                   "startLine": 9
                 }
@@ -4862,7 +4961,7 @@
             "text": "android:usesCleartextTraffic=\"true\" allows unencrypted HTTP for the whole app."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "67522facdc4ab1636467b7c850fbaac888c8b011085a53da2141421a71b25bf6"
+            "assayFingerprint/v1": "d2c424dbefd1f1378f8024e01bfda2241088bfea86c952b23554e31b6cefb326"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4885,7 +4984,7 @@
                 "region": {
                   "endLine": 7,
                   "snippet": {
-                    "text": "        android:debuggable=\"true\""
+                    "text": "        android:debuggable=\"true\" [around cafda365a46cfea03caab398a47278ba]"
                   },
                   "startLine": 7
                 }
@@ -4896,7 +4995,7 @@
             "text": "android:debuggable=\"true\" lets anyone with USB access attach a debugger to the released app."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "56ddf44ecab8d3053ac0ee452c4a7ee9344624efa2207f41939f58fb6f8ea0a4"
+            "assayFingerprint/v1": "6e267651050a7463f987f2ecfb348cbb2f7563bde837c0608dcd19a515c0354f"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4919,7 +5018,7 @@
                 "region": {
                   "endLine": 8,
                   "snippet": {
-                    "text": "        <provider\n            android:name=\".OpenProvider\"\n            android:authorities=\"dev.assaysample.open\"\n            android:exported=\"true\" />"
+                    "text": "        <provider\n            android:name=\".OpenProvider\"\n            android:authorities=\"dev.assaysample.open\"\n            android:exported=\"true\" /> [around d2ed66f316d89968ec5473635ad46fe7]"
                   },
                   "startLine": 5
                 }
@@ -4930,7 +5029,7 @@
             "text": "A content provider is exported without a permission for both reading and writing (android:permission, or both readPermission and writePermission), so any installed app can query or change its data."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "9a06c536b2ff85a7fb98fa0162451c9a16c575308f0c01307676f8c305715c71"
+            "assayFingerprint/v1": "9775595794b0a4798dd76bedbb06d158ee2e8787f2e62a87078bd38d7f47b6b0"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4953,7 +5052,7 @@
                 "region": {
                   "endLine": 19,
                   "snippet": {
-                    "text": "        <provider\n            android:name=\".ReadOnlyGuardedProvider\"\n            android:authorities=\"dev.assaysample.readonly\"\n            android:exported=\"true\"\n            android:readPermission=\"dev.assaysample.READ\" />"
+                    "text": "        <provider\n            android:name=\".ReadOnlyGuardedProvider\"\n            android:authorities=\"dev.assaysample.readonly\"\n            android:exported=\"true\"\n            android:readPermission=\"dev.assaysample.READ\" /> [around be73f5c4ea2fb42b808ded5bb0cdc12f]"
                   },
                   "startLine": 15
                 }
@@ -4964,7 +5063,7 @@
             "text": "A content provider is exported without a permission for both reading and writing (android:permission, or both readPermission and writePermission), so any installed app can query or change its data."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "ca2eb7a364fa72397fb63821520c57a0f47f52999b6cbc7de5876b980604fdde"
+            "assayFingerprint/v1": "9d41761fe0c216df23abd72a0d640592f3ff290d3fd4e8435848e8af554ffa38"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4987,7 +5086,7 @@
                 "region": {
                   "endLine": 22,
                   "snippet": {
-                    "text": "        <service\n            android:name=\".OpenService\"\n            android:exported=\"true\" />"
+                    "text": "        <service\n            android:name=\".OpenService\"\n            android:exported=\"true\" /> [around 77fa7f19cecc2563d352b61dd54bd8dd]"
                   },
                   "startLine": 20
                 }
@@ -4998,7 +5097,7 @@
             "text": "A service is exported with no permission, so any installed app can start or bind to it."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "e845d59cd1f6c9e5cdb38ea34f7ee3ac0b3bff199a43a97401c5b5d760c6e38b"
+            "assayFingerprint/v1": "433b355bb4fd37dce21f427a0b9115fca5692425c67e5cd057f5367630a1282e"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -5021,7 +5120,7 @@
                 "region": {
                   "endLine": 3,
                   "snippet": {
-                    "text": "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" android:testOnly=\"true\">"
+                    "text": "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" android:testOnly=\"true\"> [around 951bb79f73e5b10add79afb8d4293825]"
                   },
                   "startLine": 3
                 }
@@ -5032,7 +5131,7 @@
             "text": "android:testOnly=\"true\" marks a test build; Google Play rejects it and it should never ship."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "c8b15132eeaba7a96bbe30bfcc1d312c99a5e96e704fa27ab9648de3d5b4b884"
+            "assayFingerprint/v1": "e88fb13652abf41e6e2c30f3ff18e0b73f8af17b07b832ad95a5da67bf83fbf4"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -5055,7 +5154,7 @@
                 "region": {
                   "endLine": 4,
                   "snippet": {
-                    "text": "    <base-config cleartextTrafficPermitted=\"true\">"
+                    "text": "    <base-config cleartextTrafficPermitted=\"true\"> [around a33e9dabdf17e35cb3c63511bef34c0e]"
                   },
                   "startLine": 4
                 }
@@ -5066,7 +5165,7 @@
             "text": "The network security config allows cleartext HTTP for every host (base-config cleartextTrafficPermitted=\"true\"). If this is deliberate (for example a user-configured server), record it in .assay-accepted-risk.json."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "61d97954e3c5ee2f07eb377a4ffa0e04bf107ac67d136d4ff92e2ce8c3c6b061"
+            "assayFingerprint/v1": "c582053628d9fa25026abb4b135be757c1151a4624f27499423d6bd479c2a660"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -5089,7 +5188,7 @@
                 "region": {
                   "endLine": 7,
                   "snippet": {
-                    "text": "            <certificates src=\"user\" />"
+                    "text": "            <certificates src=\"user\" /> [around 3e554b57a230f5b53b226364cb00fb27]"
                   },
                   "startLine": 7
                 }
@@ -5100,7 +5199,7 @@
             "text": "The network security config trusts user-installed CA certificates outside debug-overrides, so anyone who can add a certificate to the device can read the app's TLS traffic."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "8d0ff4d537e7e1a4a206f1b5b7a5b10772d9eda5a99ac839e47c8700742ec4b5"
+            "assayFingerprint/v1": "f68de2e1bb797d6400a3795584b090208de88815b774ca7d44e641f1f7a7e005"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -5123,7 +5222,7 @@
                 "region": {
                   "endLine": 21,
                   "snippet": {
-                    "text": "        view.getSettings().setJavaScriptEnabled(true);"
+                    "text": "        view.getSettings().setJavaScriptEnabled(true); [around b57c8eb283385bda7d71fb2fcb45dd1f]"
                   },
                   "startLine": 21
                 }
@@ -5134,7 +5233,7 @@
             "text": "WebView enables JavaScript; untrusted content can run script in the app context."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "66bf89f061f1233c4b4332f36da0cfab1bd814a2075a26a9c46eba1e3158ac69"
+            "assayFingerprint/v1": "5b1d6f1dbec4735145a8005b3585cc40efd429b2333165d5a08c9e491e908049"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -5157,7 +5256,7 @@
                 "region": {
                   "endLine": 22,
                   "snippet": {
-                    "text": "        view.addJavascriptInterface(new Bridge(), \"native\");"
+                    "text": "        view.addJavascriptInterface(new Bridge(), \"native\"); [around b2fedcf5b1dedfcf9f1043d554a6e9ad]"
                   },
                   "startLine": 22
                 }
@@ -5168,7 +5267,7 @@
             "text": "addJavascriptInterface exposes native methods to web content."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "94595d5dc78cde074662ab86621726e1a03692473d86d492de5719b185041cef"
+            "assayFingerprint/v1": "e3c8c44f1c64e5288440f4383a9bf4efc3556ca591eee3f8ee48d49fc713d1fd"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -5191,7 +5290,7 @@
                 "region": {
                   "endLine": 24,
                   "snippet": {
-                    "text": "    private val serviceRoleKey = \"[REDACTED]\""
+                    "text": "    private val serviceRoleKey = \"[REDACTED]\" [around 9c6e6ee96e43501f538a31b20afa904b]"
                   },
                   "startLine": 24
                 }
@@ -5202,7 +5301,7 @@
             "text": "A value named as a service-role, admin or server secret key is written into app code. Keys with admin rights belong on a server, never in the APK."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "47c65ed5215292984d6b11eac22056382e2fd0ed3a8bfda8750b9cb8b350310e"
+            "assayFingerprint/v1": "2ac34029325f459a813c9db9d00f5735761e04f69f3d7fa3b94716698d059108"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -5225,7 +5324,7 @@
                 "region": {
                   "endLine": 40,
                   "snippet": {
-                    "text": "    static final String SERVICE_ROLE_KEY = \"[REDACTED]\";"
+                    "text": "    static final String SERVICE_ROLE_KEY = \"[REDACTED]\"; [around 30cfa4af0d3a16f61d47f38773d477e9]"
                   },
                   "startLine": 40
                 }
@@ -5236,7 +5335,7 @@
             "text": "A value named as a service-role, admin or server secret key is written into app code. Keys with admin rights belong on a server, never in the APK."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "5796cb242182bb7c2d8db41de3a00ef22ec62c4713889ac9d50c3adabfefc5f6"
+            "assayFingerprint/v1": "c6ff0298fb8ab7b0e49574e8df28a9db3da025e9e2c313649813989fb1d9b589"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -5259,7 +5358,7 @@
                 "region": {
                   "endLine": 5,
                   "snippet": {
-                    "text": "{\n  \"type\": \"service_account\",\n  \"project_id\": \"assay-sample-fake\",\n  \"client_email\": \"fake@assay-sample-fake.iam.gserviceaccount.com\"\n}"
+                    "text": "{\n  \"type\": \"service_account\",\n  \"project_id\": \"assay-sample-fake\",\n  \"client_email\": \"fake@assay-sample-fake.iam.gserviceaccount.com\"\n} [around bb63eb0cafba9449bc08af86db8870e5]"
                   },
                   "startLine": 1
                 }
@@ -5270,7 +5369,7 @@
             "text": "A Google service-account key file is bundled with the app. It grants server-side (admin) access to your Firebase or Google Cloud project to anyone who unpacks the APK."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "9b2242d0c99c4c1672f92e93dcc29de2770345fc113fb93e9145604075cc54ba"
+            "assayFingerprint/v1": "39d14bb91ede7e29f712c2a61218f37633eb40f517139af328d0bfbc2b68ee70"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -5293,7 +5392,7 @@
                 "region": {
                   "endLine": 23,
                   "snippet": {
-                    "text": "    private val supabaseKey = \"[REDACTED]\""
+                    "text": "    private val supabaseKey = \"[REDACTED]\" [around 2bb147be422de64d284efc56707e0e6a]"
                   },
                   "startLine": 23
                 }
@@ -5304,7 +5403,7 @@
             "text": "A Supabase service_role key (a JWT whose role is service_role) is in the app. It bypasses every row-level security policy; anyone who unpacks the APK gets full database access. Ship only the anon key."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "a8a30ff7add7b1f07f44f43611f42bbf9b95e64e1b9db261851cd7b5e79028f8"
+            "assayFingerprint/v1": "ce8f01b25ad8c26152227e5048d686a9c0f0a90b18021c139c2510f043307b7f"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -6097,13 +6196,23 @@
               }
             },
             {
-              "id": "assay-android-named-value",
+              "id": "assay-android-password-assignment",
               "properties": {
                 "assay.severityMappingVersion": "sev-map-v1",
                 "originatingScanner": "gitleaks"
               },
               "shortDescription": {
-                "text": "assay-android-named-value has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/keystore.properties."
+                "text": "assay-android-password-assignment has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/gradle/release-build.gradle.kts."
+              }
+            },
+            {
+              "id": "assay-android-password-property",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "gitleaks"
+              },
+              "shortDescription": {
+                "text": "assay-android-password-property has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/gradle/gradle.properties."
               }
             },
             {
