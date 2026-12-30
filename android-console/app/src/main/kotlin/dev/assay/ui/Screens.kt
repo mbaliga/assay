@@ -99,6 +99,9 @@ fun roomMove(tab: Tab, direction: Direction): Tab? = when (tab) {
 /** Where a horizontal swipe from [tab] goes. Swiping right reveals the room to the west. Null: no room that way. */
 fun swipeTarget(tab: Tab, towardsEast: Boolean): Tab? = roomMove(tab, if (towardsEast) Direction.EAST else Direction.WEST)
 
+/** A room asked for from outside, by a widget press. [count] tells two presses for the same room apart. */
+data class RoomJump(val tab: Tab, val count: Int)
+
 /** Everything the UI can ask for. Network-touching members are called only from button taps. */
 interface ConsoleActions {
     fun pickApk()
@@ -212,9 +215,10 @@ fun AssayRoot(
     feedbackSink: Feedback? = null,
     /** Which first-run step opens (0, 1 or 2); tests pass it to show each step. */
     initialFirstRunStep: Int = 0,
+    jump: RoomJump? = null,
 ) {
     androidx.compose.runtime.CompositionLocalProvider(LocalDensityChoice provides ui.appearance.density) {
-        AssayRootContent(ui, actions, initialTab, initialZoomedOut, playLoader, feedbackSink, initialFirstRunStep)
+        AssayRootContent(ui, actions, initialTab, initialZoomedOut, playLoader, feedbackSink, initialFirstRunStep, jump)
     }
 }
 
@@ -227,6 +231,7 @@ private fun AssayRootContent(
     playLoader: Boolean,
     feedbackSink: Feedback?,
     initialFirstRunStep: Int,
+    jump: RoomJump?,
 ) {
     var tab by rememberSaveable { mutableStateOf(initialTab) }
     var loading by rememberSaveable { mutableStateOf(playLoader) }
@@ -264,6 +269,13 @@ private fun AssayRootContent(
     BackHandler(enabled = overlay == null && proOpen) { actions.closePro() }
     ImmersiveSystemBars(ui.appearance.immersive && inRoom)
     val scroll = rememberScrollState()
+    androidx.compose.runtime.LaunchedEffect(jump) {
+        if (jump != null) {
+            tab = jump.tab
+            zoomedOut = false
+            scroll.scrollTo(0)
+        }
+    }
     // A new room opens at its top, so what you read first is the start of it and a pull down always means "north".
     androidx.compose.runtime.LaunchedEffect(tab, zoomedOut) { scroll.scrollTo(0) }
     // The release check's own screens open at their top too: a detail opened from far down the list, Assay Pro, the

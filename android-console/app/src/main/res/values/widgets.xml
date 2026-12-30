@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Words on the home screen widgets (docs/WIDGETS.md). Titles stay near 12 characters, so they survive the smallest size. -->
+<resources>
+    <string name="w_release">Release check</string>
+    <string name="w_release_about">Which apps are not ready, not checked, or were ready</string>
+    <string name="w_needs">Needs you</string>
+    <string name="w_needs_about">Fixes to decide, failed audits and new findings</string>
+    <string name="w_findings">Open findings</string>
+    <string name="w_findings_about">Open findings by severity, as counts only</string>
+    <string name="w_changed">Since last run</string>
+    <string name="w_changed_about">Findings that are new or resolved since the run before</string>
+    <string name="w_audits">Audits</string>
+    <string name="w_audits_about">Audits running, waiting and finished when last read</string>
+    <string name="w_quick">Quick start</string>
+    <string name="w_quick_about">Scan an APK, start an audit, or open your results</string>
+
+    <string name="w_when" translatable="false">%1$s, %2$s</string>
+    <string name="w_pair" translatable="false">%1$s · %2$s</string>
+    <string name="w_show">Show apps</string>
+    <string name="w_hide">Hide apps</string>
+    <string name="w_hidden_says">App names are hidden.</string>
+
+    <!-- Nothing to show yet, or no way to show it. -->
+    <string name="w_open">Open Assay</string>
+    <string name="w_open_body">Nothing has been read on this phone yet.</string>
+    <string name="w_trouble_body">This widget could not be drawn. Open Assay to try again.</string>
+    <string name="w_no_apps">No apps yet</string>
+    <string name="w_no_apps_body">Add a repository in Assay first.</string>
+    <string name="w_unread">Not read yet</string>
+    <string name="w_unread_body">Open Assay and check your apps.</string>
+
+    <!-- Release check. "Was ready" is about the commit that was checked, never about the code now. -->
+    <string name="w_not_ready">Not ready</string>
+    <string name="w_not_checked">Not checked</string>
+    <string name="w_was_ready">Was ready</string>
+    <string name="w_check_again">Check again</string>
+    <string name="w_n_not_ready">%1$d not ready</string>
+    <string name="w_n_not_checked">%1$d not checked</string>
+    <plurals name="w_n_were_ready">
+        <item quantity="one">%1$d was ready</item>
+        <item quantity="other">%1$d were ready</item>
+    </plurals>
+    <string name="w_n_blocking">%1$d blocking</string>
+    <string name="w_was_ready_says">Was ready means nothing blocked the commit that was checked. The code may have moved since.</string>
+
+    <!-- Needs you. -->
+    <plurals name="w_things">
+        <item quantity="one">%1$d thing</item>
+        <item quantity="other">%1$d things</item>
+    </plurals>
+    <string name="w_nothing">Nothing</string>
+    <string name="w_nothing_body">That is as far as Assay last read. Open it to check again.</string>
+    <string name="w_need_decide">%1$d to decide</string>
+    <string name="w_need_failed">%1$d failed</string>
+    <string name="w_need_partial">%1$d partial</string>
+    <string name="w_need_new">New in %1$d</string>
+    <string name="w_need_stale">%1$d stale</string>
+    <string name="w_item_decide">fix to decide</string>
+    <string name="w_item_failed">audit failed</string>
+    <string name="w_item_partial">audit partial</string>
+    <string name="w_item_new">new findings</string>
+    <string name="w_item_stale">stale fix</string>
+
+    <!-- Open findings. -->
+    <string name="w_unit_open">open</string>
+    <string name="w_sev" translatable="false">%1$s %2$d</string>
+    <string name="w_incomplete">Incomplete</string>
+    <string name="w_zero_in_what_ran">0 open in what ran.</string>
+    <string name="w_zero_open_body">In the last results read.</string>
+    <string name="w_part_not_checked">Part was not checked.</string>
+    <plurals name="w_not_counted">
+        <item quantity="one">%1$d app not counted.</item>
+        <item quantity="other">%1$d apps not counted.</item>
+    </plurals>
+
+    <!-- Since last run. -->
+    <string name="w_n_new">%1$d new</string>
+    <string name="w_n_resolved">%1$d resolved.</string>
+    <string name="w_resolved_unknown">Resolved: not known, a run was not complete.</string>
+    <string name="w_no_compare">No earlier run</string>
+    <string name="w_no_compare_body">Assay needs an earlier complete run to compare with.</string>
+    <plurals name="w_not_compared">
+        <item quantity="one">%1$d app not compared.</item>
+        <item quantity="other">%1$d apps not compared.</item>
+    </plurals>
+
+    <!-- Audits. -->
+    <string name="w_no_runs">No runs yet</string>
+    <string name="w_no_runs_body">Assay has not read an audit run on this phone.</string>
+    <string name="w_run_running">%1$d running</string>
+    <string name="w_run_waiting">%1$d waiting</string>
+    <string name="w_run_failed">%1$d failed</string>
+    <string name="w_run_partial">%1$d partial</string>
+    <string name="w_run_unverified">%1$d unverified</string>
+    <string name="w_run_complete">%1$d complete</string>
+    <string name="w_item_running">running</string>
+    <string name="w_item_waiting">waiting</string>
+    <string name="w_item_run_failed">failed</string>
+    <string name="w_item_run_partial">partial</string>
+    <string name="w_item_unverified">unverified</string>
+    <string name="w_item_complete">complete</string>
+    <string name="w_runs_says">When last read. Assay does not follow audits by itself.</string>
+
+    <!-- Quick start. -->
+    <string name="w_scan">Scan APK</string>
+    <string name="w_new_audit">New audit</string>
+    <string name="w_results">Results</string>
+
+    <!-- Made-up apps, only for the launcher's widget list. -->
+    <string-array name="w_sample_apps" translatable="false">
+        <item>ferry-tickets</item>
+        <item>tide-clock</item>
+        <item>harbour-map</item>
+        <item>market-ledger</item>
+    </string-array>
+</resources>
