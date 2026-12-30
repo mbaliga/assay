@@ -1,18 +1,18 @@
 {
   "findings": [
     {
-      "findingFingerprint": "010886de0c320e2f54ada92849145f451fda117fc3e702988eda974308921575",
+      "findingFingerprint": "005fba628071f741299cd71ce04dd7c6f0c5d20822abd4777c22cba5ef2a63c0",
       "lifecycle": "detected",
       "provingId": null,
-      "ruleId": "assay.android.gradle.release-debuggable",
+      "ruleId": "assay.android.kotlin.sql-string-concatenation",
       "scanner": "semgrep",
-      "severity": "SEV2"
+      "severity": "SEV3"
     },
     {
-      "findingFingerprint": "01f3eb1f699ee811c97dd007968d22e600a7d24a03b2e4e40c2a5699ca3d6434",
+      "findingFingerprint": "0184b6fd0639df9ee4f463cbd1daf3588ae132ddd7cc6f2a52b64a90c1fd95f6",
       "lifecycle": "detected",
       "provingId": null,
-      "ruleId": "assay.android.java.weak-cipher",
+      "ruleId": "assay.android.kotlin.insecure-tls-protocol",
       "scanner": "semgrep",
       "severity": "SEV3"
     },
@@ -25,20 +25,20 @@
       "severity": "SEV2"
     },
     {
+      "findingFingerprint": "026e6d8f6d5ccb8f22cc3ec9d5fe11d48bd374512aa756910dad58b6e7ffb80d",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle-properties-signing-password",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
       "findingFingerprint": "028a50d1dc45a59208052162b86090ca6db94298a9551ad621fbd7bf8bee08fc",
       "lifecycle": "detected",
       "provingId": null,
       "ruleId": "CVE-2020-10672",
       "scanner": "osv",
       "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "0336b0fbcae8fc65e1e59f22b31ed37ec8c4cb818913ce240362165a4edf3ab6",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.manifest-allow-backup",
-      "scanner": "semgrep",
-      "severity": "SEV4"
     },
     {
       "findingFingerprint": "054a150b0685b65bce4e7b08e8eb0ba5ff1f19ef154b3ced53945933a56e4207",
@@ -49,14 +49,6 @@
       "severity": "SEV1"
     },
     {
-      "findingFingerprint": "0555c473df7c5519f3b68216f4c2ad280b6462fe56a700bb9e224b91f2b9239c",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.kotlin.log-sensitive-value",
-      "scanner": "semgrep",
-      "severity": "SEV3"
-    },
-    {
       "findingFingerprint": "0931dab8167ee73d4f740d7fd136086d87a37a3f9381f8cde258b0b7ddc758f0",
       "lifecycle": "detected",
       "provingId": null,
@@ -65,10 +57,18 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "0e0cd613796031873f9df1203889d8dace1d92b49cef83f883c7723772ce71ae",
+      "findingFingerprint": "0a98de732b64dc7b457a70a5e17d484fec5bb1a6559b70980e11004a77691b34",
       "lifecycle": "detected",
       "provingId": null,
-      "ruleId": "assay.android.gradle.signing-password-committed",
+      "ruleId": "assay.android.kotlin.webview-javascript-enabled",
+      "scanner": "semgrep",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "12673244d4b65421a9ff29c5108bbc9f0f468dc05e94ebae33bf9203a32695a9",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle.signing-password-fallback",
       "scanner": "semgrep",
       "severity": "SEV2"
     },
@@ -81,30 +81,6 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "154ecdc5c07a77c2bb8377da45ec3bdd906e275e5a3091dfadb5dfcfc5b80bab",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.java.pending-intent-mutable-implicit",
-      "scanner": "semgrep",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "1604619d99f86c6c74e58089fbd24ce6acf9f32f1760bccf84fb4d30803bb580",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.java.world-readable-file",
-      "scanner": "semgrep",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "167cabd60a9ee8bc03d68263f696e3ff4fadd8070642ce82b07710e2f4fff321",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay-android-named-value",
-      "scanner": "gitleaks",
-      "severity": "SEV2"
-    },
-    {
       "findingFingerprint": "17b34ee7c5886b7cce5ccb441efd8befb532e31acb537f87ba6a933c81e72441",
       "lifecycle": "detected",
       "provingId": null,
@@ -113,10 +89,18 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "19c8606f50c22c5f30fbd4d1c7c037b93e3b95fd341b35ece4375c9abdea615d",
+      "findingFingerprint": "181b94d68219e7c2949d8e56dcd5518b8cdd8961d1081be4c127d25c90247a45",
       "lifecycle": "detected",
       "provingId": null,
-      "ruleId": "assay.android.kotlin.trust-all-certificates",
+      "ruleId": "assay.android.kotlin.pending-intent-mutable-implicit",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "190073d041356440e227e9227896eae017ecd182375719904a1d3be59ae278ce",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
       "scanner": "semgrep",
       "severity": "SEV2"
     },
@@ -145,22 +129,6 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "20a504005ecf535ffeaae6164b64e3aad586cce5107f8d4e5902ba146191c071",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
-      "scanner": "semgrep",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "20d134bb276d532171f64711f15a6fbf67cb8f3ec0698b06d220648c5cf2c3bf",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.gradle.groovy-release-minify-disabled",
-      "scanner": "semgrep",
-      "severity": "SEV3"
-    },
-    {
       "findingFingerprint": "22d0f659de4f8cc013e72fb2dc54989cf9bc71039d9859f049b488e64319c7fa",
       "lifecycle": "detected",
       "provingId": null,
@@ -177,7 +145,39 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "2dd95753991a70e5d299c5baf0f6ba5baa75a0a6f0ff7bd7fb3085213220f93f",
+      "findingFingerprint": "24234808f3276aee9d309897fdb6b546e4231ac5943a39dbedfa394739ca8c99",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.trust-all-certificates",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "2899e7b97916182638dc8bd1c8215ba49b2362a6333e1408e1d642553d5d2ffd",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.hostname-verifier-always-true",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "2ac34029325f459a813c9db9d00f5735761e04f69f3d7fa3b94716698d059108",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.backend.admin-key-in-client",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "2caee89b3fbfde769a3e5c2eb37ed8490ab13b969171b59fab35cfa7270c15d4",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.java.webview-loads-intent-data",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "2ddfdf63870e3d9106ccd8ee8b1bb75495ba3d862a67ad8ff13154abe36c3f86",
       "lifecycle": "detected",
       "provingId": null,
       "ruleId": "assay.android.kotlin.webview-mixed-content",
@@ -191,14 +191,6 @@
       "ruleId": "CVE-2020-9547",
       "scanner": "osv",
       "severity": "SEV1"
-    },
-    {
-      "findingFingerprint": "304093fe2e741fa53cfbbf073c6b3643d9b05777ada06e5e824ebe035beb7603",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.kotlin.hostname-verifier-always-true",
-      "scanner": "semgrep",
-      "severity": "SEV2"
     },
     {
       "findingFingerprint": "313b0a66a2564635af9f94724d5d8a61db2193b9a510f54667c2d29b8c793f98",
@@ -217,44 +209,12 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "3290ff77a2deed57bfd7e1115adea8707e1bad905f630e1aadfcf65b4a5c2212",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.kotlin.hostname-verifier-always-true",
-      "scanner": "semgrep",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "33cf1d167a7342921994b4cc8f93620c9bfb34bcefa624e92cfe48570e954266",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.kotlin.webview-javascript-enabled",
-      "scanner": "semgrep",
-      "severity": "SEV3"
-    },
-    {
       "findingFingerprint": "33ebd222d0b8f41c82dace968f86dd87509f7d47a01899396b1873b052fe1b36",
       "lifecycle": "detected",
       "provingId": null,
       "ruleId": "assay-committed-keystore",
       "scanner": "gitleaks",
       "severity": "SEV1"
-    },
-    {
-      "findingFingerprint": "34af2ba5785ea49a69941272e43e9e90ff8c852f2e5c9d58120179d3303f38d7",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.java.webview-ssl-error-proceed",
-      "scanner": "semgrep",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "373f400a894fee28fd129fe4f2e7ca75b8deabcc6dce058fac786d7cbfd8f902",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.kotlin.pending-intent-mutable-implicit",
-      "scanner": "semgrep",
-      "severity": "SEV2"
     },
     {
       "findingFingerprint": "38985b85b4bac0941128501f60f9e7cb51f3e27a5fc565fe7bbfec0b8ebd57cb",
@@ -265,11 +225,27 @@
       "severity": "SEV2"
     },
     {
+      "findingFingerprint": "39d14bb91ede7e29f712c2a61218f37633eb40f517139af328d0bfbc2b68ee70",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.backend.service-account-key-file",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
       "findingFingerprint": "3a4b9033f809369e1aa7364b1421376e2ae13203babeca9d10fd21e1cd169a43",
       "lifecycle": "detected",
       "provingId": null,
       "ruleId": "CVE-2020-24616",
       "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "3a7ea9edc0efe1ea16aabe2bbc94894fb16888feca72515e16269ded2d9180ad",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.java.pending-intent-mutable-implicit",
+      "scanner": "semgrep",
       "severity": "SEV2"
     },
     {
@@ -297,6 +273,22 @@
       "severity": "SEV2"
     },
     {
+      "findingFingerprint": "3e5e18777feabe247b59654c5ba641307188873023d8095ee4aed86df9d3d1d9",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.java.weak-cipher",
+      "scanner": "semgrep",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "4106eedf5a67a7c5120c680171232fbf79a74036ac05acc93cbd71d57443231d",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.hostname-verifier-always-true",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
       "findingFingerprint": "4190d26df69940dbb4585c4e42693faad6eb7f8a56014dd21d239fac8574b540",
       "lifecycle": "detected",
       "provingId": null,
@@ -313,47 +305,23 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "43067377478bbda6c9f3cc5183a877dad1ac03ebe03c0ca9cae9e565f05ed912",
+      "findingFingerprint": "433b355bb4fd37dce21f427a0b9115fca5692425c67e5cd057f5367630a1282e",
       "lifecycle": "detected",
       "provingId": null,
-      "ruleId": "assay.android.gradle.signing-password-committed",
-      "scanner": "semgrep",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "4394cf0aca5f4110419063efc49def5aefd1f1542d425caeb8183e6d9861b661",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.gradle.signing-password-fallback",
-      "scanner": "semgrep",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "47c65ed5215292984d6b11eac22056382e2fd0ed3a8bfda8750b9cb8b350310e",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.backend.admin-key-in-client",
-      "scanner": "semgrep",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "4ad4ecc2bfa795506cc677087e3b350c4a1b5521aadbbe362d7f075369ceae50",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.gradle.release-signed-with-debug-key",
+      "ruleId": "assay.android.manifest-exported-service-no-permission",
       "scanner": "semgrep",
       "severity": "SEV3"
     },
     {
-      "findingFingerprint": "5301068216c99211561241cff987eaec7dabe5f905220b0e4c9766e6b53868ae",
+      "findingFingerprint": "4b00267f980ead3fedf74c13035b380ffa7cb9c3b74565fa8ca997471eca4ef9",
       "lifecycle": "detected",
       "provingId": null,
-      "ruleId": "assay.android.java.webview-file-url-access",
+      "ruleId": "assay.android.java.hostname-verifier-always-true",
       "scanner": "semgrep",
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "56d2e0027a68229fdd251c0bdf5cba26f902ef44cb8022e51924b5e37c7e13e9",
+      "findingFingerprint": "4dc149178d26408b909524f839b6ab8f135e522a36f661608e7e005b13b3d3ff",
       "lifecycle": "detected",
       "provingId": null,
       "ruleId": "assay.android.kotlin.pending-intent-mutable-implicit",
@@ -361,26 +329,58 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "56ddf44ecab8d3053ac0ee452c4a7ee9344624efa2207f41939f58fb6f8ea0a4",
+      "findingFingerprint": "4fb72dee169839d364960966cf1ea6c610028d2252259d96144bc4765e2b416a",
       "lifecycle": "detected",
       "provingId": null,
-      "ruleId": "assay.android.manifest-debuggable",
+      "ruleId": "assay.android.kotlin.hostname-verifier-always-true",
       "scanner": "semgrep",
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "5796cb242182bb7c2d8db41de3a00ef22ec62c4713889ac9d50c3adabfefc5f6",
+      "findingFingerprint": "553861e7af185703b5273993f124fc28547da409447b6f3f30d01ca2cb46ced0",
       "lifecycle": "detected",
       "provingId": null,
-      "ruleId": "assay.backend.java.admin-key-in-client",
+      "ruleId": "assay.android.gradle.groovy-signing-password-committed",
       "scanner": "semgrep",
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "5824f493bb27c121aec5079d9e8d8e31913b2961ea9d14e9c803550d2f8cb1cb",
+      "findingFingerprint": "55b62e322e1629c87b772e1ad9bacdd8deee468f3b4a9b41a461433e59f9f8ff",
       "lifecycle": "detected",
       "provingId": null,
-      "ruleId": "assay.android.java.trust-all-certificates",
+      "ruleId": "assay.android.gradle-properties-signing-password",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "55e9baa04434686e9bddcdaca29146ca2bb5703f64b749175c52626fdde9e47f",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.webview-javascript-interface",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "58f6164445db23ec62fff115879a430609db9c8a4512b40e38feb95f45768d15",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle-properties-signing-password",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "5b1d6f1dbec4735145a8005b3585cc40efd429b2333165d5a08c9e491e908049",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.webview-javascript-enabled",
+      "scanner": "semgrep",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "5c6d9dc5ecca14277c5622aa59d7d83d704b60df9f4c7c12cff34ef697fc4f42",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.webview-loads-intent-data",
       "scanner": "semgrep",
       "severity": "SEV2"
     },
@@ -393,28 +393,12 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "5f812447040f510f705f285f4cec67ea088292a1f492a19953a4c3cace900871",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.java.pending-intent-mutable-implicit",
-      "scanner": "semgrep",
-      "severity": "SEV2"
-    },
-    {
       "findingFingerprint": "5f88ef998c2285c9494857f42f29690a38003eb2075b6b7bd7e2ebdf437a6d66",
       "lifecycle": "detected",
       "provingId": null,
       "ruleId": "CVE-2020-9548",
       "scanner": "osv",
       "severity": "SEV1"
-    },
-    {
-      "findingFingerprint": "61d97954e3c5ee2f07eb377a4ffa0e04bf107ac67d136d4ff92e2ce8c3c6b061",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.network-config-cleartext-base",
-      "scanner": "semgrep",
-      "severity": "SEV3"
     },
     {
       "findingFingerprint": "63f1f643717dc218cb511805a1f84d5340f4106acf4b397729c7406b41c74557",
@@ -433,50 +417,34 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "66bf89f061f1233c4b4332f36da0cfab1bd814a2075a26a9c46eba1e3158ac69",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.webview-javascript-enabled",
-      "scanner": "semgrep",
-      "severity": "SEV3"
-    },
-    {
-      "findingFingerprint": "6716ffb2b46a55e3a17e84b9f784727561b67336dd9b2b25d5c3a71d6ccb9c5a",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.kotlin.sql-string-concatenation",
-      "scanner": "semgrep",
-      "severity": "SEV3"
-    },
-    {
-      "findingFingerprint": "67522facdc4ab1636467b7c850fbaac888c8b011085a53da2141421a71b25bf6",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.manifest-cleartext-traffic",
-      "scanner": "semgrep",
-      "severity": "SEV3"
-    },
-    {
-      "findingFingerprint": "686e8cdf49e7d807d71f27f97f2380110817f43f7e15cbc63ffec2acb6793061",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.kotlin.hostname-verifier-always-true",
-      "scanner": "semgrep",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "6c61b58ef5f9cc93b193ffbe4a59020f95bb5f59f487c8779a6f23dc482b1a12",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.kotlin.webview-loads-intent-data",
-      "scanner": "semgrep",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "6e234b51ec7ae55f7d50abc31b318f32419b9d1be3690b6d0011e81583fa298b",
+      "findingFingerprint": "646636252e6f2950353ae348223794ef007bc76d62911f9f059333b772517c9d",
       "lifecycle": "detected",
       "provingId": null,
       "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "65eacea3af4848c718ad82cdb56fa487c7f00516d54ae74b9fb78f9d51555409",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle.signing-password-committed",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "6d76c477c4e6da51500f652d15ce1174d8822a2e9133ab83a71b1846fe0005fb",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "6e267651050a7463f987f2ecfb348cbb2f7563bde837c0608dcd19a515c0354f",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.manifest-debuggable",
       "scanner": "semgrep",
       "severity": "SEV2"
     },
@@ -486,6 +454,14 @@
       "provingId": null,
       "ruleId": "CVE-2020-36186",
       "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "6ebc60287f218e448959f3a756b4acb43ef8a2087a64ef1471cf2ceb6f62ed3b",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay-android-password-assignment",
+      "scanner": "gitleaks",
       "severity": "SEV2"
     },
     {
@@ -505,20 +481,20 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "71c0b149531db064cc976bb42079c38b230ccdb9b226d7807ea3d52e38e4bfaa",
+      "findingFingerprint": "72a8b30ddd693a464534469da8484d49bfac1d1f6bb7fc943980d133c0a07f3b",
       "lifecycle": "detected",
       "provingId": null,
-      "ruleId": "assay.android.kotlin.pending-intent-mutable-implicit",
+      "ruleId": "assay.android.java.pending-intent-mutable-implicit",
       "scanner": "semgrep",
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "7320ddfc7cb8b06662af89cbb2b98498ddfa10d6494b0927d45525cb8744bd18",
+      "findingFingerprint": "72ff3ada234f3cba27dbfeb0e5da23e92661139ac6a5614ca1a42af0b4971850",
       "lifecycle": "detected",
       "provingId": null,
-      "ruleId": "assay.android.kotlin.insecure-random-secret",
+      "ruleId": "assay.android.java.world-readable-file",
       "scanner": "semgrep",
-      "severity": "SEV3"
+      "severity": "SEV2"
     },
     {
       "findingFingerprint": "7486d22307a6fc9bef6ac6045e35f50a66a97fe51bda8723a161842daf4b4624",
@@ -537,12 +513,20 @@
       "severity": "SEV1"
     },
     {
-      "findingFingerprint": "7b3d628f2807cb65bbe7e4cf81785a199a456c4dcde427aa52bf03d91aa38b50",
+      "findingFingerprint": "76216af914852c273da09833d3c6bd02d24588b83035eff458c4165cae8282a7",
       "lifecycle": "detected",
       "provingId": null,
-      "ruleId": "assay.android.kotlin.insecure-tls-protocol",
+      "ruleId": "assay.android.gradle.groovy-release-minify-disabled",
       "scanner": "semgrep",
       "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "77e5dd31b7768e5edf000057668ab442752b3f5ff9bba719bcbb1845a27381a7",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay-android-password-assignment",
+      "scanner": "gitleaks",
+      "severity": "SEV2"
     },
     {
       "findingFingerprint": "7cbb3dffd8cb57dfa0ad0f8dc0c84e3dd7282c482ef4334241146e1fe27fdb6b",
@@ -559,6 +543,38 @@
       "ruleId": "CVE-2026-68494",
       "scanner": "osv",
       "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "7ea8bb7867c9f0184749f860ea0592c80b028a08ee005e7deddab4cefa30b3ba",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle.groovy-release-debuggable",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "80d305afe6734b53a30fb80a22a6c037f6c0a372028c24bfb4117cd30ebd4a0c",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay-android-password-property",
+      "scanner": "gitleaks",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "867c16427d09370a4405eba315023cc0c6f9f80577569633c992b71e3e536a3e",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle.release-signed-with-debug-key",
+      "scanner": "semgrep",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "8873a0b0f93da47a93180e9a001ab5e6ca95c5d1977a7198b8a725c837acbc44",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.weak-cipher",
+      "scanner": "semgrep",
+      "severity": "SEV3"
     },
     {
       "findingFingerprint": "889eb412354bf16f41999f0fa2f10e53418d380382e801093382b3051bf3aeaa",
@@ -593,10 +609,26 @@
       "severity": "SEV1"
     },
     {
-      "findingFingerprint": "8b63ea2f52c90d78247b952589e07d40a46a64cbb614aab4377d9d21eaf9fefe",
+      "findingFingerprint": "8a54c72a65152f2937012edb88f686e973bef2cc5a87dc91e743d5bf04d491b5",
       "lifecycle": "detected",
       "provingId": null,
-      "ruleId": "assay.android.kotlin.webview-javascript-interface",
+      "ruleId": "assay.android.gradle.release-debuggable",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "8a64e9bd2e25f242ea1b9236293dcefff650b84633356df7c3340e5367ab38b2",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle.release-minify-disabled",
+      "scanner": "semgrep",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "8b4580d61fb93730880d11b3357615f7372de5f3871f0a965788201e32382706",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
       "scanner": "semgrep",
       "severity": "SEV2"
     },
@@ -609,30 +641,6 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "8c43e7e0c99d64272db8be9e7061f5ce0d1d4c0fae0655408a2f19b95d88429c",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.kotlin.webview-file-url-access",
-      "scanner": "semgrep",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "8d0ff4d537e7e1a4a206f1b5b7a5b10772d9eda5a99ac839e47c8700742ec4b5",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.network-config-user-certificates",
-      "scanner": "semgrep",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "8d754ddaed59b4c38a3e662bae4e6f287437a31197fbbc04d849e11209f3acb3",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.kotlin.webview-loads-intent-data",
-      "scanner": "semgrep",
-      "severity": "SEV2"
-    },
-    {
       "findingFingerprint": "8dc910dfa08a4442a05dd87ef6d5b1ef3051bb6bf6d95858707415e2e98cc1c9",
       "lifecycle": "detected",
       "provingId": null,
@@ -641,10 +649,18 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "919104dc718bf1a08022347e9fbdc442f58ebcb1fedcbdc0219cea7ebd7b0df3",
+      "findingFingerprint": "90bf391c61903beca82ce3b95b31fa5483d74b38fb65103b674c9aca833fcafb",
       "lifecycle": "detected",
       "provingId": null,
-      "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
+      "ruleId": "assay.android.java.webview-file-url-access",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "91e86c26e99c8ca8ebb73b3daaff95593cf2fb1658221ba7988732badf02ee17",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.webview-file-url-access",
       "scanner": "semgrep",
       "severity": "SEV2"
     },
@@ -657,28 +673,12 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "9409580742c576a99f2094da56d8e4c864bd4d9e9790c56126bc9c441819f09d",
+      "findingFingerprint": "93372f973a8262851709b17a8a743436f5d129dad9b02b8e2fa298992417d11d",
       "lifecycle": "detected",
       "provingId": null,
-      "ruleId": "assay.android.gradle.groovy-signing-password-committed",
+      "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
       "scanner": "semgrep",
       "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "94595d5dc78cde074662ab86621726e1a03692473d86d492de5719b185041cef",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.webview-javascript-interface",
-      "scanner": "semgrep",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "95c80bef008c380e28bd18f590e91605fceeda93b70f947437948ce85fbd0230",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.gradle.release-minify-disabled",
-      "scanner": "semgrep",
-      "severity": "SEV3"
     },
     {
       "findingFingerprint": "97069882f7b4fd0d3fb68a6c9873a8b9189aba4af37fe9a7e45803c1ba1a6ca8",
@@ -689,31 +689,7 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "987029739ba6d084ef28fa1d397e887de690bbcad1c2c48f2ab6a1ab502dc642",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.kotlin.hostname-verifier-always-true",
-      "scanner": "semgrep",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "99c59a4457bfa18a06ae54f159cbce9330fa5a3d4d37c2e157c58a7f524795a9",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.kotlin.cleartext-http-endpoint",
-      "scanner": "semgrep",
-      "severity": "SEV4"
-    },
-    {
-      "findingFingerprint": "99f732d7665bd478c4f758fae6ad45908695381fc31c3eed8ab41704c22bb087",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "CVE-2020-36183",
-      "scanner": "osv",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "9a06c536b2ff85a7fb98fa0162451c9a16c575308f0c01307676f8c305715c71",
+      "findingFingerprint": "9775595794b0a4798dd76bedbb06d158ee2e8787f2e62a87078bd38d7f47b6b0",
       "lifecycle": "detected",
       "provingId": null,
       "ruleId": "assay.android.manifest-exported-provider-no-permission",
@@ -721,11 +697,27 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "9b2242d0c99c4c1672f92e93dcc29de2770345fc113fb93e9145604075cc54ba",
+      "findingFingerprint": "990a2c81f5e6494db5c945584a24fa33cf344bee472ea1ab94da4777899f8085",
       "lifecycle": "detected",
       "provingId": null,
-      "ruleId": "assay.backend.service-account-key-file",
+      "ruleId": "assay.android.kotlin.webview-javascript-interface",
       "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "99d164908e9ac5f391f8f260e7b381fe40730b72579e68050e16b9e124b70550",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.hostname-verifier-always-true",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "99f732d7665bd478c4f758fae6ad45908695381fc31c3eed8ab41704c22bb087",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-36183",
+      "scanner": "osv",
       "severity": "SEV2"
     },
     {
@@ -737,10 +729,10 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "9c4b0e3aefe02826e77edbf72ffa6bcb7cfd2d60e921fb38000d29f961cfeb25",
+      "findingFingerprint": "9d41761fe0c216df23abd72a0d640592f3ff290d3fd4e8435848e8af554ffa38",
       "lifecycle": "detected",
       "provingId": null,
-      "ruleId": "assay.android.kotlin.webview-ssl-error-proceed",
+      "ruleId": "assay.android.manifest-exported-provider-no-permission",
       "scanner": "semgrep",
       "severity": "SEV2"
     },
@@ -769,6 +761,14 @@
       "severity": "SEV2"
     },
     {
+      "findingFingerprint": "9e82386bc6e00e063bb870ed089c12312995081f5165fce946de90e4b0cc5c60",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.webview-file-url-access",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
       "findingFingerprint": "9ee4c8a86b7cc118e054347a13d4f44cf33cb88e1517fe201c33c7c7898410b6",
       "lifecycle": "detected",
       "provingId": null,
@@ -783,14 +783,6 @@
       "ruleId": "CVE-2019-17267",
       "scanner": "osv",
       "severity": "SEV1"
-    },
-    {
-      "findingFingerprint": "a4e6dfa722d8a82d5a7497e283d06c86751f61218b9bca8eb939837cfab744cf",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
-      "scanner": "semgrep",
-      "severity": "SEV2"
     },
     {
       "findingFingerprint": "a6308383b5ef00776a5a240bafb963a656a784e81366bc42d4becc4b8bc84af3",
@@ -809,26 +801,10 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "a7e4aea2b4aa45b565bdbc067f7719803279619daefb0d5d98ddbd4f9ad0d981",
+      "findingFingerprint": "a79bc8ceddad72399472e3165efb76fbe828c207c7de4a6d44f00922d99c86ef",
       "lifecycle": "detected",
       "provingId": null,
-      "ruleId": "assay.android.kotlin.webview-file-url-access",
-      "scanner": "semgrep",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "a8a30ff7add7b1f07f44f43611f42bbf9b95e64e1b9db261851cd7b5e79028f8",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.backend.service-role-jwt",
-      "scanner": "semgrep",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "a900fb3ae3f2734fd0e1b3b2097f2907d0aa366269b92165b9e4c8b95d59e255",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.java.hostname-verifier-always-true",
+      "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
       "scanner": "semgrep",
       "severity": "SEV2"
     },
@@ -841,22 +817,6 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "ad0dafc91dcd41b1d72a4e2eb70d9878a6cfdb00a7b94ddb2ff48897492325b9",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.kotlin.pending-intent-mutable-implicit",
-      "scanner": "semgrep",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "ae80809fb1967e0d49306cbbf4a05bde16351440bf1a8730abe279ebfb7c174e",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.kotlin.webview-ssl-error-proceed",
-      "scanner": "semgrep",
-      "severity": "SEV2"
-    },
-    {
       "findingFingerprint": "af5dfff868704ab004526ead35e8eb61e63cc2b638b8045325a0313ec0ea1743",
       "lifecycle": "detected",
       "provingId": null,
@@ -865,10 +825,10 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "b0c3a56c3e99a4ab75201ff3997e19615fa1066de7cd7965f488f8d1936e0b93",
+      "findingFingerprint": "b1faf7b42c8f0fe783593aac997143d96d994686cb1779939cf4af96a840ac12",
       "lifecycle": "detected",
       "provingId": null,
-      "ruleId": "assay.android.kotlin.world-readable-file",
+      "ruleId": "assay.android.kotlin.webview-loads-intent-data",
       "scanner": "semgrep",
       "severity": "SEV2"
     },
@@ -881,7 +841,23 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "b372d5db62b4009f444e59ec6ea6a8d014d3e513b2a7a5ec6eb21afe2b15af87",
+      "findingFingerprint": "b4475c2431964f76b39e04de229ae27d1d310fb768f7f8f871edec1bd2e36c61",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.world-readable-file",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "b5a57e30c0c5fe0f000809aa73c61955062c09fdb6bbc89bc15e2a760f9fbf15",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.log-sensitive-value",
+      "scanner": "semgrep",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "b60574ba9a6b26de122e70447f78c52850ef1b1bbde0faa4ef759ca04fed400a",
       "lifecycle": "detected",
       "provingId": null,
       "ruleId": "assay.android.kotlin.webview-file-url-access",
@@ -897,26 +873,18 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "b8b0c5c66bd35ccd0e5ea674bda4ecf946450ba75eef0cdd0ef843b040493861",
+      "findingFingerprint": "b7f33b473abd20adabd41342452cce487b8292c3d0453500ed2efc9017036597",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.java.trust-all-certificates",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "b8e95ad6dcb1cd14f6008ed3de0ba0f67fad63be83b5a654bb537f9ebb329f78",
       "lifecycle": "detected",
       "provingId": null,
       "ruleId": "assay.android.kotlin.pending-intent-mutable-implicit",
-      "scanner": "semgrep",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "ba2741109c99e9e9eb9e79896e9cf15bb44182f0e3651101c6979d7872d55f3b",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
-      "scanner": "semgrep",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "bc9f5082f29d522b79a9760349cd2db0d69929e23d9157bf891f3bc5e7aca058",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.java.webview-loads-intent-data",
       "scanner": "semgrep",
       "severity": "SEV2"
     },
@@ -929,28 +897,12 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "bf6ccdaf6a951c865c47e68f2069e5c8775194f01d7e69f73447841e2a7d162e",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.kotlin.pending-intent-mutable-implicit",
-      "scanner": "semgrep",
-      "severity": "SEV2"
-    },
-    {
       "findingFingerprint": "bfd0cf004eb15f8bd0f35e902ecfedcdd3f07d842e50d50f5bd34f09469d0acd",
       "lifecycle": "detected",
       "provingId": null,
       "ruleId": "android_hardcoded",
       "scanner": "mobsf",
       "severity": "SEV3"
-    },
-    {
-      "findingFingerprint": "c0b491ef9cff1395feca716b362c4e7ad2f28892bc818b02f3fc641d828e5ca6",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.gradle-properties-signing-password",
-      "scanner": "semgrep",
-      "severity": "SEV2"
     },
     {
       "findingFingerprint": "c0d43543dbdb78160b2d55560b9b8677fd1841ea9a3478fcf35eacb50a60f644",
@@ -961,12 +913,36 @@
       "severity": "SEV2"
     },
     {
+      "findingFingerprint": "c25224ffa4f64505208bccdd095f43d1be809ff330272a99712f53baa8cdd011",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.cleartext-http-endpoint",
+      "scanner": "semgrep",
+      "severity": "SEV4"
+    },
+    {
       "findingFingerprint": "c46a41a777f74c3d0456910cee6d6ac4f71bb0029a991e895e2a919697d8ec18",
       "lifecycle": "detected",
       "provingId": null,
       "ruleId": "CVE-2020-8840",
       "scanner": "osv",
       "severity": "SEV1"
+    },
+    {
+      "findingFingerprint": "c582053628d9fa25026abb4b135be757c1151a4624f27499423d6bd479c2a660",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.network-config-cleartext-base",
+      "scanner": "semgrep",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "c6ff0298fb8ab7b0e49574e8df28a9db3da025e9e2c313649813989fb1d9b589",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.backend.java.admin-key-in-client",
+      "scanner": "semgrep",
+      "severity": "SEV2"
     },
     {
       "findingFingerprint": "c83543eea6c5476671f02daa8985db22751d72f0cb4dca3c6f6920192cf711a7",
@@ -977,12 +953,12 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "c8b15132eeaba7a96bbe30bfcc1d312c99a5e96e704fa27ab9648de3d5b4b884",
+      "findingFingerprint": "c87dc3bb81f066ddd20f3b0ad958d9abdedc4cfaeacbffa5126f670194af4227",
       "lifecycle": "detected",
       "provingId": null,
-      "ruleId": "assay.android.manifest-test-only",
+      "ruleId": "assay.android.kotlin.webview-ssl-error-proceed",
       "scanner": "semgrep",
-      "severity": "SEV3"
+      "severity": "SEV2"
     },
     {
       "findingFingerprint": "c9a55104a6c210354d5585990e81cf9fcb2d28724edbfbccbf2088f54701fc7b",
@@ -991,14 +967,6 @@
       "ruleId": "android_webview",
       "scanner": "mobsf",
       "severity": "SEV3"
-    },
-    {
-      "findingFingerprint": "ca2eb7a364fa72397fb63821520c57a0f47f52999b6cbc7de5876b980604fdde",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.manifest-exported-provider-no-permission",
-      "scanner": "semgrep",
-      "severity": "SEV2"
     },
     {
       "findingFingerprint": "cb1099b68a5ce46789d4d73c29f025cce9cb57dcb0a206be5e5bec86e92ecb73",
@@ -1015,6 +983,22 @@
       "ruleId": "CVE-2019-14540",
       "scanner": "osv",
       "severity": "SEV1"
+    },
+    {
+      "findingFingerprint": "ce7d0c06bde425ee1994d16d99b2371a7b29939e7aa810162f345d245ed12b19",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.pending-intent-mutable-implicit",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "ce8f01b25ad8c26152227e5048d686a9c0f0a90b18021c139c2510f043307b7f",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.backend.service-role-jwt",
+      "scanner": "semgrep",
+      "severity": "SEV2"
     },
     {
       "findingFingerprint": "cfb2ac17685160d45837026d217566270d6d3ca75dd489cc69d13e604fbf27fa",
@@ -1041,6 +1025,14 @@
       "severity": "SEV2"
     },
     {
+      "findingFingerprint": "d2c424dbefd1f1378f8024e01bfda2241088bfea86c952b23554e31b6cefb326",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.manifest-cleartext-traffic",
+      "scanner": "semgrep",
+      "severity": "SEV3"
+    },
+    {
       "findingFingerprint": "d432c8b55c0b23aefdb99df65c0d1cd75c2746e435421c0864fbc743778a9092",
       "lifecycle": "detected",
       "provingId": null,
@@ -1049,12 +1041,12 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "d51e04226e0baada44af2b2a4e9594ad4d76b5265b76962f178cb8f17a2d2371",
+      "findingFingerprint": "d50e24dbf508721c698008d709d84e792abacc0acbada832b98374b0cc5f4e75",
       "lifecycle": "detected",
       "provingId": null,
-      "ruleId": "assay.android.kotlin.dynamic-code-loading",
+      "ruleId": "assay.android.kotlin.webview-ssl-error-proceed",
       "scanner": "semgrep",
-      "severity": "SEV3"
+      "severity": "SEV2"
     },
     {
       "findingFingerprint": "d6ac9be088d112ec4f9ee6b9d0791e8c79002b74bc8d1bcfbdc8eca1c8e84fa0",
@@ -1062,14 +1054,6 @@
       "provingId": null,
       "ruleId": "CVE-2020-14062",
       "scanner": "osv",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "d7d08c3f002832ada5e0d0836c1946b232b7d96159dee6872a60cd7ee5ebe846",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.gradle.groovy-signing-password-committed",
-      "scanner": "semgrep",
       "severity": "SEV2"
     },
     {
@@ -1089,6 +1073,22 @@
       "severity": "SEV2"
     },
     {
+      "findingFingerprint": "e007f609d88655870bc169e55bf03a5adc453356f901295fd707d4f5b97920b5",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.trust-all-certificates",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "e07525261383db92d022a92f57df4b344f6a9cf96be6674bc5d8a1f151d6f2e7",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle.signing-password-committed",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
       "findingFingerprint": "e09bfa8d9e6dc55fdfbeafce83e17b1148cea09cf89952818ac3b0198ae78871",
       "lifecycle": "detected",
       "provingId": null,
@@ -1097,27 +1097,19 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "e1cb9dbfbe2bde8578dd979098f81180830e8b7067b451d9630fc3e49839c0f7",
+      "findingFingerprint": "e183ec40bb3287bb3cbce2ee28318e9d27c6dc85276f7ee46ab05a44746ecf5b",
       "lifecycle": "detected",
       "provingId": null,
-      "ruleId": "assay.android.kotlin.trust-all-certificates",
+      "ruleId": "assay.android.kotlin.pending-intent-mutable-implicit",
       "scanner": "semgrep",
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "e2f5139673252fa3626abd63a76ccc8659df2a4fc245a1136c2f2dad1bf982f1",
+      "findingFingerprint": "e3c8c44f1c64e5288440f4383a9bf4efc3556ca591eee3f8ee48d49fc713d1fd",
       "lifecycle": "detected",
       "provingId": null,
-      "ruleId": "assay.android.kotlin.weak-cipher",
+      "ruleId": "assay.android.webview-javascript-interface",
       "scanner": "semgrep",
-      "severity": "SEV3"
-    },
-    {
-      "findingFingerprint": "e50141a87985bd9b5a91cbb09bfdd1a0b23cb06a93b8ed8e07643da54752e5db",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay-android-named-value",
-      "scanner": "gitleaks",
       "severity": "SEV2"
     },
     {
@@ -1129,28 +1121,28 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "e845d59cd1f6c9e5cdb38ea34f7ee3ac0b3bff199a43a97401c5b5d760c6e38b",
+      "findingFingerprint": "e694a03b86ee3db881def7f24636861fe9769b48cf86fcb39d0a4dbd33bc4eb2",
       "lifecycle": "detected",
       "provingId": null,
-      "ruleId": "assay.android.manifest-exported-service-no-permission",
+      "ruleId": "assay.android.gradle.groovy-signing-password-committed",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "e84fdb83eb2f273e0fd47e60ddb2dc7f192837b6125b4e9ee7e36b337e2e68c0",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay-android-password-property",
+      "scanner": "gitleaks",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "e88fb13652abf41e6e2c30f3ff18e0b73f8af17b07b832ad95a5da67bf83fbf4",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.manifest-test-only",
       "scanner": "semgrep",
       "severity": "SEV3"
-    },
-    {
-      "findingFingerprint": "e96e0dce4d696086cdb080dcb95cef808a312f37d395c17232377fd21693de4d",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.java.pending-intent-mutable-implicit",
-      "scanner": "semgrep",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "ea8265d50e694d42bb6dd37cc85ebc97176213835145f01580b0c4202f0f1143",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
-      "scanner": "semgrep",
-      "severity": "SEV2"
     },
     {
       "findingFingerprint": "eab007bdcd0b72adcf22660449f184e5c5c0e6f2e6b0047c52c78cbc3580a684",
@@ -1161,10 +1153,18 @@
       "severity": "SEV3"
     },
     {
-      "findingFingerprint": "ecaa5a7e0e3ebf7d8896142067a96c7330f53119562b9de9ff743d1b32fa6906",
+      "findingFingerprint": "ecb39e258025da517f28d0b81e868dfe1001a76f1506a08f018f03c35aef0c19",
       "lifecycle": "detected",
       "provingId": null,
-      "ruleId": "assay.android.kotlin.webview-javascript-interface",
+      "ruleId": "assay.android.kotlin.world-readable-file",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "ef169d6fe8b29ee7300ac79fe31a0179c7ff207b6ad6f654bbf5c5d58bd7ac23",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.webview-ssl-error-proceed",
       "scanner": "semgrep",
       "severity": "SEV2"
     },
@@ -1185,6 +1185,30 @@
       "severity": "SEV2"
     },
     {
+      "findingFingerprint": "f1263e30800c3a89089861ad05f0a182ac71b9a38d2495d4a931e3b89c2ee111",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay-android-password-property",
+      "scanner": "gitleaks",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "f1f2c85a1cd1ffb025e40975a278e5053389c49fbed2413a3833d32c9c818191",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.insecure-random-secret",
+      "scanner": "semgrep",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "f2a3520a298d73180ca4f2bb72c3881af2ceab85f74361e863005cd3de0cfe66",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.java.webview-ssl-error-proceed",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
       "findingFingerprint": "f2d973cfa57f594378e33f608f4d6f8f96f38c7e235f75c0799476df1220fb46",
       "lifecycle": "detected",
       "provingId": null,
@@ -1193,28 +1217,20 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "f45f206104eda49db478ebfe06bacba4b2bb4d54e65d2fb5018062a24fa34f06",
+      "findingFingerprint": "f3540ca75a59d024e27f3e1f89d773a6efed8f36e79ce6fb5beee3a1ca13c9ca",
       "lifecycle": "detected",
       "provingId": null,
-      "ruleId": "assay.android.gradle.groovy-release-debuggable",
+      "ruleId": "assay.android.kotlin.dynamic-code-loading",
       "scanner": "semgrep",
-      "severity": "SEV2"
+      "severity": "SEV3"
     },
     {
-      "findingFingerprint": "f473493a6895398824cf0c81ef1223607e9b4c27af22a4fe0e7bda5e2b47cb44",
+      "findingFingerprint": "f491599487b3aec9e1a885d2f7a789fce84c154a5b8503367c99c713b4bcfc15",
       "lifecycle": "detected",
       "provingId": null,
-      "ruleId": "assay.android.kotlin.world-readable-file",
+      "ruleId": "assay.android.manifest-allow-backup",
       "scanner": "semgrep",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "f4d90a32897e99cccfc1fa81136f6812bd698a4547df5abce4d5f250a13045ef",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.kotlin.webview-ssl-error-proceed",
-      "scanner": "semgrep",
-      "severity": "SEV2"
+      "severity": "SEV4"
     },
     {
       "findingFingerprint": "f5ebeaf55aa67e39dd7e202eea6c3945dbb0be9b14fdb1b300188a57e74436b5",
@@ -1225,26 +1241,34 @@
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "f75fb3bb96e52b2dc324b6cfa782d20da780f49d84ac8aef455f30b981af6845",
+      "findingFingerprint": "f68de2e1bb797d6400a3795584b090208de88815b774ca7d44e641f1f7a7e005",
       "lifecycle": "detected",
       "provingId": null,
-      "ruleId": "assay.android.gradle-properties-signing-password",
+      "ruleId": "assay.android.network-config-user-certificates",
       "scanner": "semgrep",
       "severity": "SEV2"
     },
     {
-      "findingFingerprint": "fa70d2c9b1778691051abfb1bc8474078c5e5e2bf89f1f96b5a9d2ef8174b188",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay.android.gradle-properties-signing-password",
-      "scanner": "semgrep",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "fde7db939f28c60163826a6290c7f536dc9e38479b3721bc853f3825965ea2c9",
+      "findingFingerprint": "f837b8b932824b670082e7959ff923368b8be21b18fb1202b68602f606d0c976",
       "lifecycle": "detected",
       "provingId": null,
       "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "faa9c3eb90a4b5da38d394c98cf76ae99d7b70903e1c27defc14a6eed7884389",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.pending-intent-mutable-implicit",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "fcd64eb1dc782d5e8157356cc98691c74cd07038eb33d4d2e61c51d691fdd125",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.java.pending-intent-mutable-implicit",
       "scanner": "semgrep",
       "severity": "SEV2"
     }
