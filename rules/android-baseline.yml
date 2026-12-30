@@ -384,7 +384,7 @@ rules:
     message: A properties file in the repository (gradle.properties, keystore.properties, key.properties, ...) holds a signing password; anyone with the repository can sign as you. Move it to ~/.gradle/gradle.properties or the CI secret store.
     paths:
       include: ["*.properties"]
-      exclude: ["**/src/test*/**", "**/src/androidTest*/**"]
+      exclude: ["**/src/test/**", "**/src/test[A-Z]*/**", "**/src/androidTest/**", "**/src/androidTest[A-Z]*/**"]
     pattern-regex: (?im)^[ \t]*[\w.-]*(store|key|keystore|signing)[._-]?(pass|password|pwd)[ \t]*[=:][ \t]*(?!android[ \t]*$)\S+
     metadata:
       cwe: "CWE-798"
@@ -463,70 +463,127 @@ rules:
       cwe: "CWE-489"
 
   # ---- Kotlin code ------------------------------------------------------------------------------
+  # A mutable PendingIntent whose Intent, written inline or held in a local, never names a class, component or
+  # package: Intent("ACTION"), Intent(ACTION, uri), Intent().apply { action = ... }, new Intent(); setAction(...).
+  # A flag written bare (FLAG_MUTABLE, statically imported) counts too. Semgrep's metavariable-regex is anchored at
+  # the start, hence the leading .* on the flag.
   - id: assay.android.kotlin.pending-intent-mutable-implicit
     languages: [kotlin]
     severity: ERROR
     message: A mutable PendingIntent wraps an implicit Intent; the app that receives it can redirect it to your private components. Use an explicit Intent or FLAG_IMMUTABLE.
-    # Three separate branches: the empty Intent() binds no $ACTION, and a shared metavariable-pattern on it made
-    # Semgrep fail on the whole file. An Intent first held in a val is followed too.
-    pattern-either:
-      - patterns:
-          - pattern: PendingIntent.$GET($C, $R, Intent($ACTION), <... PendingIntent.FLAG_MUTABLE ...>, ...)
-          - metavariable-regex:
-              metavariable: $GET
-              regex: ^get(Activity|Activities|Service|ForegroundService|Broadcast)$
-          - metavariable-regex:
-              metavariable: $ACTION
-              regex: ^(?!.*::class)
-      - patterns:
-          - pattern: PendingIntent.$GET($C, $R, Intent(), <... PendingIntent.FLAG_MUTABLE ...>, ...)
-          - metavariable-regex:
-              metavariable: $GET
-              regex: ^get(Activity|Activities|Service|ForegroundService|Broadcast)$
-      - patterns:
-          - pattern-inside: |
-              val $I = Intent($ACTION)
-              ...
-          - pattern: PendingIntent.$GET($C, $R, $I, <... PendingIntent.FLAG_MUTABLE ...>, ...)
-          - metavariable-regex:
-              metavariable: $GET
-              regex: ^get(Activity|Activities|Service|ForegroundService|Broadcast)$
-          - metavariable-regex:
-              metavariable: $ACTION
-              regex: ^(?!.*::class)
     metadata:
-      cwe: "CWE-927"
+      cwe: CWE-927
+    pattern-either:
+    - patterns:
+      - &id001
+        pattern: PendingIntent.$GET($C, $R, $INT, $F, ...)
+      - &id002
+        metavariable-regex:
+          metavariable: $GET
+          regex: ^get(Activity|Activities|Service|ForegroundService|Broadcast)$
+      - &id003
+        metavariable-regex:
+          metavariable: $F
+          regex: (?s).*FLAG_MUTABLE
+      - metavariable-regex:
+          metavariable: $INT
+          regex: (?s)^Intent\s*\((?!.*(::class|setClass|setComponent|setPackage|ComponentName|component\s*=|package`?\s*=)).*$
+    - patterns:
+      - pattern-either:
+        - pattern-inside: 'val $INT = $INIT
+
+            ...
+
+            '
+        - pattern-inside: 'var $INT = $INIT
+
+            ...
+
+            '
+      - *id001
+      - *id002
+      - *id003
+      - metavariable-regex:
+          metavariable: $INIT
+          regex: (?s)^Intent\s*\((?!.*(::class|setClass|setComponent|setPackage|ComponentName|component\s*=|package`?\s*=)).*$
+      - pattern-not-inside: '$INT.setPackage(...)
+
+          ...
+
+          '
+      - pattern-not-inside: '$INT.setComponent(...)
+
+          ...
+
+          '
+      - pattern-not-inside: '$INT.setClass(...)
+
+          ...
+
+          '
+      - pattern-not-inside: '$INT.setClassName(...)
+
+          ...
+
+          '
+      - pattern-not-inside: '$INT.component = $X
+
+          ...
+
+          '
   - id: assay.android.java.pending-intent-mutable-implicit
     languages: [java]
     severity: ERROR
     message: A mutable PendingIntent wraps an implicit Intent; the app that receives it can redirect it to your private components. Use an explicit Intent or FLAG_IMMUTABLE.
-    pattern-either:
-      - patterns:
-          - pattern: PendingIntent.$GET($C, $R, new Intent(), <... PendingIntent.FLAG_MUTABLE ...>, ...)
-          - metavariable-regex:
-              metavariable: $GET
-              regex: ^get(Activity|Activities|Service|ForegroundService|Broadcast)$
-      - patterns:
-          - pattern: PendingIntent.$GET($C, $R, new Intent($ACTION), <... PendingIntent.FLAG_MUTABLE ...>, ...)
-          - metavariable-regex:
-              metavariable: $GET
-              regex: ^get(Activity|Activities|Service|ForegroundService|Broadcast)$
-          - metavariable-regex:
-              metavariable: $ACTION
-              regex: ^(?!.*\.class)
-      - patterns:
-          - pattern-inside: |
-              Intent $I = new Intent($ACTION);
-              ...
-          - pattern: PendingIntent.$GET($C, $R, $I, <... PendingIntent.FLAG_MUTABLE ...>, ...)
-          - metavariable-regex:
-              metavariable: $GET
-              regex: ^get(Activity|Activities|Service|ForegroundService|Broadcast)$
-          - metavariable-regex:
-              metavariable: $ACTION
-              regex: ^(?!.*\.class)
     metadata:
-      cwe: "CWE-927"
+      cwe: CWE-927
+    pattern-either:
+    - patterns:
+      - &id004
+        pattern: PendingIntent.$GET($C, $R, $INT, $F, ...)
+      - &id005
+        metavariable-regex:
+          metavariable: $GET
+          regex: ^get(Activity|Activities|Service|ForegroundService|Broadcast)$
+      - &id006
+        metavariable-regex:
+          metavariable: $F
+          regex: (?s).*FLAG_MUTABLE
+      - metavariable-regex:
+          metavariable: $INT
+          regex: (?s)^new\s+Intent\s*\((?!.*(\.class|ComponentName)).*$
+    - patterns:
+      - pattern-inside: 'Intent $INT = $INIT;
+
+          ...
+
+          '
+      - *id004
+      - *id005
+      - *id006
+      - metavariable-regex:
+          metavariable: $INIT
+          regex: (?s)^new\s+Intent\s*\((?!.*(\.class|ComponentName)).*$
+      - pattern-not-inside: '$INT.setPackage(...);
+
+          ...
+
+          '
+      - pattern-not-inside: '$INT.setComponent(...);
+
+          ...
+
+          '
+      - pattern-not-inside: '$INT.setClass(...);
+
+          ...
+
+          '
+      - pattern-not-inside: '$INT.setClassName(...);
+
+          ...
+
+          '
   - id: assay.backend.java.admin-key-in-client
     languages: [java]
     severity: ERROR

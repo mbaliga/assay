@@ -51,6 +51,11 @@ object TestTargets {
             gradle && (ext == "kt" || ext == "java") -> {
                 val module = findingFile.substringBefore("/src/", "").takeIf { findingFile.contains("/src/") && it.isNotEmpty() }
                 val android = androidModule(repo, module)
+                // With product flavours there is no testDebugUnitTest task, only one per flavour, so the proof could
+                // never run. Say so before any model is called.
+                if (android && hasFlavours(repo, module)) {
+                    throw ProvingUnsupported("This module has product flavours; proving a fix there is not supported yet.")
+                }
                 val lang = if (ext == "java") "java" else "kotlin"
                 val dir = (module?.let { "$it/" }.orEmpty()) + "src/test/${if (lang == "java") "java" else "kotlin"}/assayproving"
                 val task = (module?.let { ":${it.replace('/', ':')}:" } ?: "") + if (android) "testDebugUnitTest" else "test"
@@ -63,6 +68,12 @@ object TestTargets {
             }
             else -> throw ProvingUnsupported("No proving-test layout for a '$ext' finding in this repository.")
         }
+    }
+
+    private fun hasFlavours(repo: Path, module: String?): Boolean {
+        val dir = module?.let { repo.resolve(it) } ?: repo
+        return listOf("build.gradle.kts", "build.gradle").map { dir.resolve(it) }.filter { Files.isRegularFile(it) }
+            .any { Regex("\\bproductFlavors\\b").containsMatchIn(Files.readString(it)) }
     }
 
     private fun androidModule(repo: Path, module: String?): Boolean {

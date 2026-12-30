@@ -506,6 +506,10 @@ class ConsoleViewModel(
             mutateView { it.copy(message = UiMessage("A fix can be proposed only for a code finding. Update or remove the library, or change the app, yourself.", true)) }
             return
         }
+        if (!finding.file.endsWith(".kt") && !finding.file.endsWith(".java")) {
+            mutateView { it.copy(message = UiMessage("A fix can be proposed only for Kotlin or Java code, where a test can prove it. Change build, manifest and config files yourself.", true)) }
+            return
+        }
         mutateView { it.copy(proposeAsk = true, detail = fingerprint, message = null) }
     }
 

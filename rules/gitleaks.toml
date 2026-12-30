@@ -18,7 +18,7 @@ id = "generic-api-key"
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # 2. A qualified Kotlin/Java reference such as ShortcutKey.F2 or AesKeyStrength.KEY_STRENGTH_256
@@ -59,7 +59,7 @@ paths = [
     '''(?i)\.bks$''',
     '''(?i)(?:^|/)[^/]*trust[^/]*\.(?:jks|keystore|p12|pfx)$''',
     '''(?i)(?:^|/)[^/]*debug[^/]*\.(?:jks|keystore|p12|pfx)$''',
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # A truststore (.bks, or a keystore named trust...) usually holds only public certificates for pinning, and a
@@ -74,7 +74,7 @@ path = '''(?i)(?:\.bks$|(?:^|/)[^/]*trust[^/]*\.(?:jks|keystore|p12|pfx)$)'''
 [[rules.allowlists]]
 description = "Assay: keystores in test source sets"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 [[rules]]
@@ -85,7 +85,7 @@ path = '''(?i)(?:^|/)[^/]*debug[^/]*\.(?:jks|keystore|p12|pfx)$'''
 [[rules.allowlists]]
 description = "Assay: keystores in test source sets"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # Gitleaks' provider rules require the key to end at a quote, a space, a semicolon or the end of the
@@ -142,12 +142,15 @@ regex = '''(?i)<string\s+name\s*=\s*"[^"]*(?:key|secret|token|password|passwd|cr
 entropy = 2.5
 keywords = ["<string"]
 [[rules.allowlists]]
+description = "Assay: a number alone is an id (an app id, a sender id), not a key"
+regexes = ['''^[0-9]+$''']
+[[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # The same boundary problem hides plain keys (no provider prefix) in the places Android apps put them:
@@ -162,11 +165,11 @@ entropy = 2.5
 keywords = ["buildconfigfield"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 [[rules]]
@@ -177,11 +180,11 @@ entropy = 2.5
 keywords = ["<meta-data"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 [[rules]]
@@ -192,11 +195,11 @@ entropy = 2.5
 keywords = ["<meta-data"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 [[rules]]
@@ -207,11 +210,11 @@ entropy = 2.5
 keywords = ["manifestplaceholders"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 [[rules]]
@@ -222,11 +225,11 @@ entropy = 2.5
 keywords = ["api-key", "apikey", "authorization", "auth-token", "access-token", "client-secret"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # Kotlin forms a key is often written in that Gitleaks' generic rule breaks on (an explicit type, a pair, an
@@ -239,11 +242,11 @@ entropy = 2.5
 keywords = ["key", "secret", "token", "passw"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 [[rules]]
@@ -254,11 +257,11 @@ entropy = 2.5
 keywords = ["key", "secret", "token", "passw", "authorization", "appid", "app_id", "app-id"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 [[rules]]
@@ -269,11 +272,11 @@ entropy = 2.5
 keywords = ["authorization", "bearerauth"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 [[rules]]
@@ -284,11 +287,11 @@ entropy = 2.5
 keywords = ["credentials.basic"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # A key-named value written plainly (const val API_KEY = "...", apiKey=... in gradle.properties). Gitleaks' own generic
@@ -302,11 +305,11 @@ entropy = 2.5
 keywords = ["key", "secret", "token", "appid", "app_id"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # A key passed as a call argument next to its name: addQueryParameter("api_key", "..."), putExtra("app_id", "..."),
@@ -321,11 +324,11 @@ entropy = 2.5
 keywords = ["key", "secret", "token", "passw", "appid", "app_id", "app-id"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # A Telegram bot token, whatever the constant around it is called. Gitleaks' own rule asks for the word "telegram"
@@ -356,11 +359,11 @@ entropy = 2.5
 keywords = ["key=", "id=", "token=", "secret="]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # A password or passphrase assigned a value that is not a plain word. Shorter values than other keys (passwords run
@@ -379,11 +382,11 @@ description = "Assay: a validation pattern (a regex with a character class or a 
 regexes = ['''\[[A-Za-z0-9]-[A-Za-z0-9]|\{[0-9]+,[0-9]*\}|^\^''']
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # A Firebase Cloud Messaging legacy server key (AAAA...:APA91b...). Google turned the legacy API off in 2024, but a
@@ -407,7 +410,7 @@ entropy = 2.5
 keywords = ["key", "secret", "token", "passw", "passphrase", "pwd", "credential", "creds", "appid", "app_id", "app-id", "bearer"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: minified third-party scripts, whose property names sit next to random-looking strings"
 paths = ['''\.min\.(?:js|mjs|css)$''']
@@ -417,7 +420,7 @@ regexes = ['''^[A-Z][A-Za-z0-9]*(?:\.[A-Z][A-Za-z0-9_]*)+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # A key written straight into SecretKeySpec("...".toByteArray(), "AES"): a fixed encryption key in the app.
@@ -429,7 +432,7 @@ keywords = ["secretkeyspec"]
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # A Discord webhook URL: anyone holding it can post to the channel.
@@ -457,33 +460,34 @@ description = "Assay: prose and minified scripts, where key words sit beside unr
 paths = ['''\.(?:md|markdown|txt|rst|adoc|html?)$''', '''\.min\.(?:js|mjs|css)$''']
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: public material, not a key: certificate pins, public keys, image data"
 regexes = ['''^(?:sha(?:1|256)/|MIIBIjAN|MIICIjAN|MFkwEwYHKoZIzj0CAQ|MHYwEAYHKoZIzj0CAQ|iVBORw0KGgo|/9j/|R0lGOD|(?:application|text|image|audio|video|font|multipart)/)''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
-# A key returned from a key-named getter, or picked in a when branch, a line or two below the name:
+# A key returned from a key-named getter (return, or a property's get() = on its own line), or picked in a when
+# branch, a line or two below the name:
 #     fun apiKey(): String {          public String getApiKey() {        val apiKey = when (FLAVOR) {
 #         return "..."                     return "...";                       "prod" -> "..."
 [[rules]]
 id = "assay-android-key-getter-value"
 description = "A random-looking value returned or chosen just below a key, secret, token or password name."
-regex = '''(?:(?i:key)s?(?:[^a-z\n][A-Za-z0-9_]*)?|(?i:secret|token|passw(?:or)?d|credential|bearer)[A-Za-z0-9_]*)[^"'\n]{0,80}\n(?:[^"'\n]{0,80}\n)?[ \t]*(?:return[ \t]+|["'][A-Za-z0-9_.-]{1,30}["'][ \t]*->[ \t]*|else[ \t]*->[ \t]*)["']([A-Za-z0-9_+/=-]{16,128})["']'''
+regex = '''(?:(?i:key)s?(?:[^a-z\n][A-Za-z0-9_]*)?|(?i:secret|token|passw(?:or)?d|credential|bearer)[A-Za-z0-9_]*)[^"'\n]{0,80}\n(?:[^"'\n]{0,80}\n)?[ \t]*(?:return[ \t]+|get\(\)[ \t]*=[ \t]*|get\(\)[ \t]*\{[ \t]*return[ \t]+|["'][A-Za-z0-9_.-]{1,30}["'][ \t]*->[ \t]*|else[ \t]*->[ \t]*)["']([A-Za-z0-9_+/=-]{16,128})["']'''
 entropy = 2.5
 path = '''\.(?:kt|kts|java|gradle)$'''
 keywords = ["key", "secret", "token", "passw", "credential", "bearer"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # A random-looking string literal in Kotlin, Java or Gradle code, with no name near it at all: a key passed by
@@ -500,7 +504,7 @@ path = '''\.(?:kt|kts|java|gradle)$'''
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 [[rules]]
@@ -510,21 +514,21 @@ regex = '''["']([A-Za-z0-9_+/=-]{32,128})["']'''
 entropy = 4.0
 path = '''\.(?:kt|kts|java|gradle)$'''
 [[rules.allowlists]]
-description = "Assay: a value without each of upper case, lower case and a digit is not random enough to be a key"
-regexes = ['''^[^0-9]+$''', '''^[^A-Z]+$''', '''^[^a-z]+$''']
+description = "Assay: a value of one letter case only is not random enough to be a key (hex has its own rule)"
+regexes = ['''^[^A-Z]+$''', '''^[^a-z]+$''']
 [[rules.allowlists]]
 description = "Assay: a name built from words and acronyms (PBKDF2WithHmacSHA256, AES/GCM/NoPadding), not a key"
 regexes = ['''^(?:[A-Z]{2,6}[0-9]{0,3}|[A-Z][a-z]{0,2}[aeiouy][a-z]{0,10}|[a-z]{0,2}[aeiouy][a-z]{1,10}|[a-z]{2,4}[0-9]{1,3}|[0-9]{1,4}|No|To|Of|And|With|By|In|On)+(?:[=_./:+-]+(?:[A-Z]{2,6}[0-9]{0,3}|[A-Z][a-z]{0,2}[aeiouy][a-z]{0,10}|[a-z]{0,2}[aeiouy][a-z]{1,10}|[a-z]{2,4}[0-9]{1,3}|[0-9]{1,4}|No|To|Of|And|With|By|In|On)+)*$''']
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
 description = "Assay: public material, not a key: certificate pins, public keys, image data"
 regexes = ['''^(?:sha(?:1|256)/|MIIBIjAN|MIICIjAN|MFkwEwYHKoZIzj0CAQ|MHYwEAYHKoZIzj0CAQ|iVBORw0KGgo|/9j/|R0lGOD|(?:application|text|image|audio|video|font|multipart)/)''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # A password in a URL's user part: https://user:password@host, mqtt://..., jdbc:...://... Nothing else names it, so
@@ -540,5 +544,32 @@ regexes = ['''^(?i:password|passwd|pass|pwd|secret|changeme|\*+|x+|\.+)$|^\$|^<[
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+]
+
+# A key in a string resource whatever the resource is called (tmdb_api, weather, a brand name): a 32 to 64
+# character hex value, or a 20 to 128 character random mix of upper case, lower case and digits.
+[[rules]]
+id = "assay-android-random-resource"
+description = "A random-looking value in an Android string resource."
+regex = '''<string\b[^>]*>\s*([0-9a-f]{32,64}|[0-9A-F]{32,64}|[A-Za-z0-9_+/=-]{20,128})\s*</string>'''
+entropy = 3.0
+path = '''(?:^|/)res/values[^/]*/[^/]+\.xml$'''
+keywords = ["<string"]
+[[rules.allowlists]]
+description = "Assay: letters of one case only, with no digit, are a word or a name, not a key"
+regexes = ['''^[^a-z0-9]+$''', '''^[^A-Z0-9]+$''']
+[[rules.allowlists]]
+description = "Assay: a name built from words and acronyms (PBKDF2WithHmacSHA256, AES/GCM/NoPadding), not a key"
+regexes = ['''^(?:[A-Z]{2,6}[0-9]{0,3}|[A-Z][a-z]{0,2}[aeiouy][a-z]{0,10}|[a-z]{0,2}[aeiouy][a-z]{1,10}|[a-z]{2,4}[0-9]{1,3}|[0-9]{1,4}|No|To|Of|And|With|By|In|On)+(?:[=_./:+-]+(?:[A-Z]{2,6}[0-9]{0,3}|[A-Z][a-z]{0,2}[aeiouy][a-z]{0,10}|[a-z]{0,2}[aeiouy][a-z]{1,10}|[a-z]{2,4}[0-9]{1,3}|[0-9]{1,4}|No|To|Of|And|With|By|In|On)+)*$''']
+[[rules.allowlists]]
+description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
+regexes = ['''^[/._-]*(?:(?:[a-z]+|[A-Z]+[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+[[rules.allowlists]]
+description = "Assay: public material, not a key: certificate pins, public keys, image data"
+regexes = ['''^(?:sha(?:1|256)/|MIIBIjAN|MIICIjAN|MFkwEwYHKoZIzj0CAQ|MHYwEAYHKoZIzj0CAQ|iVBORw0KGgo|/9j/|R0lGOD|(?:application|text|image|audio|video|font|multipart)/)''']
+[[rules.allowlists]]
+description = "Assay: test source sets (low-confidence rule only)"
+paths = [
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]

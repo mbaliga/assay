@@ -168,6 +168,14 @@ jobs:
           assert len(expected_lines) == 18, sorted(expected_lines)
           assert expected_lines <= idiom_lines, sorted(expected_lines - idiom_lines)
           assert not (fine & idiom_lines), sorted(fine & idiom_lines)
+          # Mutable PendingIntents in each common form: every "// finding" line reported, no "// fine" line.
+          for name in ('PendingIntents.kt', 'PendingIntents.java'):
+              lines = pathlib.Path('src/fixtures/sample-repo/kotlin-fixture/' + name).read_text().splitlines()
+              want = {n for n, l in enumerate(lines, 1) if l.rstrip().endswith('// finding')}
+              fine_pi = {n for n, l in enumerate(lines, 1) if l.rstrip().endswith('// fine')}
+              got = {line for (rid, u, line) in sem_at if u == 'kotlin-fixture/' + name and 'pending-intent' in rid}
+              assert want and want <= got, (name, sorted(want - got))
+              assert not (fine_pi & got), (name, sorted(fine_pi & got))
           print('semgrep rules matched:', len(expected_rules & semgrep), 'of', len(expected_rules))
           assert 'assay.android.manifest-debuggable' in semgrep, semgrep
 
