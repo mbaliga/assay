@@ -241,6 +241,14 @@
       "severity": "SEV3"
     },
     {
+      "findingFingerprint": "33ebd222d0b8f41c82dace968f86dd87509f7d47a01899396b1873b052fe1b36",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay-committed-keystore",
+      "scanner": "gitleaks",
+      "severity": "SEV1"
+    },
+    {
       "findingFingerprint": "34af2ba5785ea49a69941272e43e9e90ff8c852f2e5c9d58120179d3303f38d7",
       "lifecycle": "detected",
       "provingId": null,
@@ -614,6 +622,14 @@
       "provingId": null,
       "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
       "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "92e4acce3feda2024d06b720d05720dbfbf77a9c260b25874e3134f59ed5049c",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay-committed-debug-keystore",
+      "scanner": "gitleaks",
       "severity": "SEV2"
     },
     {
@@ -1023,14 +1039,6 @@
       "ruleId": "CVE-2019-14439",
       "scanner": "osv",
       "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "e059dead2f1629736239b135ca834cc31bd1f04ae2ecbe5ac93adb286a4339da",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay-committed-keystore",
-      "scanner": "gitleaks",
-      "severity": "SEV1"
     },
     {
       "findingFingerprint": "e09bfa8d9e6dc55fdfbeafce83e17b1148cea09cf89952818ac3b0198ae78871",

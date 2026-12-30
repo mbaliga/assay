@@ -141,12 +141,45 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
+                  "uri": "kotlin-fixture/app-debug/debug.keystore"
+                },
+                "region": {
+                  "endLine": 1,
+                  "snippet": {
+                    "text": "REDACTED [value 993f09a8aba3a7bbdee34c28a3f31668]"
+                  },
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "assay-committed-debug-keystore has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/app-debug/debug.keystore."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "92e4acce3feda2024d06b720d05720dbfbf77a9c260b25874e3134f59ed5049c"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "gitleaks",
+            "ruleId": "assay-committed-debug-keystore",
+            "scannerName": "Gitleaks"
+          },
+          "ruleId": "assay-committed-debug-keystore"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
                   "uri": "kotlin-fixture/release.jks"
                 },
                 "region": {
                   "endLine": 1,
                   "snippet": {
-                    "text": "REDACTED [value b0725dd96be32414e0169b57ab78b036]"
+                    "text": "REDACTED [value 993f09a8aba3a7bbdee34c28a3f31668]"
                   },
                   "startLine": 1
                 }
@@ -157,7 +190,7 @@
             "text": "assay-committed-keystore has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/release.jks."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "e059dead2f1629736239b135ca834cc31bd1f04ae2ecbe5ac93adb286a4339da"
+            "assayFingerprint/v1": "33ebd222d0b8f41c82dace968f86dd87509f7d47a01899396b1873b052fe1b36"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -5830,6 +5863,16 @@
               },
               "shortDescription": {
                 "text": "assay-android-named-value has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/keystore.properties."
+              }
+            },
+            {
+              "id": "assay-committed-debug-keystore",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "gitleaks"
+              },
+              "shortDescription": {
+                "text": "assay-committed-debug-keystore has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/app-debug/debug.keystore."
               }
             },
             {
