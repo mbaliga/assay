@@ -278,7 +278,7 @@
                 "region": {
                   "endLine": 10,
                   "snippet": {
-                    "text": "Files may contain hardcoded sensitive information like usernames, passwords, keys etc."
+                    "text": "Files may contain hardcoded sensitive information like usernames, passwords, keys etc. @ line 10"
                   },
                   "startLine": 10
                 }
@@ -289,7 +289,7 @@
             "text": "Files may contain hardcoded sensitive information like usernames, passwords, keys etc."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "e1d701cd213093b096422986711cc5920c11551eb8c08dd462156cef6a8be537"
+            "assayFingerprint/v1": "bfd0cf004eb15f8bd0f35e902ecfedcdd3f07d842e50d50f5bd34f09469d0acd"
           },
           "properties": {
             "assay.apkVariant": "release",
@@ -313,9 +313,46 @@
                   "uri": "dev/assaysample/MainActivity.java"
                 },
                 "region": {
+                  "endLine": 16,
+                  "snippet": {
+                    "text": "Insecure WebView Implementation. Execution of user controlled code in WebView is a critical Security Hole. @ line 16"
+                  },
+                  "startLine": 16
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Insecure WebView Implementation. Execution of user controlled code in WebView is a critical Security Hole."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "c9a55104a6c210354d5585990e81cf9fcb2d28724edbfbccbf2088f54701fc7b"
+          },
+          "properties": {
+            "assay.apkVariant": "release",
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV3",
+            "mobsf.section": "code_analysis",
+            "mobsf.severity": "warning",
+            "originatingScanner": "mobsf",
+            "ruleId": "android_webview",
+            "scannerName": "MobSF",
+            "security-severity": "5.0"
+          },
+          "ruleId": "android_webview"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "dev/assaysample/MainActivity.java"
+                },
+                "region": {
                   "endLine": 17,
                   "snippet": {
-                    "text": "Insecure WebView Implementation. Execution of user controlled code in WebView is a critical Security Hole."
+                    "text": "Insecure WebView Implementation. Execution of user controlled code in WebView is a critical Security Hole. @ line 17"
                   },
                   "startLine": 17
                 }
@@ -326,7 +363,7 @@
             "text": "Insecure WebView Implementation. Execution of user controlled code in WebView is a critical Security Hole."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "c80e4d444942aed0f74ec3121755fc8ea5513f154d53c637d388ac1f0688ae11"
+            "assayFingerprint/v1": "eab007bdcd0b72adcf22660449f184e5c5c0e6f2e6b0047c52c78cbc3580a684"
           },
           "properties": {
             "assay.apkVariant": "release",
@@ -3046,7 +3083,7 @@
                 "region": {
                   "endLine": 10,
                   "snippet": {
-                    "text": "            storePassword=[REDACTED]\"ASSAY_SAMPLE_STORE_PASSWORD\") ?: \"hunter2-fallback-store\""
+                    "text": "            storePassword=[REDACTED]\"ASSAY_SAMPLE_STORE_PASSWORD\") ?: \"[REDACTED]\""
                   },
                   "startLine": 10
                 }
@@ -3057,7 +3094,7 @@
             "text": "A signing password is written into the build file as a fallback (used when the variable or property is missing); anyone with the repository can sign as you. Fail the build instead when the password is not set."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "70fdecb693798f167ef12be8050e4960346e5835ff8ef9bc96ccf547718fe745"
+            "assayFingerprint/v1": "4394cf0aca5f4110419063efc49def5aefd1f1542d425caeb8183e6d9861b661"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
@@ -4950,7 +4987,7 @@
                 "region": {
                   "endLine": 24,
                   "snippet": {
-                    "text": "    private val serviceRoleKey = \"not-a-real-service-role-key-0001\""
+                    "text": "    private val serviceRoleKey = \"[REDACTED]\""
                   },
                   "startLine": 24
                 }
@@ -4961,7 +4998,7 @@
             "text": "A value named as a service-role, admin or server secret key is written into app code. Keys with admin rights belong on a server, never in the APK."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "1cfddad6caddb149e4929d68c93146b1601d4b04e7257dd32a30619dbca257af"
+            "assayFingerprint/v1": "47c65ed5215292984d6b11eac22056382e2fd0ed3a8bfda8750b9cb8b350310e"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
