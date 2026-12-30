@@ -61,10 +61,10 @@ class WidgetsTest {
 
     @Test
     fun `nothing stored, no apps and nothing read are said plainly, with no number`() {
-        val states = mapOf(null to "Open Assay", WidgetFacts(emptyList(), emptyList()) to "No apps yet")
+        val states = mapOf(null to "No data", WidgetFacts(emptyList(), emptyList()) to "No apps")
         states.forEach { (facts, title) -> all(facts).forEach { assertEquals(title, it.title); assertFalse(words(it).any(Char::isDigit)); assertNotNull(it.tap) } }
         val unread = all(facts(app("ferry"), app("tide")))
-        assertEquals(listOf("Not read yet", "Not read yet", "Not read yet", "Not read yet", "No runs yet"), unread.map { it.title })
+        assertEquals(listOf("Not read", "Not read", "Not read", "Not read", "No runs"), unread.map { it.title })
         unread.forEach { assertFalse(words(it).any(Char::isDigit)); assertTrue(it.pads.isEmpty()) }
     }
 
@@ -106,7 +106,7 @@ class WidgetsTest {
         assertEquals(listOf("Show apps"), hidden.pads.map { it.name })
         assertTrue(hidden.says.contains("App names are hidden"))
         val shown = AssayWidgets.release(c, facts, 7, true)
-        assertEquals(listOf("ferry · 2 blocking", "map · Not read yet", "tide · Was ready"), shown.rows.map { it.title })
+        assertEquals(listOf("ferry · 2 blocking", "map · Not read", "tide · Was ready"), shown.rows.map { it.title })
         assertEquals(listOf("Hide apps"), shown.pads.map { it.name })
     }
 
@@ -119,7 +119,7 @@ class WidgetsTest {
         )
         all(facts).forEach { f -> listOf("ferry", "tide", "octo").forEach { assertFalse("${f.label} shows $it", words(f).contains(it)) } }
         all(facts, shown = true).forEach { f -> listOf("secret.rule", "F1.kt", "message").forEach { assertFalse(words(f).contains(it)) } }
-        assertTrue(words(AssayWidgets.needs(c, facts, 7, true)).contains("tide · audit failed"))
+        assertTrue(words(AssayWidgets.needs(c, facts, 7, true)).contains("tide · failed"))
         val stored = facts.encode()
         listOf("secret.rule", "F1.kt", "message", "octo", f(1, "SEV1").fingerprint).forEach { assertFalse(stored.contains(it)) }
     }
@@ -146,6 +146,7 @@ class WidgetsTest {
         val partial = AssayWidgets.findings(c, facts(app("a", snapshot(emptyList(), completeness = "PARTIAL"))))
         assertEquals("", partial.value)
         assertEquals("Incomplete", partial.title)
+        assertEquals("0 open in what ran.", partial.body)
         val clean = AssayWidgets.findings(c, facts(app("a", snapshot(emptyList()))))
         assertEquals("0", clean.value)
         assertTrue("dated by the check, not by when it was read", clean.asOf.startsWith("Dec 22") || clean.asOf.startsWith("Dec 21"))
@@ -156,10 +157,10 @@ class WidgetsTest {
     @Test
     fun `changes need something to compare with, and an unknown count of resolved stays unknown`() {
         val one = f(1, "SEV3")
-        assertEquals("No earlier run", AssayWidgets.changed(c, facts(app("a", snapshot(listOf(one))))).title)
+        assertEquals("Too early", AssayWidgets.changed(c, facts(app("a", snapshot(listOf(one))))).title)
         val known = AssayWidgets.changed(c, facts(app("a", snapshot(listOf(one), FindingsDiff("r", setOf(one.fingerprint), 2)))))
         assertEquals("1 new", known.title)
-        assertEquals("2 resolved since the run before.", known.body)
+        assertEquals("2 resolved.", known.body)
         val unknown = AssayWidgets.changed(c, facts(app("a", snapshot(listOf(one), FindingsDiff("r", emptySet(), 2))), app("b", snapshot(listOf(one), FindingsDiff("r", emptySet(), null)))))
         assertEquals("0 new", unknown.title)
         assertTrue(unknown.body.startsWith("Resolved: not known"))
@@ -214,7 +215,7 @@ class WidgetsTest {
         val sample = AssayWidgets.sample(c)
         assertNull(AssayWidgets.release(c, sample, 0, false).pads.single().tap)
         assertNotNull(AssayWidgets.release(c, sample, 7, false).pads.single().tap)
-        assertEquals("Open Assay", AssayWidgets.release(c, AssayWidgets.read(c), 7, false).title)
+        assertEquals("No data", AssayWidgets.release(c, AssayWidgets.read(c), 7, false).title)
         assertEquals(listOf("Scan APK", "New audit", "Results"), AssayWidgets.quick(c).pads.map { it.name })
     }
 }

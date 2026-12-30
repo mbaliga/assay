@@ -83,7 +83,7 @@ object AssayWidgets {
     private fun message(c: Context, label: Int, title: Int, body: Int, glyph: Int, open: WidgetOpen) =
         Face().label(c.getString(label)).title(c.getString(title)).body(c.getString(body)).glyph(glyph).tap(open(c, open))
 
-    fun trouble(c: Context): Face = message(c, R.string.app_name, R.string.w_open, R.string.w_trouble_body, R.drawable.w_mark, WidgetOpen.BENCH)
+    fun trouble(c: Context): Face = message(c, R.string.app_name, R.string.w_trouble, R.string.w_open_body, R.drawable.w_mark, WidgetOpen.BENCH)
 
     /** The states every widget shares: nothing stored, no apps, and (where it matters) nothing read. Null when there is something to say. */
     private fun empty(c: Context, facts: WidgetFacts?, label: Int, glyph: Int): Face? = when {
@@ -191,14 +191,12 @@ object AssayWidgets {
         val sev = AuditFinding.SEVERITIES.indices.map { i -> counted.sumOf { it.open!![i] } }
         val open = sev.sum()
         val left = apps.size - counted.size
-        val gaps = listOfNotNull(
-            if (counted.any { !it.complete }) c.getString(R.string.w_part_not_checked) else null,
-            if (left > 0) c.resources.getQuantityString(R.plurals.w_not_counted, left, left) else null,
-        )
+        val missed = if (left > 0) c.resources.getQuantityString(R.plurals.w_not_counted, left, left) else null
+        val gaps = listOfNotNull(if (counted.any { !it.complete }) c.getString(R.string.w_part_not_checked) else null, missed)
         val f = Face().label(c.getString(R.string.w_findings_top)).glyph(R.drawable.w_diamond).asOf(time(c, counted.minOf { it.checkedAt })).tap(open(c, WidgetOpen.FINDINGS))
         if (open == 0 && gaps.isNotEmpty()) {
             // "0 open" on its own would claim more than was checked.
-            return f.title(c.getString(R.string.w_incomplete)).body((listOf(c.getString(R.string.w_zero_in_what_ran)) + gaps).joinToString(" "))
+            return f.title(c.getString(R.string.w_incomplete)).body(listOfNotNull(c.getString(R.string.w_zero_in_what_ran), missed).joinToString("\n"))
         }
         val each = AuditFinding.SEVERITIES.mapIndexedNotNull { i, name -> if (sev[i] > 0) c.getString(R.string.w_sev, name, sev[i]) else null }.joinToString(", ")
         f.value(open.toString(), c.getString(R.string.w_unit_open)).title(c.getString(R.string.w_n_blocking, counted.sumOf { it.blocking }))

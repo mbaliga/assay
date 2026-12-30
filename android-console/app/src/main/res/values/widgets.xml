@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Words on the home screen widgets (docs/WIDGETS.md). Titles stay near 12 characters, so they survive the smallest size. -->
+<!-- Words on the home screen widgets (docs/WIDGETS.md). They are short so that they fit two cells at large text. -->
 <resources>
     <string name="w_release">Release check</string>
     <string name="w_release_about">Which apps are not ready, not checked, or were ready</string>
@@ -26,13 +26,13 @@
     <string name="w_hidden_says">App names are hidden.</string>
 
     <!-- Nothing to show yet, or no way to show it. -->
-    <string name="w_open">Open Assay</string>
-    <string name="w_open_body">Nothing has been read on this phone yet.</string>
-    <string name="w_trouble_body">This widget could not be drawn. Open Assay to try again.</string>
-    <string name="w_no_apps">No apps yet</string>
-    <string name="w_no_apps_body">Add a repository in Assay first.</string>
-    <string name="w_unread">Not read yet</string>
-    <string name="w_unread_body">Open Assay and check your apps.</string>
+    <string name="w_open">No data</string>
+    <string name="w_open_body">Open Assay.</string>
+    <string name="w_trouble">Not drawn</string>
+    <string name="w_no_apps">No apps</string>
+    <string name="w_no_apps_body">Add one in Assay.</string>
+    <string name="w_unread">Not read</string>
+    <string name="w_unread_body">Open Assay.</string>
 
     <!-- Release check. "Was ready" is about the commit that was checked, never about the code now. -->
     <string name="w_not_ready">Not ready</string>
@@ -54,17 +54,17 @@
         <item quantity="other">%1$d things</item>
     </plurals>
     <string name="w_nothing">Nothing</string>
-    <string name="w_nothing_body">That is as far as Assay last read. Open it to check again.</string>
+    <string name="w_nothing_body">As of the last read.</string>
     <string name="w_need_decide">Decide %1$d</string>
     <string name="w_need_failed">%1$d failed</string>
     <string name="w_need_partial">%1$d partial</string>
     <string name="w_need_new">New in %1$d</string>
     <string name="w_need_stale">%1$d stale</string>
-    <string name="w_item_decide">fix to decide</string>
-    <string name="w_item_failed">audit failed</string>
-    <string name="w_item_partial">audit partial</string>
-    <string name="w_item_new">new findings</string>
-    <string name="w_item_stale">stale fix</string>
+    <string name="w_item_decide">decide</string>
+    <string name="w_item_failed">failed</string>
+    <string name="w_item_partial">partial</string>
+    <string name="w_item_new">new</string>
+    <string name="w_item_stale">stale</string>
 
     <!-- Open findings. -->
     <string name="w_unit_open">open</string>
@@ -80,18 +80,18 @@
 
     <!-- What changed. -->
     <string name="w_n_new">%1$d new</string>
-    <string name="w_n_resolved">%1$d resolved since the run before.</string>
-    <string name="w_resolved_unknown">Resolved: not known, a run was not complete.</string>
-    <string name="w_no_compare">No earlier run</string>
-    <string name="w_no_compare_body">Assay needs an earlier complete run to compare with.</string>
+    <string name="w_n_resolved">%1$d resolved.</string>
+    <string name="w_resolved_unknown">Resolved: not known.</string>
+    <string name="w_no_compare">Too early</string>
+    <string name="w_no_compare_body">Needs two full runs.</string>
     <plurals name="w_not_compared">
         <item quantity="one">%1$d app not compared.</item>
         <item quantity="other">%1$d apps not compared.</item>
     </plurals>
 
     <!-- Audits. -->
-    <string name="w_no_runs">No runs yet</string>
-    <string name="w_no_runs_body">Assay has not read an audit run on this phone.</string>
+    <string name="w_no_runs">No runs</string>
+    <string name="w_no_runs_body">None read yet.</string>
     <string name="w_run_running">%1$d running</string>
     <string name="w_run_waiting">%1$d waiting</string>
     <string name="w_run_failed">%1$d failed</string>
