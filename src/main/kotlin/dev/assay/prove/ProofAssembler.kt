@@ -69,7 +69,12 @@ object ProofAssembler {
             replayFoundBefore = meta.findingFingerprint in beforeReplay.fingerprints,
             // Cleared after: only a COMPLETE replay may claim a finding is gone; a scanner that failed to
             // run would otherwise look like a fix.
-            replayClearedAfter = afterReplay.complete && meta.findingFingerprint !in afterReplay.fingerprints,
+            // A fingerprint includes the line, so moving the code by one line gives a new one for the same problem. Cleared
+            // therefore also means: no finding of the same rule is left in that file, and the fix brought no finding
+            // (by rule and file) that was not there before.
+            replayClearedAfter = afterReplay.complete && meta.findingFingerprint !in afterReplay.fingerprints &&
+                beforeReplay.places[meta.findingFingerprint].let { place -> place == null || place !in afterReplay.places.values } &&
+                (afterReplay.places.values.toSet() - beforeReplay.places.values.toSet()).isEmpty(),
         )
     }
 
@@ -86,7 +91,8 @@ object ProofAssembler {
     }
 
     /** The findings a scanner replay reported, read from the replay's ratified `.assay` output tree. */
-    data class Replay(val fingerprints: Set<String>, val complete: Boolean, val digest: String) {
+    /** [places]: each finding's scanner rule and file, by fingerprint, which does not change when lines move. */
+    data class Replay(val fingerprints: Set<String>, val complete: Boolean, val digest: String, val places: Map<String, Pair<String, String>> = emptyMap()) {
         companion object {
             fun read(auditOutput: Path): Replay {
                 val index = Json.parse(Files.readString(auditOutput.resolve(".assay/assay-index.v1.json"))).requireObject()
@@ -94,6 +100,7 @@ object ProofAssembler {
                 require(runId.matches(Regex("[A-Za-z0-9._-]{1,100}"))) { "invalid run id in replay" }
                 val files = index.values["findingFiles"]?.requireArray("$.findingFiles")?.values.orEmpty()
                 val fingerprints = sortedSetOf<String>()
+                val places = linkedMapOf<String, Pair<String, String>>()
                 for (file in files) {
                     val entry = file.requireObject()
                     val path = entry.string("path")
@@ -103,13 +110,20 @@ object ProofAssembler {
                     val root = Json.parse(bytes.toString(Charsets.UTF_8)).requireObject()
                     for (run in root.values["runs"]?.requireArray("$.runs")?.values.orEmpty()) {
                         for (result in run.requireObject().values["results"]?.requireArray("$.results")?.values.orEmpty()) {
-                            val partial = result.requireObject().values["partialFingerprints"] as? JsonValue.Obj ?: continue
-                            (partial.values["assayFingerprint/v1"] as? JsonValue.Str)?.value?.let { fingerprints += it }
+                            val obj = result.requireObject()
+                            val partial = obj.values["partialFingerprints"] as? JsonValue.Obj ?: continue
+                            val print = (partial.values["assayFingerprint/v1"] as? JsonValue.Str)?.value ?: continue
+                            fingerprints += print
+                            val rule = (obj.values["ruleId"] as? JsonValue.Str)?.value.orEmpty()
+                            val uri = ((((obj.values["locations"] as? JsonValue.Arr)?.values?.firstOrNull() as? JsonValue.Obj)
+                                ?.values?.get("physicalLocation") as? JsonValue.Obj)?.values?.get("artifactLocation") as? JsonValue.Obj)
+                                ?.values?.get("uri")?.let { (it as? JsonValue.Str)?.value }.orEmpty()
+                            places[print] = rule to uri
                         }
                     }
                 }
                 val digest = Fingerprints.sha256(fingerprints.joinToString("\n").toByteArray(Charsets.UTF_8))
-                return Replay(fingerprints, index.string("completeness") == "COMPLETE", digest)
+                return Replay(fingerprints, index.string("completeness") == "COMPLETE", digest, places)
             }
         }
     }

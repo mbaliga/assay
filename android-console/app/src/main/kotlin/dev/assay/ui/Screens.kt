@@ -121,6 +121,9 @@ interface ConsoleActions {
     fun selectTarget(key: String)
     fun checkWorkflow(key: String)
     fun proposeWorkflow(key: String)
+
+    /** Opens a pull request that points the app's Assay workflow at the engine this app was built for. */
+    fun updateWorkflow(key: String)
     fun runAudit(key: String, scanners: String, buildApk: Boolean)
     fun refresh(key: String)
     fun loadCandidates(key: String)
@@ -131,6 +134,7 @@ interface ConsoleActions {
     fun setPickerQuery(query: String)
     fun togglePicked(slug: String)
     fun setSelfHostedPrivate(enabled: Boolean, label: String)
+    fun setEphemeralRunner(ephemeral: Boolean)
     fun proposeSelected()
 
     fun finishFirstRun()
@@ -435,8 +439,8 @@ private fun BenchScreen(ui: ConsoleUiState, actions: ConsoleActions, onZoomOut: 
     )
     Hairline()
     ActionRow(
-        title = "Open a verified audit snapshot",
-        detail = "A console.json produced by a trusted runner.",
+        title = "Open an audit snapshot",
+        detail = "A console.json file from an Assay workflow. Assay checks its format, not who made it.",
         button = "Open file",
         onClick = actions::pickSnapshot,
     )
@@ -462,8 +466,8 @@ private fun BenchScreen(ui: ConsoleUiState, actions: ConsoleActions, onZoomOut: 
     InfoLine(
         "Quick check vs runner audit",
         "The quick check inspects one APK on this phone. A runner audit runs Gitleaks, Semgrep, " +
-            "OSV-Scanner and MobSF on the repository in GitHub Actions and publishes tamper-evident " +
-            "evidence you read here.",
+            "OSV-Scanner and MobSF on the repository in GitHub Actions and publishes the results to a " +
+            "branch of the repository, which you read here.",
     )
 }
 
@@ -663,7 +667,7 @@ private fun RunBlock(state: TargetState, actions: ConsoleActions) {
             index.explanation?.let { Muted(it, Modifier.padding(top = 4.dp)) }
         }
         VerticalGap(10)
-        LabeledSwitch(withMobSf, { withMobSf = it }, "Also scan the release APK with MobSF (builds it first, signed with a throwaway key)")
+        LabeledSwitch(withMobSf, { withMobSf = it }, "Scan the release APK with MobSF (builds it first, signed with a throwaway key). Without it the release check reads Not checked.")
         VerticalGap(10)
         FlowRow2 {
             AssayButton(

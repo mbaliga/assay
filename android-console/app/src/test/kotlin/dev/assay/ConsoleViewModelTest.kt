@@ -222,6 +222,7 @@ class ConsoleViewModelTest {
         vm.togglePicked("octo/alpha")
         vm.togglePicked("octo/beta")
         vm.setSelfHostedPrivate(true, "my-runner")
+        vm.setEphemeralRunner(true)
         repeat(2) {
             server.enqueue(MockResponse().setBody("""{"default_branch":"main"}"""))
             server.enqueue(MockResponse().setResponseCode(404).setBody("{}"))
@@ -241,6 +242,9 @@ class ConsoleViewModelTest {
         assertEquals(2, bodies.size)
         assertTrue(bodies[0].contains("inputs.runs_on || 'ubuntu-latest'")) // alpha, public
         assertTrue(bodies[1].contains("inputs.runs_on || 'my-runner'")) // beta, private
+        // Only the self-hosted caller declares the runner ephemeral; GitHub's runners never need it.
+        assertTrue(bodies[0].contains("ephemeral_runner: false"))
+        assertTrue(bodies[1].contains("ephemeral_runner: true"))
     }
 
     @Test

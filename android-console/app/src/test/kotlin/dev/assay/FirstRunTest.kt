@@ -73,6 +73,9 @@ class FirstRunTest {
         listOf("Committed secrets", "Android release mistakes", "Vulnerable dependencies", "The release APK itself").forEach {
             compose.onNodeWithText(it).assertExists()
         }
+        // The secret check says what it does not cover: Git history is not scanned (strict review C5).
+        compose.onNodeWithText("Earlier commits are not scanned", substring = true).assertExists()
+        compose.onNodeWithText("history (Gitleaks)", substring = true).assertDoesNotExist()
         // The three answers, each as a shape and a word.
         listOf("Ready", "Not ready", "Not checked").forEach { compose.onNodeWithContentDescription("Release check: $it").assertExists() }
         compose.onNodeWithText("Scan an APK").assertExists()

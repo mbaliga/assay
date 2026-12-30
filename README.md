@@ -16,12 +16,12 @@ Each app gets **Ready**, **Not ready** or **Not checked** (a shape and a word, n
    app that adds `.github/workflows/assay.yml`. Review and merge it on GitHub. Not ready to connect? **Explore the
    sample** (a release check of three made-up apps) and **Scan an APK** work without GitHub.
 3. **Run the first check.** Tap **Run the first check** (or **Run a release check** later). It runs in the app's
-   own GitHub Actions: Gitleaks, Semgrep (38 Android rules) and OSV-Scanner (Gradle dependencies resolved even
+   own GitHub Actions: Gitleaks, Semgrep (49 Android rules: 23 for Kotlin, 11 for Java, 15 for build, manifest and config files) and OSV-Scanner (Gradle dependencies resolved even
    without a lockfile) on the source, MobSF on the release APK built with a throwaway key. About ten minutes.
 4. **Read the answer.** On the release check tap **Check my app** (or **Check all apps**). Tap an app for what blocks
    it (SEV1/SEV2), what to review (SEV3/SEV4), accepted risks (who, why, until when) and what could not be checked.
 5. **Decide.** Fix what blocks, or open a finding and **Accept this risk**: a pull request that records an expiring
-   acceptance with your reason (a committed secret can never be accepted). Check again before you ship.
+   acceptance with your reason (a committed secret can never be accepted; a low-confidence match can be marked not a secret). Check again before you ship.
 
 Before every release build of your own apps: open Assay, **Check all apps**, ship only what says **Ready**.
 
@@ -29,7 +29,7 @@ A rejected or expired token, a missing permission, a rate limit, GitHub being do
 message with one way forward; the results already read stay, labelled with when they were read.
 
 **Free and Pro.** Free: one public app in the release check, the sample and Scan an APK. **Assay Pro** (one purchase
-through Google Play, `assay_pro`): every app, private repositories and the history of every check. The app shows
+through Google Play, `assay_pro`): every app, private repositories and the history of its last 10 checks per app. The app shows
 Google Play's own price; there is no server and no subscription.
 
 Developer gates: `LANG=C.UTF-8 gradle check --no-daemon` (engine) and `git submodule update --init && gradle -p

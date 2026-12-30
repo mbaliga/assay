@@ -80,7 +80,7 @@ class MobSfApiClient(
             uploadedHash = upload.hash
             postForm("scan", mapOf("hash" to upload.hash))
             val report = postForm("report_json", mapOf("hash" to upload.hash))
-            val sanitized = Redaction.sanitize(report)
+            val sanitized = MobSfReport.sanitize(report)
             val findings = MobSfNormalizer.decode(sanitized, sourceRoot)
             artifact = ScannerArtifact(
                 scanner = Scanner.MOBSF,
@@ -230,6 +230,7 @@ object MobSfContainerCommand {
         containerName: String = "assay-mobsf",
         network: String? = null,
         envFile: Path? = null,
+        publish: Boolean = true,
     ): List<String> {
         val executable = runtime.toAbsolutePath().normalize()
         require(Files.exists(executable, LinkOption.NOFOLLOW_LINKS)) { "container runtime does not exist" }
@@ -265,13 +266,20 @@ object MobSfContainerCommand {
             "--security-opt", "no-new-privileges",
             "--pids-limit", "1024",
             "--memory", "8g",
-            "--cpus", "4",
+            // GitHub's runners for private repositories have 2 CPUs, and Docker refuses a limit above the host's count.
+            "--cpus", Runtime.getRuntime().availableProcessors().coerceIn(1, 4).toString(),
             "--tmpfs", "/tmp:rw,nosuid,nodev,size=2g",
             // MobSF's entrypoint runs `makemigrations`, which writes into its own source tree;
             // give that one directory a throwaway tmpfs so the root filesystem can stay read-only.
             "--tmpfs", "$MIGRATIONS_DIR:rw,nosuid,nodev,size=16m",
+            // JADX 1.5 creates its config and cache folders under the home directory before it decompiles; on the
+            // read-only root that fails at once and MobSF analyses no code. Give both a throwaway tmpfs.
+            "--tmpfs", "/home/mobsf/.config:rw,nosuid,nodev,size=64m,mode=1777",
+            "--tmpfs", "/home/mobsf/.cache:rw,nosuid,nodev,size=512m,mode=1777",
+            "--env", "XDG_CONFIG_HOME=/home/mobsf/.config",
+            "--env", "XDG_CACHE_HOME=/home/mobsf/.cache",
             "--mount", "type=bind,src=$state,dst=/home/mobsf/.MobSF",
-            "--publish", "127.0.0.1:$hostPort:8000",
+        ) + (if (publish) listOf("--publish", "127.0.0.1:$hostPort:8000") else emptyList()) + listOf(
             pin.image,
         )
     }
@@ -314,6 +322,8 @@ object MobSfExecutionCli {
                     containerName = options.optional("--name") ?: "assay-mobsf",
                     network = options.optional("--network"),
                     envFile = options.optional("--env-file")?.let(Path::of),
+                    // "no" when a relay publishes the port instead (assay-audit.yml): MobSF's network is internal.
+                    publish = when (options.optional("--publish")) { null, "yes" -> true; "no" -> false; else -> error("--publish takes yes or no") },
                 )
                 println(command.joinToString(" ") { shell(it) })
             }

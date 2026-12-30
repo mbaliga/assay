@@ -293,7 +293,7 @@ class GitHubClient(
         } catch (e: GitHubException) {
             null
         } ?: AcceptedRiskReport.NONE
-        return FindingsLoad.Ready(FindingsSnapshot(index, findings, diff, note, head, risk))
+        return FindingsLoad.Ready(FindingsSnapshot(index, findings, diff, note, head, risk, readScannerCoverage(repo, index, head)))
     }
 
     /**
@@ -331,12 +331,23 @@ class GitHubClient(
                 } catch (e: FindingsFormatException) {
                     null
                 } ?: AcceptedRiskReport.NONE
-                ReleaseHistory.entryOf(FindingsSnapshot(index, findings, null, null, commit.sha, risk))
+                ReleaseHistory.entryOf(FindingsSnapshot(index, findings, null, null, commit.sha, risk, readScannerCoverage(repo, index, commit.sha)))
             } catch (e: FindingsFormatException) {
                 HistoryEntry(index.runId, index.sourceCommit, index.finishedAt, Verdict.NOT_CHECKED, "This run's findings failed validation, so it is not trusted: ${e.message}")
             }
         }
         return out
+    }
+
+    /** Null when the run did not record its scanners or the record is unreadable: the release check is then Not checked. */
+    private fun readScannerCoverage(repo: RepoRef, index: FindingsIndex, ref: String): ScannerCoverage? = try {
+        readFile(repo, ScannerCoverage.path(index.runId), ref, maxBytes = ScannerCoverage.MAX_BYTES)?.let { ScannerCoverage.parse(it) }
+    } catch (e: FindingsFormatException) {
+        null
+    } catch (e: GitHubException.Unauthorized) {
+        throw e
+    } catch (e: GitHubException) {
+        null
     }
 
     private fun readRunFindings(repo: RepoRef, ref: String, index: FindingsIndex): List<AuditFinding> {
@@ -385,6 +396,12 @@ class GitHubClient(
                 expect = setOf(201),
             ).body,
         ).getString("html_url")
+    }
+
+    /** The commit [branch] points at now. */
+    fun branchHead(repo: RepoRef, branch: String): String = parsing("branch") {
+        JSONObject(request("GET", "/repos/${repo.slug}/git/ref/heads/${encodeRef(branch)}", what = "Branch $branch").body)
+            .getJSONObject("object").getString("sha").also { if (!it.matches(Regex("[0-9a-f]{40}"))) throw GitHubException.Unexpected("branch") }
     }
 
     fun repoInfo(repo: RepoRef): RepoInfo = parsing("repository") {
@@ -559,6 +576,67 @@ class GitHubClient(
                 expect = setOf(201),
             ).body,
         ).getString("html_url")
+    }
+
+    /** What [proposeOrExtendFileChange] did: opened [url] as a new pull request, or added to the open one there. */
+    data class FileChangeProposal(val url: String, val addedToOpen: Boolean)
+
+    /**
+     * Like [proposeFileChange], but when a pull request from [branch] (or an earlier `branch-N`) is still open against
+     * the default branch, the change is committed on that pull request's branch instead, starting from the file as it
+     * is there, and [body] is posted on it as a comment. Several changes made before any is merged then sit in one
+     * pull request and never conflict with each other. Never pushes to the base branch and never merges.
+     */
+    fun proposeOrExtendFileChange(
+        repo: RepoRef,
+        path: String,
+        branch: String,
+        commitMessage: String,
+        title: String,
+        body: String,
+        transform: (String?) -> String,
+    ): FileChangeProposal = parsing("pull request") {
+        require(branch.matches(Regex("assay/[a-z0-9-]{1,60}"))) { "Invalid branch name" }
+        require(!path.startsWith("/") && path.split('/').none { it == ".." || it.isEmpty() }) { "Invalid path" }
+        val baseBranch = defaultBranch(repo)
+        val ours = Regex("${Regex.escape(branch)}(?:-[0-9]{1,2})?")
+        val pulls = JSONArray(
+            request(
+                "GET",
+                "/repos/${repo.slug}/pulls?state=open&base=${URLEncoder.encode(baseBranch, "UTF-8")}&per_page=100",
+                what = "Pull requests",
+            ).body,
+        )
+        val open = (0 until pulls.length()).map { pulls.getJSONObject(it) }.firstOrNull { pull ->
+            val head = pull.getJSONObject("head")
+            ours.matches(head.getString("ref")) && head.optJSONObject("repo")?.optString("full_name") == repo.slug
+        }
+        if (open == null) {
+            FileChangeProposal(proposeFileChange(repo, path, branch, commitMessage, title, body, transform), addedToOpen = false)
+        } else {
+            val ref = open.getJSONObject("head").getString("ref")
+            val current = readFile(repo, path, ref)
+            val updated = transform(current)
+            val encodedPath = path.split('/').joinToString("/") { URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
+            val fileSha = if (current == null) null else {
+                JSONObject(request("GET", "/repos/${repo.slug}/contents/$encodedPath?ref=${URLEncoder.encode(ref, "UTF-8")}", what = path).body).getString("sha")
+            }
+            val put = JSONObject()
+                .put("message", commitMessage.take(200))
+                .put("content", Base64.encodeToString(updated.toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
+                .put("branch", ref)
+            if (fileSha != null) put.put("sha", fileSha)
+            request("PUT", "/repos/${repo.slug}/contents/$encodedPath", body = put.toString(), what = path, expect = setOf(200, 201))
+            // The decision's own description goes on the pull request as a comment (HttpURLConnection cannot PATCH).
+            request(
+                "POST",
+                "/repos/${repo.slug}/issues/${open.getInt("number")}/comments",
+                body = JSONObject().put("body", body.take(10_000)).toString(),
+                what = "Pull request comment",
+                expect = setOf(201),
+            )
+            FileChangeProposal(open.getString("html_url"), addedToOpen = true)
+        }
     }
 
     private fun createBranch(repo: RepoRef, baseSha: String, prefix: String): String {

@@ -80,7 +80,7 @@ fun LocalReportScreen(report: LocalApkReport, actions: ConsoleActions) {
     InfoLine(
         "This is not a full audit",
         "The quick check reviews the package on this phone. It does not run Gitleaks, Semgrep, " +
-            "OSV-Scanner or MobSF and produces no tamper-evident evidence. Add the repository under Repos " +
+            "OSV-Scanner or MobSF and publishes no results to your repository. Add the repository under Repos " +
             "to run a full audit.",
     )
     VerticalGap(12)

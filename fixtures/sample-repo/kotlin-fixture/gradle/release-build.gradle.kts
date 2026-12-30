@@ -7,6 +7,7 @@ android {
             storePassword = "hunter2-upload-store"
             keyAlias = "upload"
             keyPassword = "hunter2-upload-key"
+            storePassword = System.getenv("ASSAY_SAMPLE_STORE_PASSWORD") ?: "hunter2-fallback-store"
         }
     }
     buildTypes {

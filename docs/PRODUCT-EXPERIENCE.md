@@ -9,7 +9,7 @@ The personas and needs in this document are provisional product hypotheses deriv
 Assay gives an Android project two clearly separated levels of assurance:
 
 1. **Local APK quick check** — immediate, offline package inspection on an Android device.
-2. **Runner-verified audit** — source-bound, multi-scanner evidence with tamper-evident publication and proof-bound remediation.
+2. **Runner-verified audit** — source-bound, multi-scanner evidence published to a branch of the repository (consistent, digest-checked, but trusted only as far as write access to the repository is) and proof-bound remediation.
 
 The distinction is part of the product, not a technical footnote. A local quick check must never be presented as equivalent to Gitleaks, Semgrep, OSV-Scanner and MobSF evidence from the trusted runner.
 
@@ -58,7 +58,7 @@ Properties:
 - executes pinned deterministic scanners;
 - validates tool versions and digests;
 - binds evidence to repository and source commit;
-- publishes tamper-evident audit history;
+- publishes its audit history to a branch (digest-checked for consistency; anyone with write access could replace it);
 - may create remediation candidates only against verified findings;
 - separates proof, human decision, application and repository merge.
 

@@ -123,6 +123,9 @@ fun main() {
             val mount = command[command.indexOf("--mount") + 1]
             check(mount.split(',').all { it.contains('=') }) { "every --mount field must be key=value: $mount" }
             check("--read-only" in command)
+            check(command.any { it.startsWith("/home/mobsf/.config:") } && command.any { it.startsWith("/home/mobsf/.cache:") }) {
+                "JADX's config and cache folders must be writable, or MobSF decompiles nothing"
+            }
             check(command.any { it.startsWith(MobSfContainerCommand.MIGRATIONS_DIR + ":") }) {
                 "the migrations directory must be a tmpfs so the root filesystem can stay read-only"
             }

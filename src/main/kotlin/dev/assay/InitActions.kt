@@ -145,6 +145,7 @@ jobs:
       ai: §{{ inputs.ai }}
       assay_ref: @@REF@@
       runs_on: §{{ inputs.runs_on || '@@RUNS_ON@@' }}
-    secrets: inherit
+    secrets:
+      ASSAY_MODEL_KEY: §{{ secrets.ASSAY_MODEL_KEY }}
 """.trimStart()
 }

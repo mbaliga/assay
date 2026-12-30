@@ -1,0 +1,28 @@
+// Assay: fetch what a proving test needs while the network is still on (prove.yml), without running any test.
+//
+//   ./gradlew -I assay-prove-warm.init.gradle assayWarmTestDependencies
+//
+// Resolves every resolvable compile and runtime classpath, unit-test ones included (testRuntimeClasspath,
+// debugUnitTestRuntimeClasspath), so the attempts that follow can build and run the test offline. Android modules have
+// no testClasses task, so warming with that task left their test libraries unfetched and every attempt failed offline.
+// Nothing is compiled or run here; only dependency resolution happens, and a configuration that cannot be resolved is
+// skipped with a line in the log.
+gradle.allprojects { p ->
+    p.tasks.register('assayWarmTestDependencies') { t ->
+        t.group = 'assay'
+        t.notCompatibleWithConfigurationCache('resolves configurations at execution time')
+        t.doLast {
+            p.configurations.findAll { c ->
+                def n = c.name.toLowerCase(Locale.ROOT)
+                c.canBeResolved && (n.endsWith('runtimeclasspath') || n.endsWith('compileclasspath'))
+            }.each { c ->
+                try {
+                    def count = c.incoming.artifactView { it.lenient(true) }.artifacts.artifacts.size()
+                    println "assay-prove-warm: ${p.path} ${c.name} (${count} artifacts)"
+                } catch (Exception e) {
+                    println "assay-prove-warm: ${p.path} ${c.name} could not be resolved: ${e.class.simpleName}"
+                }
+            }
+        }
+    }
+}

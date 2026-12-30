@@ -32,7 +32,7 @@ object ScanPipeline {
             .sortedBy { it.scanner.wireName }
         artifacts.forEach { artifact ->
             require(!Redaction.containsSecret(artifact.content)) {
-                "scanner artifact ${artifact.scanner.wireName} contains an unredacted secret"
+                "scanner artifact ${artifact.scanner.wireName} contains an unredacted secret (${Redaction.secretKinds(artifact.content).joinToString("; ")})"
             }
         }
         ScanBundle(sourceRepo, sourceCommit, artifacts)
@@ -51,7 +51,7 @@ object ScanPipeline {
         require(reportedVersion == pin.version) { "MobSF server version does not match the pin" }
         require(configDigest.matches(Regex("[0-9a-f]{64}"))) { "invalid MobSF config digest" }
         require(exitCode in setOf(0, 1)) { "invalid MobSF exit code" }
-        val safe = Redaction.sanitize(report)
+        val safe = MobSfReport.sanitize(report)
         require(!Redaction.containsSecret(safe)) { "MobSF report contains an unredacted secret" }
         val findings = MobSfAdapter.normalize(safe, sourceRoot)
         ScannerOutcome.Success(

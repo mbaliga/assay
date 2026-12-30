@@ -64,6 +64,8 @@ fun main() {
 
     val repo = Files.createDirectory(base.resolve("scanned"))
     Files.writeString(repo.resolve("README.md"), "sample\n")
+    // The file the fake Gitleaks reports, so its finding is tied to a readable line (GitleaksAdapter.bindToValue).
+    Files.writeString(Files.createDirectories(repo.resolve("app/src")).resolve("Keys.kt"), "package app\n\nobject Keys {\n    const val apiKey = \"fixture-value-0000\"\n}\n")
     git(repo, "init", "-q", "-b", "main")
     git(repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "add", "-A")
     git(repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "init")
@@ -306,6 +308,7 @@ out=""
 while [ ${'$'}# -gt 0 ]; do
   case "${'$'}1" in
     --report-path|--output|--output-file) out="${'$'}2"; shift;;
+    --exit-code) leak="${'$'}2"; shift;;
   esac
   shift
 done
@@ -313,6 +316,7 @@ if [ $exitCode -eq 7 ]; then exit 7; fi
 cat > "${'$'}out" <<'SARIF_EOF'
 $sarif
 SARIF_EOF
+if [ $exitCode -eq 1 ] && [ -n "${'$'}leak" ]; then exit ${'$'}leak; fi
 exit $exitCode
 """
 

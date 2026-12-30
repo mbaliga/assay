@@ -10,6 +10,12 @@
             android:name=".GuardedProvider"
             android:authorities="dev.assaysample.guarded"
             android:exported="true"
+            android:readPermission="dev.assaysample.READ"
+            android:writePermission="dev.assaysample.WRITE" />
+        <provider
+            android:name=".ReadOnlyGuardedProvider"
+            android:authorities="dev.assaysample.readonly"
+            android:exported="true"
             android:readPermission="dev.assaysample.READ" />
         <service
             android:name=".OpenService"

@@ -1,6 +1,7 @@
 name: Release APK + AAB
-# Runs on a version tag (v1.3.0). Builds the minified release APK and the Google Play bundle (AAB) and signs them only when the signing
-# secrets exist. Nothing about the keystore is ever committed; see docs/RELEASE.md.
+# Runs on a version tag (v1.3.0). Builds the minified release APK and the Google Play bundle (AAB), unsigned. The Play upload
+# key never reaches this Gradle build: signed-release.yml, which also runs on the tag, signs the outputs in a step of its own
+# after Gradle. Nothing about the keystore is ever committed; see docs/RELEASE.md.
 on:
   push:
     tags: ['v*']
@@ -10,25 +11,20 @@ jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    env:
-      KEYSTORE_BASE64: ${{ secrets.ASSAY_KEYSTORE_BASE64 }}
-      ASSAY_KEYSTORE_PASSWORD: ${{ secrets.ASSAY_KEYSTORE_PASSWORD }}
-      ASSAY_KEY_ALIAS: ${{ secrets.ASSAY_KEY_ALIAS }}
-      ASSAY_KEY_PASSWORD: ${{ secrets.ASSAY_KEY_PASSWORD }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           submodules: true
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v4
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           packages: platform-tools
       - name: Install pinned Android SDK
         run: yes | sdkmanager --licenses >/dev/null && sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
         with:
           gradle-version: '8.14.3'
       - name: The tag must match the app's versionName
@@ -36,51 +32,19 @@ jobs:
           set -euo pipefail
           name=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' android-console/app/build.gradle.kts | head -1)
           [ "${GITHUB_REF_NAME}" = "v${name}" ] || { echo "::error::tag ${GITHUB_REF_NAME} does not match versionName ${name}"; exit 1; }
-      - name: Check for signing secrets
-        id: signing
-        run: |
-          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$ASSAY_KEYSTORE_PASSWORD" ] && [ -n "$ASSAY_KEY_ALIAS" ] && [ -n "$ASSAY_KEY_PASSWORD" ]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "present=false" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Decode the keystore
-        if: steps.signing.outputs.present == 'true'
-        run: |
-          set -euo pipefail
-          umask 077
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/assay-release.jks"
-          echo "ASSAY_KEYSTORE_FILE=$RUNNER_TEMP/assay-release.jks" >> "$GITHUB_ENV"
       - name: Build the release APK and the Play bundle (AAB)
         run: gradle -p android-console :app:assembleRelease :app:bundleRelease --no-daemon
-      - name: Verify the signature
-        if: steps.signing.outputs.present == 'true'
-        run: |
-          set -euo pipefail
-          apk=android-console/app/build/outputs/apk/release/app-release.apk
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk"
-      - name: Verify the bundle is signed with the upload key, and checksum it
-        if: steps.signing.outputs.present == 'true'
+      - name: Checksum the outputs
         run: |
           set -euo pipefail
           aab=android-console/app/build/outputs/bundle/release/app-release.aab
-          out=$(jarsigner -verify -verbose -certs "$aab" 2>&1 || true)
-          echo "$out" | tail -n 15
-          echo "$out" | grep -q "jar verified" || { echo "::error::bundle is not signed"; exit 1; }
-          if echo "$out" | grep -q "Android Debug"; then echo "::error::bundle is signed with the debug key"; exit 1; fi
-          sha256sum "$aab" | tee android-console/app/build/outputs/bundle/release/app-release.aab.sha256
+          sha256sum "$aab" | tee "$aab.sha256"
       # Nothing here uploads to Play: the owner uploads the AAB in Play Console.
-      - uses: actions/upload-artifact@v4
-        if: steps.signing.outputs.present == 'true'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: assay-release-${{ github.ref_name }}
+          name: assay-release-${{ github.ref_name }}-UNSIGNED
           if-no-files-found: error
           path: |
-            android-console/app/build/outputs/apk/release/app-release.apk
+            android-console/app/build/outputs/apk/release/*.apk
             android-console/app/build/outputs/bundle/release/app-release.aab
             android-console/app/build/outputs/bundle/release/app-release.aab.sha256
-      - name: Signed APK skipped
-        if: steps.signing.outputs.present != 'true'
-        run: |
-          echo "::warning title=Signed release skipped::The signing secrets (ASSAY_KEYSTORE_BASE64, ASSAY_KEYSTORE_PASSWORD, ASSAY_KEY_ALIAS, ASSAY_KEY_PASSWORD) are not set, so no signed APK or AAB was produced. The unsigned minified build above did succeed. See docs/RELEASE.md."
-          echo "Signed release skipped: signing secrets are not set." >> "$GITHUB_STEP_SUMMARY"

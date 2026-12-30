@@ -15,8 +15,8 @@
     <string name="local_selected_apk">Selected APK</string>
     <string name="local_trust_label">Local quick check</string>
     <string name="local_trust_body">This report was generated on this phone. It is useful for immediate review, but it is not the full runner-verified Assay evidence set.</string>
-    <string name="runner_trust_label">Runner-verified evidence</string>
-    <string name="runner_trust_body">This projection passed the Assay snapshot contract and represents evidence prepared by the trusted runner.</string>
+    <string name="runner_trust_label">Snapshot format checked</string>
+    <string name="runner_trust_body">This file passed the checks on Assay\'s snapshot format. Assay cannot tell who made it, so rely on it only if it came from your own workflow.</string>
     <string name="sample_trust_label">Sample data</string>
     <string name="sample_trust_body">This is a guided example only. Nothing on this screen represents a scan of your code or APK.</string>
     <string name="local_finding_debuggable_title">Debugging is enabled</string>
@@ -28,7 +28,7 @@
     <string name="local_finding_cleartext_title">Cleartext traffic is allowed</string>
     <string name="local_finding_cleartext_body">The application permits unencrypted network traffic. Confirm that production traffic is restricted to protected transports.</string>
     <string name="local_finding_exported_title">Exported components need review</string>
-    <string name="local_finding_exported_body">%1$d exported components do not declare a guarding permission. Some may be intentional, but each entry should be reviewed.</string>
+    <string name="local_finding_exported_body">%1$d exported services, receivers or providers do not declare a guarding permission, so any app can start them in the background. Some may be intentional, but each entry should be reviewed. Exported screens, like the launcher, are counted but not flagged.</string>
     <string name="local_finding_broad_permissions_title">Broad platform access requested</string>
     <string name="local_finding_broad_permissions_body">The APK requests %1$d broad or special-access permissions that warrant explicit product and security review.</string>
     <string name="local_finding_dangerous_permissions_title">Runtime-sensitive permissions requested</string>

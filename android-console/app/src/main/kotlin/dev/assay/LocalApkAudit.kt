@@ -70,6 +70,10 @@ object LocalApkAuditor {
             }
             val broad = requestedPermissions.filter { it in broadPermissions }
             val exported = exportedWithoutPermission(packageInfo)
+            // Every app exports its launcher activity, and exported screens are normal for sharing and opening links,
+            // so activities are counted but never raise a finding (strict review m1). Unguarded services, receivers
+            // and providers can be driven by any app in the background, so they still do.
+            val unguarded = flaggedComponents(packageInfo)
             val nativeLibraries = countNativeLibraries(temp)
             val signerCount = signerCount(packageInfo)
             val findings = buildList {
@@ -117,14 +121,14 @@ object LocalApkAuditor {
                         ),
                     )
                 }
-                if (exported.isNotEmpty()) {
+                if (unguarded.isNotEmpty()) {
                     add(
                         LocalApkFinding(
                             ruleId = "LOCAL-APK-EXPORTED-UNGUARDED",
                             severity = LocalSeverity.MEDIUM,
                             title = context.getString(R.string.local_finding_exported_title),
-                            message = context.getString(R.string.local_finding_exported_body, exported.size),
-                            evidence = exported.take(12).joinToString("\n"),
+                            message = context.getString(R.string.local_finding_exported_body, unguarded.size),
+                            evidence = unguarded.take(12).joinToString("\n"),
                         ),
                     )
                 }
@@ -250,7 +254,11 @@ object LocalApkAuditor {
         info.protectionLevel and PermissionInfo.PROTECTION_MASK_BASE == PermissionInfo.PROTECTION_DANGEROUS
     }.getOrDefault(false)
 
-    private fun exportedWithoutPermission(packageInfo: PackageInfo): List<String> = buildList {
+    /** Exported, unguarded components that raise a finding: services, receivers and providers, never activities. */
+    internal fun flaggedComponents(packageInfo: PackageInfo): List<String> =
+        exportedWithoutPermission(packageInfo).filterNot { it.startsWith("activity:") }
+
+    internal fun exportedWithoutPermission(packageInfo: PackageInfo): List<String> = buildList {
         packageInfo.activities.orEmpty().filter { it.exported && it.permission.isNullOrBlank() }.forEach {
             add("activity:${it.name}")
         }

@@ -103,6 +103,28 @@ fun main() {
     check(staleLease.isFailure)
     check(remoteOutputHead(repository, "release/v1-audit") == second)
     println("PASS stale output publication lease is rejected")
+
+    // An output branch that is the default branch, or holds anything besides .assay/, is never written: the
+    // output tree would replace the source.
+    val sourceRemote = workspace.resolve("source.git")
+    gitOutput(workspace, setOf(0), "init", "--bare", "-b", "main", sourceRemote.toString())
+    gitOutput(repository, setOf(0), "remote", "add", "origin2", sourceRemote.toString())
+    gitOutput(repository, setOf(0), "push", "origin2", "main:main", "main:feature")
+    listOf("main" to "default branch", "feature" to "holds files other than .assay/").forEach { (target, why) ->
+        val refused = runCatching {
+            GitBusPublisher(repository, branch = target).publishV1(
+                busRoot = stageRun("01J9E0000000000000000RN9", emptyList()),
+                remote = "origin2",
+                expectedRemoteCommit = sourceCommit,
+                indexRelativePath = ".assay/assay-index.v1.json",
+                assayCommitPlaceholder = AssayOutputWriterV1.ASSAY_COMMIT_PLACEHOLDER,
+                commitMessage = "x",
+            )
+        }
+        check(refused.exceptionOrNull()?.message.orEmpty().contains(why)) { "$target: ${refused.exceptionOrNull()?.message}" }
+        check(gitOutput(repository, setOf(0), "ls-remote", "origin2", "refs/heads/$target").output.startsWith(sourceCommit)) { "$target was changed" }
+    }
+    println("PASS the default branch and a branch with source files are never replaced by output")
 }
 
 private fun remoteOutputHead(repository: Path, branch: String): String? {

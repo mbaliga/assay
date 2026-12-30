@@ -14,6 +14,7 @@ object DemoData {
     private fun index(runId: String, completeness: String, explanation: String?, count: Int) = FindingsIndex(
         runId = runId, sourceCommit = "e".repeat(40), completeness = completeness, explanation = explanation,
         finishedAt = "2026-12-20T09:14:00Z", findingsPath = "findings.sarif", findingsSha256 = "f".repeat(64), findingsCount = count,
+        toolVersion = ReleaseVerdicts.MIN_ENGINE_VERSION,
     )
 
     /**
@@ -37,6 +38,7 @@ object DemoData {
                 accepted = mapOf(lan.fingerprint to AcceptedRiskEntry(lan.fingerprint, "Talks only to the home server the user types in, on their own network.", "human:sample-dev", "2026-12-01", "2027-03-01")),
                 expired = emptyMap(), error = null, present = true,
             ),
+            scanners = ScannerCoverage.ALL,
         )
         val blocking = listOf(
             finding(fp('2', 1), "Gitleaks", "aws-access-token", "SEV1", "A live-looking AWS access key is committed.", "app/src/main/res/values/keys.xml", 7),
@@ -44,7 +46,7 @@ object DemoData {
             finding(fp('2', 3), "OSV-Scanner", "GHSA-sample-0001", "SEV2", "com.squareup.okhttp3:okhttp 4.9.0 is affected by a known vulnerability; 4.9.2 fixes it.", "app/gradle.lockfile", 41),
             finding(fp('2', 4), "Semgrep", "assay.android.gradle.release-minify-disabled", "SEV3", "The release build type is not minified.", "app/build.gradle.kts", 31),
         )
-        val pay = FindingsSnapshot(index("20261220T091400Z-2b3c4d5", "COMPLETE", null, blocking.size), blocking, null, null, "sample")
+        val pay = FindingsSnapshot(index("20261220T091400Z-2b3c4d5", "COMPLETE", null, blocking.size), blocking, null, null, "sample", scanners = ScannerCoverage.ALL)
         val partial = listOf(
             finding(
                 fp('3', 1), "MobSF", "app_is_debuggable", "SEV4", "The app is debuggable.", "AndroidManifest.xml", 1,
@@ -62,7 +64,7 @@ object DemoData {
                 "osv: Gradle dependencies of :app releaseRuntimeClasspath could not be resolved, so they were not checked; mobsf: the release build failed, so the debug APK was scanned instead",
                 partial.size,
             ),
-            partial, null, null, "sample",
+            partial, null, null, "sample", scanners = ScannerCoverage.ALL,
         )
         return listOf(
             SampleApp("sample/notes", notes, "20 Dec 2026, 09:20"),
