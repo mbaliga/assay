@@ -42,6 +42,72 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
+                  "uri": "kotlin-fixture/gradle/release-build.gradle.kts"
+                },
+                "region": {
+                  "endLine": 7,
+                  "snippet": {
+                    "text": "REDACTED [value f30d011d6ae23473b6f9b0cf6a7db78a]"
+                  },
+                  "startLine": 7
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "assay-android-password-assignment has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/gradle/release-build.gradle.kts."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "e123c870cb758e9b7ce2209c45b6a4080888f48e6f85081a76894b0325002464"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "gitleaks",
+            "ruleId": "assay-android-password-assignment",
+            "scannerName": "Gitleaks"
+          },
+          "ruleId": "assay-android-password-assignment"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/gradle/release-build.gradle.kts"
+                },
+                "region": {
+                  "endLine": 9,
+                  "snippet": {
+                    "text": "REDACTED [value 605dd36678d773f258a6420873d82791]"
+                  },
+                  "startLine": 9
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "assay-android-password-assignment has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/gradle/release-build.gradle.kts."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "15d79c7e8ecaf82dc54476eff123e169b8e0d368702af643e2f322d2c8697b1d"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "gitleaks",
+            "ruleId": "assay-android-password-assignment",
+            "scannerName": "Gitleaks"
+          },
+          "ruleId": "assay-android-password-assignment"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
                   "uri": "kotlin-fixture/release.jks"
                 },
                 "region": {
@@ -5711,6 +5777,16 @@
               },
               "shortDescription": {
                 "text": "assay-android-key-assignment has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java."
+              }
+            },
+            {
+              "id": "assay-android-password-assignment",
+              "properties": {
+                "assay.severityMappingVersion": "sev-map-v1",
+                "originatingScanner": "gitleaks"
+              },
+              "shortDescription": {
+                "text": "assay-android-password-assignment has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/gradle/release-build.gradle.kts."
               }
             },
             {

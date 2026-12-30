@@ -129,6 +129,14 @@
       "severity": "SEV2"
     },
     {
+      "findingFingerprint": "15d79c7e8ecaf82dc54476eff123e169b8e0d368702af643e2f322d2c8697b1d",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay-android-password-assignment",
+      "scanner": "gitleaks",
+      "severity": "SEV2"
+    },
+    {
       "findingFingerprint": "176ec50a2ccba9f8c4ebb793e181c0b8db936af25af567b40ee40e37384970a6",
       "lifecycle": "detected",
       "provingId": null,
@@ -1038,6 +1046,14 @@
       "provingId": null,
       "ruleId": "assay.android.kotlin.webview-file-url-access",
       "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "e123c870cb758e9b7ce2209c45b6a4080888f48e6f85081a76894b0325002464",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay-android-password-assignment",
+      "scanner": "gitleaks",
       "severity": "SEV2"
     },
     {
