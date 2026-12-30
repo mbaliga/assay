@@ -42,39 +42,6 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "app/src/main/java/dev/assaysample/MainActivity.java"
-                },
-                "region": {
-                  "endLine": 14,
-                  "snippet": {
-                    "text": "REDACTED [value b6344fef517f23f2a54410a68d41d55a]"
-                  },
-                  "startLine": 14
-                }
-              }
-            }
-          ],
-          "message": {
-            "text": "assay-android-key-line-value has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java."
-          },
-          "partialFingerprints": {
-            "assayFingerprint/v1": "ae05375a9b71de6949e54a66a8c8ce23c7b172f8dfad365bf20aee75c6dad8c1"
-          },
-          "properties": {
-            "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV2",
-            "originatingScanner": "gitleaks",
-            "ruleId": "assay-android-key-line-value",
-            "scannerName": "Gitleaks"
-          },
-          "ruleId": "assay-android-key-line-value"
-        },
-        {
-          "level": "warning",
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": {
                   "uri": "kotlin-fixture/InsecureJava.java"
                 },
                 "region": {
@@ -101,105 +68,6 @@
             "scannerName": "Gitleaks"
           },
           "ruleId": "assay-android-key-line-value"
-        },
-        {
-          "level": "warning",
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": {
-                  "uri": "app/src/main/java/dev/assaysample/MainActivity.java"
-                },
-                "region": {
-                  "endLine": 14,
-                  "snippet": {
-                    "text": "REDACTED [value b6344fef517f23f2a54410a68d41d55a]"
-                  },
-                  "startLine": 14
-                }
-              }
-            }
-          ],
-          "message": {
-            "text": "assay-android-named-value has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java."
-          },
-          "partialFingerprints": {
-            "assayFingerprint/v1": "704f306bb8c5e94ccfc6f4f32af7a375e55366c85feae738030a86d1986b44ee"
-          },
-          "properties": {
-            "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV2",
-            "originatingScanner": "gitleaks",
-            "ruleId": "assay-android-named-value",
-            "scannerName": "Gitleaks"
-          },
-          "ruleId": "assay-android-named-value"
-        },
-        {
-          "level": "warning",
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": {
-                  "uri": "kotlin-fixture/InsecureJava.java"
-                },
-                "region": {
-                  "endLine": 40,
-                  "snippet": {
-                    "text": "REDACTED [value 12091dbf620e958876eaa1c587802f7f]"
-                  },
-                  "startLine": 40
-                }
-              }
-            }
-          ],
-          "message": {
-            "text": "assay-android-named-value has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/InsecureJava.java."
-          },
-          "partialFingerprints": {
-            "assayFingerprint/v1": "1f0f39ebf9fb036f7946fc649ac466cedb8a41fb90815a7beb4d99dfa35e3304"
-          },
-          "properties": {
-            "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV2",
-            "originatingScanner": "gitleaks",
-            "ruleId": "assay-android-named-value",
-            "scannerName": "Gitleaks"
-          },
-          "ruleId": "assay-android-named-value"
-        },
-        {
-          "level": "warning",
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": {
-                  "uri": "kotlin-fixture/InsecureReleaseKotlin.kt"
-                },
-                "region": {
-                  "endLine": 23,
-                  "snippet": {
-                    "text": "REDACTED [value c26f8402797ce84bae2e29f112803093]"
-                  },
-                  "startLine": 23
-                }
-              }
-            }
-          ],
-          "message": {
-            "text": "assay-android-named-value has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/InsecureReleaseKotlin.kt."
-          },
-          "partialFingerprints": {
-            "assayFingerprint/v1": "fdb032d3b240c01ae22291d03cfb7f16bda7b5ceeb458f1612effdad11efaf69"
-          },
-          "properties": {
-            "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV2",
-            "originatingScanner": "gitleaks",
-            "ruleId": "assay-android-named-value",
-            "scannerName": "Gitleaks"
-          },
-          "ruleId": "assay-android-named-value"
         },
         {
           "level": "warning",
@@ -240,32 +108,32 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "app/src/main/java/dev/assaysample/MainActivity.java"
+                  "uri": "kotlin-fixture/keystore.properties"
                 },
                 "region": {
-                  "endLine": 14,
+                  "endLine": 2,
                   "snippet": {
-                    "text": "REDACTED [value b6344fef517f23f2a54410a68d41d55a]"
+                    "text": "REDACTED [value b2876269c44abf28ce49d8f6fa525335]"
                   },
-                  "startLine": 14
+                  "startLine": 2
                 }
               }
             }
           ],
           "message": {
-            "text": "assay-android-random-literal has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java."
+            "text": "assay-android-named-value has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/keystore.properties."
           },
           "partialFingerprints": {
-            "assayFingerprint/v1": "b9226aabcbd4969c3ce56279e01ead7f6f97b87f67925a4ff32522eb3a8a4534"
+            "assayFingerprint/v1": "167cabd60a9ee8bc03d68263f696e3ff4fadd8070642ce82b07710e2f4fff321"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
             "assaySeverity": "SEV2",
             "originatingScanner": "gitleaks",
-            "ruleId": "assay-android-random-literal",
+            "ruleId": "assay-android-named-value",
             "scannerName": "Gitleaks"
           },
-          "ruleId": "assay-android-random-literal"
+          "ruleId": "assay-android-named-value"
         },
         {
           "level": "warning",
@@ -5951,7 +5819,7 @@
                 "originatingScanner": "gitleaks"
               },
               "shortDescription": {
-                "text": "assay-android-key-line-value has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java."
+                "text": "assay-android-key-line-value has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/InsecureJava.java."
               }
             },
             {
@@ -5961,17 +5829,7 @@
                 "originatingScanner": "gitleaks"
               },
               "shortDescription": {
-                "text": "assay-android-named-value has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java."
-              }
-            },
-            {
-              "id": "assay-android-random-literal",
-              "properties": {
-                "assay.severityMappingVersion": "sev-map-v1",
-                "originatingScanner": "gitleaks"
-              },
-              "shortDescription": {
-                "text": "assay-android-random-literal has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/app/src/main/java/dev/assaysample/MainActivity.java."
+                "text": "assay-android-named-value has detected secret for file /home/runner/work/assay/assay/target/fixtures/sample-repo/kotlin-fixture/keystore.properties."
               }
             },
             {

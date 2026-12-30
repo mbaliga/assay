@@ -97,6 +97,14 @@
       "severity": "SEV2"
     },
     {
+      "findingFingerprint": "167cabd60a9ee8bc03d68263f696e3ff4fadd8070642ce82b07710e2f4fff321",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay-android-named-value",
+      "scanner": "gitleaks",
+      "severity": "SEV2"
+    },
+    {
       "findingFingerprint": "17b34ee7c5886b7cce5ccb441efd8befb532e31acb537f87ba6a933c81e72441",
       "lifecycle": "detected",
       "provingId": null,
@@ -142,14 +150,6 @@
       "provingId": null,
       "ruleId": "CVE-2020-36179",
       "scanner": "osv",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "1f0f39ebf9fb036f7946fc649ac466cedb8a41fb90815a7beb4d99dfa35e3304",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay-android-named-value",
-      "scanner": "gitleaks",
       "severity": "SEV2"
     },
     {
@@ -462,14 +462,6 @@
       "provingId": null,
       "ruleId": "CVE-2019-14893",
       "scanner": "osv",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "704f306bb8c5e94ccfc6f4f32af7a375e55366c85feae738030a86d1986b44ee",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay-android-named-value",
-      "scanner": "gitleaks",
       "severity": "SEV2"
     },
     {
@@ -809,14 +801,6 @@
       "severity": "SEV3"
     },
     {
-      "findingFingerprint": "ae05375a9b71de6949e54a66a8c8ce23c7b172f8dfad365bf20aee75c6dad8c1",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay-android-key-line-value",
-      "scanner": "gitleaks",
-      "severity": "SEV2"
-    },
-    {
       "findingFingerprint": "ae80809fb1967e0d49306cbbf4a05bde16351440bf1a8730abe279ebfb7c174e",
       "lifecycle": "detected",
       "provingId": null,
@@ -863,14 +847,6 @@
       "ruleId": "CVE-2019-12814",
       "scanner": "osv",
       "severity": "SEV3"
-    },
-    {
-      "findingFingerprint": "b9226aabcbd4969c3ce56279e01ead7f6f97b87f67925a4ff32522eb3a8a4534",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay-android-random-literal",
-      "scanner": "gitleaks",
-      "severity": "SEV2"
     },
     {
       "findingFingerprint": "ba2741109c99e9e9eb9e79896e9cf15bb44182f0e3651101c6979d7872d55f3b",
@@ -1198,14 +1174,6 @@
       "provingId": null,
       "ruleId": "assay.android.gradle-properties-signing-password",
       "scanner": "semgrep",
-      "severity": "SEV2"
-    },
-    {
-      "findingFingerprint": "fdb032d3b240c01ae22291d03cfb7f16bda7b5ceeb458f1612effdad11efaf69",
-      "lifecycle": "detected",
-      "provingId": null,
-      "ruleId": "assay-android-named-value",
-      "scanner": "gitleaks",
       "severity": "SEV2"
     },
     {
