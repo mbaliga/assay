@@ -291,6 +291,8 @@ jobs:
               'defaults.xml': '<defaultsMap><entry>\n<key>maps_api_key</key>\n<value>{l2}</value>\n</entry></defaultsMap>',
               'Mq.kt': 'MqttClient.builder().simpleAuth().username("dev").password("{h}".toByteArray())',
               'Form.kt': 'FormBody.Builder().add("user", "admin").add("pass", "{h}").build()', 'Wifi.kt': 'WifiNetworkSuggestion.Builder().setWpa2Passphrase("{h}").build()',
+              'Room.kt': 'val f = SupportOpenHelperFactory("{h}".toByteArray())', 'Ktor.kt': 'client.get(url) {{ basicAuth("admin", "{h}") }}',
+              'Basic.kt': 'val auth = "Basic " + Base64.encodeToString("admin:{h}".toByteArray(), Base64.NO_WRAP)',
           }.items():
               g = ' '.join(rnd(4, string.ascii_lowercase) for _ in range(4))
               h = r.choice(['Sunshine', 'Falcon', 'mustang_', 'Golden']) + str(r.randint(10, 2025))
@@ -350,7 +352,7 @@ jobs:
           for f in ('SmtpPass.kt', 'DbPass.kt', 'PassPair.kt', 'Mail.kt', 'Transport.kt', 'AppPw.kt', 'Letters.kt', 'Human.kt', 'HumanPair.kt',
                     'Ftp.kt', 'Prop.kt', 'Dollar.java', 'Store.kt', 'pw.xml', 'mail.properties', 'Pin.kt', 'Short.kt',
                     'Fb.kt', 'Jdbc.kt', 'Cipher.kt', 'Login.kt', 'Esc.gradle.kts', 'EscShort.gradle.kts', 'EscJson.kt',
-                    'Router.kt', 'Mailgun.kt', 'item.xml', 'defaults.xml', 'Mq.kt', 'Form.kt', 'Wifi.kt'):
+                    'Router.kt', 'Mailgun.kt', 'item.xml', 'defaults.xml', 'Mq.kt', 'Form.kt', 'Wifi.kt', 'Room.kt', 'Ktor.kt', 'Basic.kt'):
               assert any(p == 'pw/' + f for _, p in found), ('password missed', f)
           assert not any(p.startswith('routes/') for _, p in found), ('a name or route was flagged', [x for x in found if x[1].startswith('routes/')])
           PY

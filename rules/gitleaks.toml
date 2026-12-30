@@ -24,7 +24,7 @@ id = "generic-api-key"
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # 2. A qualified Kotlin/Java reference such as ShortcutKey.F2 or AesKeyStrength.KEY_STRENGTH_256
@@ -65,7 +65,7 @@ paths = [
     '''(?i)\.bks$''',
     '''(?i)(?:^|/)[^/]*trust[^/]*\.(?:jks|keystore|p12|pfx)$''',
     '''(?i)(?:^|/)[^/]*debug[^/]*\.(?:jks|keystore|p12|pfx)$''',
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # A truststore (.bks, or a keystore named trust...) usually holds only public certificates for pinning, and a
@@ -80,7 +80,7 @@ path = '''(?i)(?:\.bks$|(?:^|/)[^/]*trust[^/]*\.(?:jks|keystore|p12|pfx)$)'''
 [[rules.allowlists]]
 description = "Assay: keystores in test source sets"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 [[rules]]
@@ -91,7 +91,7 @@ path = '''(?i)(?:^|/)[^/]*debug[^/]*\.(?:jks|keystore|p12|pfx)$'''
 [[rules.allowlists]]
 description = "Assay: keystores in test source sets"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # Gitleaks' provider rules require the key to end at a quote, a space, a semicolon or the end of the
@@ -168,7 +168,7 @@ regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # The same boundary problem hides plain keys (no provider prefix) in the places Android apps put them:
@@ -198,7 +198,7 @@ regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 [[rules]]
@@ -216,7 +216,7 @@ regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 [[rules]]
@@ -234,7 +234,7 @@ regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 [[rules]]
@@ -252,7 +252,7 @@ regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 [[rules]]
@@ -270,7 +270,7 @@ regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 [[rules]]
@@ -288,7 +288,7 @@ regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # Kotlin forms a key is often written in that Gitleaks' generic rule breaks on (an explicit type, a pair, an
@@ -308,7 +308,7 @@ regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 [[rules]]
@@ -326,7 +326,7 @@ regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 [[rules]]
@@ -344,15 +344,20 @@ regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 [[rules]]
 id = "assay-android-basic-credentials"
 description = "A password written into OkHttp's Credentials.basic()."
-regex = '''Credentials\.basic\(\s*[^,()]{1,80},\s*"([^"\s$\\]{8,})"'''
+regex = '''Credentials\.basic\(\s*[^,()]{1,80},\s*"([^"\s\\]{6,64})"'''
 entropy = 2.5
 keywords = ["credentials.basic"]
+[[rules.allowlists]]
+description = "Assay: a Kotlin, Gradle or shell string template ($name, ${...}), not a password; in Java a $ is part of the value"
+condition = "AND"
+paths = ['''\.(?:kts?|gradle|groovy|sh|ya?ml)$''']
+regexes = ['''\$\{|(?:^|[^\\$])\$[A-Za-z_]''']
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
 regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
@@ -362,7 +367,7 @@ regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # A key-named value written plainly (const val API_KEY = "...", apiKey=... in gradle.properties). Gitleaks' own generic
@@ -388,7 +393,7 @@ regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 [[rules]]
@@ -406,7 +411,7 @@ regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # A key passed as a call argument next to its name: addQueryParameter("api_key", "..."), putExtra("app_id", "..."),
@@ -428,7 +433,7 @@ regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # A Telegram bot token, whatever the constant around it is called. Gitleaks' own rule asks for the word "telegram"
@@ -466,7 +471,7 @@ regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # A password or passphrase assigned a value that is not a plain word. Shorter values than other keys (passwords run
@@ -474,9 +479,9 @@ paths = [
 [[rules]]
 id = "assay-android-password-assignment"
 description = "A password assigned a value that is not a name or placeholder."
-regex = '''(?i)(?:\b[a-z0-9_.]*(?:passw(?:or)?d|passphrase|pwd|presharedkey|psk)[a-z0-9_.]*(?:(?:\\?["'])?\]?\s*(?::\s*String\??\s*)?(?:={1,2}|:|=>)\s*|\\?["']\s*\bto\b\s*)|\b(?:setProperty|put|putString|addHeader|setHeader|header|add|addFormDataPart|append|appendQueryParameter|addQueryParameter|addEncoded)\(\s*\\?["'][^"'\n]*(?:passw(?:or)?d|passphrase|pwd|presharedkey|psk)[^"'\n]*\\?["']\s*,\s*)(?:["']\\["']|\\?["'])((?:[^"'\s\\]|\\[^"'\s]){6,64})\\?["']'''
+regex = '''(?i)(?:\b[a-z0-9_.]*(?:passw(?:or)?d|passphrase|passcode|pwd|presharedkey|psk|db_?key|database_?key|cipher_?key)[a-z0-9_.]*(?:(?:\\?["'])?\]?\s*(?::\s*String\??\s*)?(?:={1,2}|:|=>)\s*|\\?["']\s*\bto\b\s*)|\b(?:setProperty|put|putString|addHeader|setHeader|header|add|addFormDataPart|append|appendQueryParameter|addQueryParameter|addEncoded)\(\s*\\?["'][^"'\n]*(?:passw(?:or)?d|passphrase|passcode|pwd|presharedkey|psk|db_?key|database_?key|cipher_?key)[^"'\n]*\\?["']\s*,\s*)(?:["']\\["']|\\?["'])((?:[^"'\s\\]|\\[^"'\s]){6,64})\\?["']'''
 entropy = 2.0
-keywords = ["passw", "passphrase", "pwd", "presharedkey", "psk"]
+keywords = ["passw", "passphrase", "passcode", "pwd", "presharedkey", "psk", "dbkey", "db_key", "databasekey", "database_key", "cipherkey", "cipher_key"]
 [[rules.allowlists]]
 description = "Assay: a password field's UI state or text (passwordVisibility = \"hidden\", passwordError = \"tooShort\"), not a password"
 regexTarget = "match"
@@ -505,7 +510,7 @@ regexes = ['''(?:^|[^\\$])\$[A-Za-z_]''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # A password under a "pass" name (SMTP_PASS, dbPass, pass = ..., "pass" to ...), which the password rule's
@@ -544,7 +549,7 @@ regexes = ['''(?:^|[^\\$])\$[A-Za-z_]''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # A password passed by position to JavaMail (PasswordAuthentication(user, "..."), Transport.connect(host, user, "..."))
@@ -552,9 +557,9 @@ paths = [
 [[rules]]
 id = "assay-android-positional-password"
 description = "A password passed by position: JavaMail, FTP, KeyStore, Firebase sign-in, JDBC, SQLCipher, zip4j, setPassword or a login request or credentials object."
-regex = '''(?:PasswordAuthentication\(\s*[^,()\n]{1,80},|\.connect\(\s*[^,()\n]{1,80},\s*(?:[^,()\n]{1,20},\s*)?[^,()\n]{1,80},|\.login\(\s*[^,()\n]{1,80},|\.load\(\s*[^,()\n]{1,80},|\.getKey\(\s*[^,()\n]{1,80},|(?:signIn|createUser|reauthenticate)With[A-Za-z]*Password\(\s*[^,()\n]{1,80},|EmailAuthProvider\.getCredential\(\s*[^,()\n]{1,80},|getConnection\(\s*[^,()\n]{1,200},\s*[^,()\n]{1,80},|SQLiteDatabase\.open(?:OrCreate)?Database\(\s*[^,()\n]{1,120},|SQLiteDatabase\.getBytes\(|SupportFactory\(|ZipFile\(\s*[^,()\n]{1,80},|\bsetPassword\(|\.password\(|\bset(?:Wpa2|Wpa3|Wpa2Enterprise|Wpa3Enterprise)?Passphrase\(|\b[A-Za-z]*(?:Login|SignIn|Auth)(?:Request|Body|Params|Payload|Credentials)\(\s*"[^"\n]{1,80}"\s*,|\b[A-Za-z]*Credentials\(\s*"[^"\n]{1,80}"\s*,)\s*"([^"\n]{6,64})"\s*(?:\.toCharArray\(\)\s*|\.toByteArray\(\)\s*)?[),]'''
+regex = '''(?:PasswordAuthentication\(\s*[^,()\n]{1,80},|\.connect\(\s*[^,()\n]{1,80},\s*(?:[^,()\n]{1,20},\s*)?[^,()\n]{1,80},|\.login\(\s*[^,()\n]{1,80},|\.load\(\s*[^,()\n]{1,80},|\.getKey\(\s*[^,()\n]{1,80},|(?:signIn|createUser|reauthenticate)With[A-Za-z]*Password\(\s*[^,()\n]{1,80},|EmailAuthProvider\.getCredential\(\s*[^,()\n]{1,80},|getConnection\(\s*[^,()\n]{1,200},\s*[^,()\n]{1,80},|SQLiteDatabase\.open(?:OrCreate)?Database\(\s*[^,()\n]{1,120},|SQLiteDatabase\.getBytes\(|SupportFactory\(|ZipFile\(\s*[^,()\n]{1,80},|\bsetPassword\(|SupportOpenHelperFactory\(|\bbasicAuth\(\s*[^,()\n]{1,80},|\bauthPassword\(\s*[^,()\n]{1,80},|NtlmPasswordAuthenticator\(\s*[^,()\n]{1,80},\s*[^,()\n]{1,80},|\.password\(|\bset(?:Wpa2|Wpa3|Wpa2Enterprise|Wpa3Enterprise)?Passphrase\(|\b[A-Za-z]*(?:Login|SignIn|Auth)(?:Request|Body|Params|Payload|Credentials)\(\s*"[^"\n]{1,80}"\s*,|\b[A-Za-z]*Credentials\(\s*"[^"\n]{1,80}"\s*,)\s*"([^"\n]{6,64})"\s*(?:\.(?:toCharArray|toByteArray|encodeToByteArray)\(\)\s*)?[),]'''
 entropy = 2.0
-keywords = ["passwordauthentication(", ".connect(", ".login(", ".load(", ".getkey(", "password(", "getcredential(", "getconnection(", "database(", "getbytes(", "supportfactory(", "zipfile(", "setpassword(", ".password(", "passphrase(", "request(", "body(", "params(", "payload(", "credentials("]
+keywords = ["passwordauthentication(", ".connect(", ".login(", ".load(", ".getkey(", "password(", "getcredential(", "getconnection(", "database(", "getbytes(", "supportfactory(", "zipfile(", "setpassword(", ".password(", "passphrase(", "supportopenhelperfactory(", "basicauth(", "authpassword(", "ntlmpasswordauthenticator(", "request(", "body(", "params(", "payload(", "credentials("]
 [[rules.allowlists]]
 description = "Assay: a name, route, reference or placeholder under a password name (user_password, settings/change-password, userPassword, com.example.EXTRA_PASSWORD, ${DB_PASS}, your_password), not a password. Word-like passwords (Sunshine2024) are not left out"
 regexes = [
@@ -573,7 +578,35 @@ regexes = ['''(?:^|[^\\$])\$[A-Za-z_]''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+]
+
+# A user:password pair written as one literal for HTTP basic auth ("Basic " + Base64.encodeToString("admin:...")).
+[[rules]]
+id = "assay-android-basic-auth-literal"
+description = "A user:password literal encoded for HTTP basic auth or named as credentials."
+regex = '''(?i)(?:base64[^\n"]{0,60}\(\s*|basic[^\n"]{0,40}|cred[a-z0-9_]*\s*(?::\s*String\??\s*)?=\s*)"[A-Za-z0-9._@+-]{1,40}:([^"\s:]{6,64})"'''
+entropy = 2.0
+keywords = ["base64", "basic", "cred"]
+[[rules.allowlists]]
+description = "Assay: a name, route, reference or placeholder under a password name (user_password, settings/change-password, userPassword, com.example.EXTRA_PASSWORD, ${DB_PASS}, your_password), not a password. Word-like passwords (Sunshine2024) are not left out"
+regexes = [
+    '''^[/._:-]*(?:(?:[A-Za-z]+|[vV][0-9]{1,3}|[a-z]{2,8}[0-9]{1,3}|\{[A-Za-z_]+\})[/._:-]+)*(?i:pass|password|passwd|passphrase|pwd|pin|pref|prefs|field|hint|label|extra|input|confirm|confirmation|reset|forgot|change|key)(?:[/._:-]+(?:[A-Za-z]+|[vV][0-9]{1,3}|[a-z]{2,8}[0-9]{1,3}|\{[A-Za-z_]+\}))*[/._:-]*$''',
+    '''^[a-z]+(?:[A-Z][a-z]+)*(?:Pass(?:word|wd)?|Pwd|Pin|Pref|Field|Hint|Label|Key)(?:[A-Z][a-z]+)*$|^(?:pass(?:word|wd)?|pwd|pin|pref)(?:[A-Z][a-z]+)+$''',
+    '''^[a-z][a-z0-9]*(?:\.[A-Za-z][A-Za-z0-9_]*){2,}$''',
+    '''\$\{''',
+    '''^(?i:(?:your|my|enter|the)[_-]?(?:password|pass|pwd)(?:[_-]?here)?|x{3,}|placeholder|redacted|android|<[^>]*>)$|^\*+$|^@string/|^R\.string\.''',
+    '''^sha(?:1|256)/''',
+]
+[[rules.allowlists]]
+description = "Assay: a Kotlin, Gradle or shell string template ($name), not a password; in Java a $ is part of the value"
+condition = "AND"
+paths = ['''\.(?:kts?|gradle|groovy|sh|ya?ml)$''']
+regexes = ['''(?:^|[^\\$])\$[A-Za-z_]''']
+[[rules.allowlists]]
+description = "Assay: test source sets (low-confidence rule only)"
+paths = [
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # A password in a string resource or written unquoted in a properties, env or YAML file (smtp.password=Golden19).
@@ -596,7 +629,7 @@ regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 [[rules]]
@@ -626,7 +659,7 @@ regexes = ['''(?:^|[^\\$])\$[A-Za-z_]''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 [[rules]]
@@ -660,7 +693,7 @@ regexes = ['''(?:^|[^\\$])\$[A-Za-z_]''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # A Google app password (four groups of four lower-case letters), the usual way an app sends mail through Gmail, on a
@@ -674,7 +707,7 @@ keywords = ["pass", "pwd", "smtp", "mail", "auth"]
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # A Firebase Cloud Messaging legacy server key (AAAA...:APA91b...). Google turned the legacy API off in 2024, but a
@@ -711,7 +744,7 @@ regexes = ['''^[A-Z][A-Za-z0-9]*(?:\.[A-Z][A-Za-z0-9_]*)+$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # A key written straight into SecretKeySpec("...".toByteArray(), "AES"): a fixed encryption key in the app.
@@ -723,7 +756,7 @@ keywords = ["secretkeyspec"]
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # A Discord webhook URL: anyone holding it can post to the channel.
@@ -761,7 +794,7 @@ regexes = ['''^(?:sha(?:1|256)/|MIIBIjAN|MIICIjAN|MFkwEwYHKoZIzj0CAQ|MHYwEAYHKoZ
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # A key returned from a key-named getter (return, or a property's get() = on its own line), or picked in a when
@@ -784,7 +817,7 @@ regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # A random-looking string literal in Kotlin, Java or Gradle code, with no name near it at all: a key passed by
@@ -805,7 +838,7 @@ regexes = ['''(?i)md5|sha-?[0-9]*|hash|checksum|digest|etag|integrity|commit|rev
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 [[rules]]
@@ -836,7 +869,7 @@ regexes = ['''^(?:sha(?:1|256)/|MIIBIjAN|MIICIjAN|MFkwEwYHKoZIzj0CAQ|MHYwEAYHKoZ
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # A key with no key word in its name in a properties, env, JSON, YAML or TOML file (OPENWEATHER=..., "tmdb": "...",
@@ -857,7 +890,7 @@ regexes = ['''(?i)md5|sha-?[0-9]*|hash|checksum|digest|etag|integrity|commit|rev
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 [[rules]]
@@ -891,7 +924,7 @@ regexes = ['''^(?:sha(?:1|256)/|MIIBIjAN|MIICIjAN|MFkwEwYHKoZIzj0CAQ|MHYwEAYHKoZ
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # A password in a URL's user part: https://user:password@host, mqtt://..., jdbc:...://... Nothing else names it, so
@@ -907,7 +940,7 @@ regexes = ['''^(?i:password|passwd|pass|pwd|secret|changeme|\*+|x+|\.+)$|^\$|^<[
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]
 
 # A key in a string resource whatever the resource is called (tmdb_api, weather, a brand name): a 32 to 64
@@ -941,5 +974,5 @@ regexes = ['''^(?:sha(?:1|256)/|MIIBIjAN|MIICIjAN|MFkwEwYHKoZIzj0CAQ|MHYwEAYHKoZ
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
-    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest|iosTest|desktopTest|jsTest|nativeTest|wasmJsTest|linuxTest|macosTest|appleTest)(?:[A-Z][A-Za-z0-9]*)?/''',
 ]

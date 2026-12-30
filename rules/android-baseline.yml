@@ -589,7 +589,7 @@ rules:
     severity: ERROR
     message: A value named as a service-role, admin or server secret key is written into app code. Keys with admin rights belong on a server, never in the APK.
     paths:
-      exclude: ["*/src/test/*", "*/src/androidTest/*"]
+      exclude: ["**/src/test/**", "**/src/test[A-Z]*/**", "**/src/androidTest/**", "**/src/androidTest[A-Z]*/**", "**/src/*Test/**", "**/src/*Test[A-Z]*/**", "**/src/testFixtures/**"]
     patterns:
       - pattern: String $K = "$V";
       - metavariable-regex:
@@ -597,7 +597,7 @@ rules:
           regex: ^(?i)\w*(service_?role_?key|servicerolekey|admin_?(api_?)?key|admin_?secret|master_?key|server_?(api_?)?key|secret_?key)$
       - metavariable-regex:
           metavariable: $V
-          regex: ^.{16,}$
+          regex: ^(?![A-Za-z]{1,12}(?:[_.:/-][A-Za-z]{1,12})*$).{16,}$
     metadata:
       cwe: "CWE-798"
   - id: assay.android.kotlin.webview-loads-intent-data
@@ -817,7 +817,7 @@ rules:
     severity: ERROR
     message: A value named as a service-role, admin or server secret key is written into app code. Keys with admin rights belong on a server, never in the APK.
     paths:
-      exclude: ["*.gradle.kts", "*/src/test/*", "*/src/androidTest/*"]
+      exclude: ["*.gradle.kts", "**/src/test/**", "**/src/test[A-Z]*/**", "**/src/androidTest/**", "**/src/androidTest[A-Z]*/**", "**/src/*Test/**", "**/src/*Test[A-Z]*/**", "**/src/testFixtures/**"]
     patterns:
       - pattern-either:
           - pattern: val $K = "$V"
@@ -827,6 +827,6 @@ rules:
           regex: ^(?i)\w*(service_?role_?key|servicerolekey|admin_?(api_?)?key|admin_?secret|master_?key|server_?(api_?)?key|secret_?key)$
       - metavariable-regex:
           metavariable: $V
-          regex: ^.{16,}$
+          regex: ^(?![A-Za-z]{1,12}(?:[_.:/-][A-Za-z]{1,12})*$).{16,}$
     metadata:
       cwe: "CWE-798"
