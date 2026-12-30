@@ -591,11 +591,21 @@ fun main() {
         fun b64(s: String) = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(s.toByteArray())
         val header = b64("""{"alg":"HS256","typ":"JWT"}""")
         fun jwt(role: String) = header + "." + b64("""{"iss":"supabase","ref":"abcdefghijklmnop","role":"$role","iat":1700000000,"exp":2000000000}""") + "." + "S".repeat(43)
-        fun gitleaks(token: String) = """{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"gitleaks","rules":[]}},"results":[{"ruleId":"jwt","message":{"text":"jwt has detected secret for file app/src/main/java/Supa.kt."},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"app/src/main/java/Supa.kt"},"region":{"startLine":3,"snippet":{"text":"$token"}}}}]}]}]}"""
-        val anon = Sarif.decode(Scanner.GITLEAKS, gitleaks(jwt("anon"))).single()
+        // Gitleaks runs with --redact=100, so its snippet never holds the key: the role is read from the line on disk.
+        val gitleaks = """{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"gitleaks","rules":[]}},"results":[{"ruleId":"jwt","message":{"text":"jwt has detected secret for file app/src/main/java/Supa.kt."},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"app/src/main/java/Supa.kt"},"region":{"startLine":3,"snippet":{"text":"REDACTED"}}}}]}]}]}"""
+        fun decodeWith(line: String): Finding {
+            val root = Files.createTempDirectory("assay-supabase")
+            Files.createDirectories(root.resolve("app/src/main/java"))
+            Files.writeString(root.resolve("app/src/main/java/Supa.kt"), "package a\nobject SupabaseConfig {\n$line\n}\n")
+            return GitleaksAdapter.normalize(gitleaks, root).single()
+        }
+        val anon = decodeWith("    const val ANON_KEY = \"${jwt("anon")}\"")
         check(anon.ruleId == SupabaseAnonKey.RULE_ID && SeverityPolicy.isLowConfidenceSecret(anon) && SeverityPolicy.map(anon) == Severity.SEV2) { anon.ruleId }
-        val service = Sarif.decode(Scanner.GITLEAKS, gitleaks(jwt("service_role"))).single()
+        check(!anon.context.contains("eyJ")) { "the key never reaches the finding" }
+        val service = decodeWith("    const val SERVICE_KEY = \"${jwt("service_role")}\"")
         check(service.ruleId == "jwt" && SeverityPolicy.map(service) == Severity.SEV1) { service.ruleId }
+        val both = decodeWith("    val keys = listOf(\"${jwt("anon")}\", \"${jwt("service_role")}\")")
+        check(both.ruleId == "jwt") { "a line that also holds a service-role key stays a key to rotate" }
     }
 
     test("every blocking code rule is one ReleaseCheck.BLOCKING_SUBJECTS was written for") {

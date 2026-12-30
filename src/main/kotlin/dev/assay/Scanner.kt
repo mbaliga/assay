@@ -113,22 +113,27 @@ object GitleaksAdapter : ExternalScannerAdapter {
         Sarif.merge(Sarif.decode(scanner, raw, sourceRoot).map { bindToValue(it, sourceRoot) })
 
     fun bindToValue(finding: Finding, sourceRoot: Path): Finding {
-        val digest = lineDigest(sourceRoot, finding.location) ?: "unread-" + java.util.UUID.randomUUID().toString().replace("-", "")
+        val lines = readLines(sourceRoot, finding.location)
+        val digest = lines?.let { Fingerprints.sha256(it.toByteArray(Charsets.ISO_8859_1)) }
+            ?: ("unread-" + java.util.UUID.randomUUID().toString().replace("-", ""))
+        // Gitleaks' snippet is redacted, so whether a JWT is a Supabase anon key is read from the line on disk. The
+        // line itself never leaves this function; only the rule id changes.
+        val ruleId = if (finding.ruleId == "jwt" && lines != null && SupabaseAnonKey.isAnonKey(lines)) SupabaseAnonKey.RULE_ID else finding.ruleId
         return Finding(
-            scanner = finding.scanner, ruleId = finding.ruleId, message = finding.message, location = finding.location,
+            scanner = finding.scanner, ruleId = ruleId, message = finding.message, location = finding.location,
             context = "${finding.context} [value ${digest.take(32)}]", level = finding.level,
             securitySeverity = finding.securitySeverity, properties = finding.properties,
         )
     }
 
-    private fun lineDigest(sourceRoot: Path, location: Location): String? = runCatching {
+    private fun readLines(sourceRoot: Path, location: Location): String? = runCatching {
         val root = sourceRoot.toAbsolutePath().normalize()
         val file = root.resolve(location.file).normalize()
         if (!file.startsWith(root) || !Files.isRegularFile(file, java.nio.file.LinkOption.NOFOLLOW_LINKS)) return@runCatching null
         if (Files.size(file) > 50L * 1024 * 1024) return@runCatching null
         val lines = Files.readAllBytes(file).toString(Charsets.ISO_8859_1).split('\n')
         if (location.endLine > lines.size) return@runCatching null
-        Fingerprints.sha256(lines.subList(location.startLine - 1, location.endLine).joinToString("\n").toByteArray(Charsets.ISO_8859_1))
+        lines.subList(location.startLine - 1, location.endLine).joinToString("\n")
     }.getOrNull()
 }
 

@@ -215,7 +215,7 @@ jobs:
           D=/tmp/assay-android-keys; rm -rf "$D"; mkdir -p "$D/app/src/main/res/values" "$D/app/src/test/res/values"
           # The keys are assembled here, never committed: each has a real provider's shape and random characters.
           python3 - "$D" <<'PY'
-          import random, string, sys, pathlib
+          import random, string, subprocess, sys, pathlib
           d = pathlib.Path(sys.argv[1]); r = random.Random(7)
           def rnd(n, alphabet=string.ascii_letters + string.digits): return ''.join(r.choice(alphabet) for _ in range(n))
           keys = {
@@ -241,6 +241,14 @@ jobs:
               + 'val headers = mapOf("api_key" to "' + rnd(32) + '")\n'
               + 'interface Api { @Headers("Authorization: Bearer ' + rnd(40) + '") fun me(): Call<User> }\n'
               + 'val basic = Credentials.basic("admin", "' + rnd(14) + '")\n')
+          # Keys passed beside their name as call arguments, a Telegram bot token and a bare base64 private key.
+          bare = subprocess.run('openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 2>/dev/null', shell=True, capture_output=True, text=True, check=True).stdout
+          bare = ''.join(l for l in bare.splitlines() if not l.startswith('-----'))
+          (d / 'plain/Calls.kt').write_text(
+              'val u = b.addQueryParameter("appid", "' + hexkey() + '").build()\n'
+              + 'interface Tmdb { @GET("movie") fun popular(@Query("api_key") key: String = "' + hexkey() + '"): Call<Page> }\n'
+              + 'const val BOT_TOKEN = "' + str(r.randint(10**8, 10**9)) + ':AA' + rnd(33) + '"\n'
+              + 'const val PRIVATE_KEY = "' + bare + '"\n')
           (d / 'app/src/test/res/values/keys.xml').write_text('<resources><string name="test_api_key">' + rnd(32) + '</string></resources>\n')
           (d / 'expected.txt').write_text('\n'.join(keys) + '\n')
           PY
@@ -258,7 +266,9 @@ jobs:
           for rule, f in (('assay-android-buildconfig-secret', 'plain/build.gradle.kts'), ('assay-android-placeholder-secret', 'plain/build.gradle.kts'),
                           ('assay-android-manifest-secret', 'plain/AndroidManifest.xml'), ('assay-android-header-secret', 'plain/Api.kt'),
                           ('assay-android-typed-secret', 'plain/Keys.kt'), ('assay-android-pair-secret', 'plain/Keys.kt'),
-                          ('assay-android-auth-header-token', 'plain/Keys.kt'), ('assay-android-basic-credentials', 'plain/Keys.kt')):
+                          ('assay-android-auth-header-token', 'plain/Keys.kt'), ('assay-android-basic-credentials', 'plain/Keys.kt'),
+                          ('assay-android-call-arg-secret', 'plain/Calls.kt'), ('assay-android-telegram-bot-token', 'plain/Calls.kt'),
+                          ('assay-android-bare-private-key', 'plain/Calls.kt')):
               assert (rule, f) in found, ('plain key missed', rule, f)
           PY
 
@@ -316,6 +326,49 @@ jobs:
           assert ('Semgrep', 'src/build/config.py') in seen, 'a source folder named build was skipped'
           assert index['completeness'] == 'COMPLETE', index
           assert any(s == 'OSV-Scanner' for s, _ in seen), 'osv-scanner.toml hid an advisory'
+          PY
+
+      # Gitleaks redacts every value (--redact=100), so a Supabase anon key must be told from a service-role key by the
+      # line on disk. Real Gitleaks, Assay's own rules, through `assay audit`.
+      - name: A Supabase anon key is read from the file, not the redacted report
+        shell: bash
+        run: |
+          set -euo pipefail
+          ASSAY="$PWD/build/install/assay/bin/assay"
+          TARGET=/tmp/assay-supabase-target
+          rm -rf "$TARGET" /tmp/assay-supabase-work
+          mkdir -p "$TARGET/app/src/main/java/a"
+          python3 - "$TARGET" <<'PY'
+          import base64, json, sys, pathlib, random, string
+          r = random.Random(11)
+          b = lambda o: base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip('=')
+          sig = ''.join(r.choice(string.ascii_letters + string.digits) for _ in range(43))
+          jwt = lambda role: b({'alg': 'HS256', 'typ': 'JWT'}) + '.' + b({'iss': 'supabase', 'ref': 'abcdefghijklmnopqrst', 'role': role, 'iat': 1700000000, 'exp': 2000000000}) + '.' + sig
+          d = pathlib.Path(sys.argv[1]) / 'app/src/main/java/a'
+          (d / 'Anon.kt').write_text('package a\nobject SupabaseConfig {\n    const val ANON_KEY = "' + jwt('anon') + '"\n}\n')
+          (d / 'Admin.kt').write_text('package a\nobject AdminConfig {\n    const val SERVICE_KEY = "' + jwt('service_role') + '"\n}\n')
+          PY
+          git -C "$TARGET" init -q -b main
+          git -C "$TARGET" -c user.name=ci -c user.email=ci@example.invalid add -A
+          git -C "$TARGET" -c user.name=ci -c user.email=ci@example.invalid commit -q -m fixture
+          set +e
+          "$ASSAY" audit --repo "$TARGET" --commit "$(git -C "$TARGET" rev-parse HEAD)" \
+            --remote https://github.com/mbaliga/assay-fixture.git --output-branch assay/output \
+            --tool-lock /tmp/assay-locks/all.json --tools /tmp/assay-tools \
+            --gitleaks-config rules/gitleaks.toml --scanners gitleaks --work-dir /tmp/assay-supabase-work
+          CODE=$?
+          set -e
+          test "$CODE" -eq 0
+          python3 - <<'PY'
+          import json, pathlib
+          out = pathlib.Path('/tmp/assay-supabase-work/output/.assay')
+          index = json.loads((out / 'assay-index.v1.json').read_text())
+          text = (out / 'runs' / index['runId'] / 'findings.sarif').read_text()
+          assert 'eyJ' not in text, 'a key reached the published result'
+          seen = {(r['ruleId'], r['locations'][0]['physicalLocation']['artifactLocation']['uri']) for r in json.loads(text)['runs'][0]['results']}
+          print(sorted(seen))
+          assert ('assay-supabase-anon-key', 'app/src/main/java/a/Anon.kt') in seen, 'the anon key was not recognised'
+          assert ('jwt', 'app/src/main/java/a/Admin.kt') in seen, 'the service-role key must stay a key to rotate'
           PY
 
       # ReleaseCheck's npm-tarball rule against the real OSV-Scanner and the live OSV database:

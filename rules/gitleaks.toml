@@ -237,9 +237,63 @@ paths = [
 [[rules]]
 id = "assay-android-key-assignment"
 description = "A key, secret or token assigned a random value with a digit in it."
-regex = '''(?i)\b[a-z0-9_.]*(?:api_?key|apikey|secret|token|access_?key)[a-z0-9_.]*["']?\s*(?::\s*String\??\s*)?[:=]\s*["']?([A-Za-z0-9_-]{20,64})["']?(?:\s|$|[,;)])'''
+regex = '''(?i)\b[a-z0-9_.]*(?:api_?key|apikey|secret|token|access_?key|app_?key|app_?id|auth_?key|client_?key)[a-z0-9_.]*["']?\s*(?::\s*String\??\s*)?[:=]\s*["']?([A-Za-z0-9_+/=-]{20,128})["']?(?:\s|$|[,;)])'''
 entropy = 3.0
-keywords = ["key", "secret", "token"]
+keywords = ["key", "secret", "token", "appid", "app_id"]
+[[rules.allowlists]]
+description = "Assay: a value with no digit is a name, a path or a placeholder, not a key"
+regexes = ['''^[A-Za-z_/+=-]+$''']
+[[rules.allowlists]]
+description = "Assay: test source sets (low-confidence rule only)"
+paths = [
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+]
+
+# A key passed as a call argument next to its name: addQueryParameter("api_key", "..."), putExtra("app_id", "..."),
+# params.put("key", "..."), and a Retrofit parameter's default value, @Query("api_key") key: String = "...". Gitleaks'
+# generic rule missed about one such 32-character hex key in five, and missed every key named appid. A value with no
+# digit is left out, as in the key-assignment rule.
+[[rules]]
+id = "assay-android-call-arg-secret"
+description = "A key, secret or token passed as a call argument beside its name."
+regex = '''(?i)(?:\(\s*"(?:[a-z0-9_.-]*(?:api[_-]?key|apikey|secret|token|passw(?:or)?d|access[_-]?key|app[_-]?key|app[_-]?id|auth[_-]?key|client[_-]?key|private[_-]?key)[a-z0-9_.-]*|key)"\s*,\s*|@(?:Query|Header|Field|Path)\(\s*"(?:[a-z0-9_.-]*(?:api[_-]?key|apikey|secret|token|passw(?:or)?d|access[_-]?key|app[_-]?key|app[_-]?id|auth[_-]?key|client[_-]?key|private[_-]?key)[a-z0-9_.-]*|key)"\s*\)\s*[a-z_][a-z0-9_]*\s*:\s*String\??\s*=\s*)"([^"\s$\\]{16,})"'''
+entropy = 3.0
+keywords = ["key", "secret", "token", "passw", "appid", "app_id", "app-id"]
+[[rules.allowlists]]
+description = "Assay: a value with no digit is a name, a path or a placeholder, not a key"
+regexes = ['''^[A-Za-z_./+=:-]+$''']
+[[rules.allowlists]]
+description = "Assay: test source sets (low-confidence rule only)"
+paths = [
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+]
+
+# A Telegram bot token, whatever the constant around it is called. Gitleaks' own rule asks for the word "telegram"
+# on the line, so const val BOT_TOKEN = "<id>:AA..." was never found. The id-colon-AA shape is the bot token's own.
+[[rules]]
+id = "assay-android-telegram-bot-token"
+description = "A Telegram bot token."
+regex = '''\b([0-9]{8,10}:AA[0-9A-Za-z_-]{33})(?:[^0-9A-Za-z_-]|$)'''
+keywords = [":aa"]
+
+# A private key written as one base64 string with no BEGIN/END lines, as Kotlin and Java code often holds it for
+# signing: PKCS#8 or PKCS#1 RSA (MIIE.../MIIJ... then the version field) and EC keys (MIGH...AgEAM, MHcCAQEE, MDECAQEE).
+# Its structure alone marks it as a private key, so it is not a low-confidence match. A public key starts differently
+# (MIIBIjAN...) and is not matched.
+[[rules]]
+id = "assay-android-bare-private-key"
+description = "A base64 private key without PEM header lines."
+regex = '''(?:^|[^A-Za-z0-9+/])((?:MII[A-Za-z0-9+/]{3}IBA(?:DAN|AK)|MIG[A-Za-z0-9+/]AgEAM|M[HD][A-Za-z]CAQEE)[A-Za-z0-9+/]{40,}={0,2})'''
+keywords = ["mii", "mig", "caqee"]
+
+# A key written into a URL's query string: "...?appid=<key>&units=metric", "...place?key=<key>". Gitleaks' generic rule
+# needs a key-like word before the value, so appid= was never found and key= about one time in five slipped.
+[[rules]]
+id = "assay-android-url-query-secret"
+description = "A key, secret or token in a URL query string."
+regex = '''(?i)[?&](?:api[_-]?key|apikey|key|app[_-]?id|appid|app[_-]?key|access[_-]?token|auth[_-]?token|token|secret|client[_-]?secret)=([A-Za-z0-9_-]{16,128})(?:[&#"'\s]|$)'''
+entropy = 3.0
+keywords = ["key=", "id=", "token=", "secret="]
 [[rules.allowlists]]
 description = "Assay: a value with no digit is a name or a placeholder, not a key"
 regexes = ['''^[A-Za-z_-]+$''']
@@ -248,3 +302,28 @@ description = "Assay: test source sets (low-confidence rule only)"
 paths = [
     '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
 ]
+
+# A password or passphrase assigned a value that is not a plain word. Shorter values than other keys (passwords run
+# 8 to 20 characters), so Gitleaks' generic rule, which wants more randomness, missed some 16-character ones.
+[[rules]]
+id = "assay-android-password-assignment"
+description = "A password assigned a value that is not a plain word."
+regex = '''(?i)\b[a-z0-9_.]*(?:passw(?:or)?d|passphrase|pwd)[a-z0-9_.]*["']?\s*(?::\s*String\??\s*)?[:=]\s*["']([^"'\s$\\]{8,64})["']'''
+entropy = 2.8
+keywords = ["passw", "passphrase", "pwd"]
+[[rules.allowlists]]
+description = "Assay: one lower-case, upper-case or CamelCase word is a placeholder, not a password"
+regexes = ['''^(?:[a-z_.-]+|[A-Z_.-]+|(?:[A-Z][a-z]+)+)$''']
+[[rules.allowlists]]
+description = "Assay: test source sets (low-confidence rule only)"
+paths = [
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+]
+
+# A Firebase Cloud Messaging legacy server key (AAAA...:APA91b...). Google turned the legacy API off in 2024, but a
+# committed key is still a credential to remove and rotate.
+[[rules]]
+id = "assay-android-fcm-server-key"
+description = "A Firebase Cloud Messaging legacy server key."
+regex = '''\b(AAAA[A-Za-z0-9_-]{7}:APA91b[A-Za-z0-9_-]{134})(?:[^A-Za-z0-9_-]|$)'''
+keywords = ["apa91b"]

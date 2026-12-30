@@ -153,7 +153,7 @@ object Sarif {
                     ?: message
                 findings += Finding(
                     scanner = scanner,
-                    ruleId = if (scanner == Scanner.GITLEAKS && ruleId == "jwt" && SupabaseAnonKey.isAnonKey(context)) SupabaseAnonKey.RULE_ID else ruleId,
+                    ruleId = ruleId,
                     message = Redaction.sanitize(message),
                     location = location,
                     context = Redaction.sanitize(context),

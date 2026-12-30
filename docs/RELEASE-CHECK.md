@@ -121,6 +121,9 @@ repository's own `.gitleaks.toml` is never used.
 | `generic-api-key` | Not reported when the value is exactly `Type.MEMBER` with an upper-case type (`ShortcutKey.F2`, `AesKeyStrength.KEY_STRENGTH_256`) | That is a Kotlin/Java reference, not a credential. JWTs, which also contain dots, are caught by Gitleaks' own `jwt` rule. |
 | `private-key` (high confidence) | Requires a key body: 40+ base64 characters within 200 characters of the BEGIN header | The default pattern also matched a file that only lists PEM header strings (a file-format catalogue). Every real PEM key has a body; still runs everywhere, test code included. |
 | `gcp-api-key` in `google-services.json` | Blocks (SEV2) until a person marks it "not a secret" with a reason, bound to its value | Firebase puts this key in every APK and documents it as an identifier, so rotating it would not help. Restrict it in Google Cloud before marking it. Anywhere else an `AIza…` key is a provider key, SEV1, and must be rotated. |
+| Assay's own Android key rules (low confidence) | A key, token, password or app id next to its name: assigned (`API_KEY = "…"`, `apiKey: String = "…"`), passed as a call argument (`addQueryParameter("api_key", "…")`, `putExtra("appid", "…")`, a Retrofit `@Query("api_key")` default), in a URL query (`…?appid=…`), a map pair, a header or `Credentials.basic`. Block (SEV2) until a person marks one not a secret | Gitleaks' generic rule wants more randomness than many real keys have (about one 32-character hex key in five slipped past it) and never knew `appid`. A value with no digit (a name, a path, a placeholder) is left out. |
+| Telegram bot tokens, FCM legacy server keys, base64 private keys with no PEM lines (high confidence) | Found whatever the constant around them is called | Gitleaks' own Telegram rule needs the word "telegram" on the line; a bare `MII…` private key has no BEGIN line for the `private-key` rule. |
+| `jwt` holding a Supabase `anon` key | Blocks (SEV2) until a person marks it not a secret. The role is read from the line in the checked-out file, because Gitleaks' report never holds the key. A line that also holds any other JWT stays a key to rotate. | Supabase requires the anon key in the client; it is protected by row-level security. A `service_role` key is SEV1. |
 
 ### npm packages installed from a non-registry tarball
 
@@ -146,6 +149,10 @@ severity and adds `assay.packageSourceNote` saying why.
 
 ## What the secret check does not cover
 
+A key that sits nowhere near a key-like name, for example passed through `String.format` into a URL or split
+across several strings, can be missed: the rules look for a name and a value together, or for a provider's own
+key format.
+
 Gitleaks scans the files of the commit being checked (`gitleaks dir`), not earlier commits. A key that
 was committed and later deleted is still in Git history, and Assay does not find it there. Rotate any
 key that was ever committed; deleting it from the code is not enough.
@@ -160,7 +167,8 @@ repository can switch a scanner off or hide a finding:
   still honours a `.gitleaksignore` at the root it scans, so a repository that has one is a coverage
   gap: the run is PARTIAL and the release check reads Not checked until the file is deleted.
 - Semgrep ignores the app's `.semgrepignore` files and inline `nosemgrep` comments. It leaves out
-  only `build`, `.gradle` and `node_modules` folders (build output and installed packages).
+  only `.gradle` and `node_modules` folders (Gradle's cache and installed packages). A folder named
+  `build` is scanned: the audit's checkout holds no build output, and a package named `build` is source.
 - OSV-Scanner always runs with Assay's own empty config, which overrides every `osv-scanner.toml`.
 
 To live with a finding, record it in `.assay-accepted-risk.json` (docs/ACCEPTED-RISK.md): dated, with
