@@ -7,6 +7,12 @@ title = "assay gitleaks config"
 [extend]
 useDefault = true
 
+# A placeholder written where a key would go (sk-proj-xxxx..., AIzaSyXXXX..., your_api_key, <key>) is a hint, not a
+# secret: no rule reports it, so a bring-your-own-key app's input hint does not block. Applies to every rule.
+[[allowlists]]
+description = "Assay: a placeholder key (six or more x's or asterisks, twelve zeros, your_api_key, <...>, replace_me)"
+regexes = ['''(?i)x{6,}|\*{6,}|0{12,}|your[_-]?(?:api[_-]?|secret[_-]?)?(?:key|token|secret)|<[a-z_ -]{2,30}>|placeholder|replace[_-]?me''']
+
 # generic-api-key is Gitleaks' low-confidence catch-all: a keyword such as "key" or "token"
 # followed by a value with enough entropy. Two narrowings only.
 [[rules]]
@@ -135,12 +141,21 @@ description = "A Twilio API key SID."
 regex = '''\b(SK[0-9a-fA-F]{32})(?:[^0-9A-Za-z]|$)'''
 keywords = ["sk"]
 
+# Provider keys written in lower case after a fixed prefix (DeepSeek, OpenRouter, ElevenLabs, Cerebras, Mailgun,
+# Brevo, Groq, Resend). A value of one letter case is read as a name by the nameless rules, so each needs its shape.
+[[rules]]
+id = "assay-android-prefixed-provider-key"
+description = "A DeepSeek, OpenRouter, ElevenLabs, Cerebras, Mailgun, Brevo, Groq or Resend API key."
+regex = '''(?:^|[^A-Za-z0-9_-])((?:sk-or-v1-[0-9a-f]{64}|sk-[0-9a-f]{32}|sk_[0-9a-f]{48}|csk-[a-z0-9]{40,64}|key-[0-9a-f]{32}|xkeysib-[0-9a-f]{64}-[A-Za-z0-9]{16}|gsk_[A-Za-z0-9]{52}|re_[A-Za-z0-9]{8}_[A-Za-z0-9]{24}))(?:[^A-Za-z0-9_-]|$)'''
+entropy = 3.0
+keywords = ["sk-", "sk_", "csk-", "key-", "xkeysib-", "gsk_", "re_"]
+
 [[rules]]
 id = "assay-android-xml-secret-string"
 description = "A string resource named like a key, secret, token or password holding a high-entropy value."
-regex = '''(?i)<string\s+name\s*=\s*"[^"]*(?:key|secret|token|password|passwd|credential|app[_-]?id)[^"]*"[^>]*>\s*([0-9A-Za-z_+/=.-]{16,})\s*</string>'''
+regex = '''(?i)<(?:string|item)\s+name\s*=\s*"[^"]*(?:key|secret|token|password|passwd|credential|app[_-]?id)[^"]*"[^>]*>\s*([0-9A-Za-z_+/=.-]{16,})\s*</(?:string|item)>'''
 entropy = 2.5
-keywords = ["<string"]
+keywords = ["<string", "<item"]
 [[rules.allowlists]]
 description = "Assay: a number alone is an id (an app id, a sender id), not a key"
 regexes = ['''^[0-9]+$''']
@@ -459,9 +474,9 @@ paths = [
 [[rules]]
 id = "assay-android-password-assignment"
 description = "A password assigned a value that is not a name or placeholder."
-regex = '''(?i)(?:\b[a-z0-9_.]*(?:passw(?:or)?d|passphrase|pwd)[a-z0-9_.]*(?:(?:\\?["'])?\]?\s*(?::\s*String\??\s*)?(?:={1,2}|:|=>)\s*|\\?["']\s*\bto\b\s*)|\b(?:setProperty|put|putString|addHeader|setHeader|header)\(\s*\\?["'][^"'\n]*(?:passw(?:or)?d|passphrase|pwd)[^"'\n]*\\?["']\s*,\s*)\\?["']((?:[^"'\s\\]|\\[^"'\s]){6,64})\\?["']'''
+regex = '''(?i)(?:\b[a-z0-9_.]*(?:passw(?:or)?d|passphrase|pwd|presharedkey|psk)[a-z0-9_.]*(?:(?:\\?["'])?\]?\s*(?::\s*String\??\s*)?(?:={1,2}|:|=>)\s*|\\?["']\s*\bto\b\s*)|\b(?:setProperty|put|putString|addHeader|setHeader|header|add|addFormDataPart|append|appendQueryParameter|addQueryParameter|addEncoded)\(\s*\\?["'][^"'\n]*(?:passw(?:or)?d|passphrase|pwd|presharedkey|psk)[^"'\n]*\\?["']\s*,\s*)(?:["']\\["']|\\?["'])((?:[^"'\s\\]|\\[^"'\s]){6,64})\\?["']'''
 entropy = 2.0
-keywords = ["passw", "passphrase", "pwd"]
+keywords = ["passw", "passphrase", "pwd", "presharedkey", "psk"]
 [[rules.allowlists]]
 description = "Assay: a password field's UI state or text (passwordVisibility = \"hidden\", passwordError = \"tooShort\"), not a password"
 regexTarget = "match"
@@ -498,7 +513,7 @@ paths = [
 [[rules]]
 id = "assay-android-pass-assignment"
 description = "A password or PIN under a pass or pin name assigned a value that is not a name or placeholder."
-regex = '''(?:^|[^A-Za-z0-9])(?:[A-Za-z0-9_.]*(?:[a-z0-9]Pass|_PASS|_pass|\.pass|[a-z0-9]Pin|_PIN|_pin)|PASS|pass|Pass|PIN|pin|Pin)(?:[_.][A-Za-z0-9_]*|[0-9]+|[A-Z][a-z][A-Za-z0-9]*)?(?:(?:\\?["'])?\]?\s*(?::\s*String\??\s*)?(?:=|:|=>)\s*|\\?["']\s*\bto\b\s*)\\?["']((?:[^"'\s\\]|\\[^"'\s]){6,64})\\?["']'''
+regex = '''(?:\b(?:add|put|setProperty|addFormDataPart|append|appendQueryParameter|addQueryParameter)\(\s*\\?["'](?:pass|pin|PASS|PIN|Pass|Pin)\\?["']\s*,\s*|(?:^|[^A-Za-z0-9])(?:[A-Za-z0-9_.]*(?:[a-z0-9]Pass|_PASS|_pass|\.pass|[a-z0-9]Pin|_PIN|_pin)|PASS|pass|Pass|PIN|pin|Pin)(?:[_.][A-Za-z0-9_]*|[0-9]+|[A-Z][a-z][A-Za-z0-9]*)?(?:(?:\\?["'])?\]?\s*(?::\s*String\??\s*)?(?:=|:|=>)\s*|\\?["']\s*\bto\b\s*))\\?["']((?:[^"'\s\\]|\\[^"'\s]){6,64})\\?["']'''
 entropy = 2.0
 keywords = ["pass", "pin"]
 [[rules.allowlists]]
@@ -537,9 +552,9 @@ paths = [
 [[rules]]
 id = "assay-android-positional-password"
 description = "A password passed by position: JavaMail, FTP, KeyStore, Firebase sign-in, JDBC, SQLCipher, zip4j, setPassword or a login request or credentials object."
-regex = '''(?:PasswordAuthentication\(\s*[^,()\n]{1,80},|\.connect\(\s*[^,()\n]{1,80},\s*(?:[^,()\n]{1,20},\s*)?[^,()\n]{1,80},|\.login\(\s*[^,()\n]{1,80},|\.load\(\s*[^,()\n]{1,80},|\.getKey\(\s*[^,()\n]{1,80},|(?:signIn|createUser|reauthenticate)With[A-Za-z]*Password\(\s*[^,()\n]{1,80},|EmailAuthProvider\.getCredential\(\s*[^,()\n]{1,80},|getConnection\(\s*[^,()\n]{1,200},\s*[^,()\n]{1,80},|SQLiteDatabase\.open(?:OrCreate)?Database\(\s*[^,()\n]{1,120},|SQLiteDatabase\.getBytes\(|SupportFactory\(|ZipFile\(\s*[^,()\n]{1,80},|\bsetPassword\(|\b[A-Za-z]*(?:Login|SignIn|Auth)(?:Request|Body|Params|Payload|Credentials)\(\s*"[^"\n]{1,80}"\s*,|\b[A-Za-z]*Credentials\(\s*"[^"\n]{1,80}"\s*,)\s*"([^"\n]{6,64})"\s*(?:\.toCharArray\(\)\s*|\.toByteArray\(\)\s*)?[),]'''
+regex = '''(?:PasswordAuthentication\(\s*[^,()\n]{1,80},|\.connect\(\s*[^,()\n]{1,80},\s*(?:[^,()\n]{1,20},\s*)?[^,()\n]{1,80},|\.login\(\s*[^,()\n]{1,80},|\.load\(\s*[^,()\n]{1,80},|\.getKey\(\s*[^,()\n]{1,80},|(?:signIn|createUser|reauthenticate)With[A-Za-z]*Password\(\s*[^,()\n]{1,80},|EmailAuthProvider\.getCredential\(\s*[^,()\n]{1,80},|getConnection\(\s*[^,()\n]{1,200},\s*[^,()\n]{1,80},|SQLiteDatabase\.open(?:OrCreate)?Database\(\s*[^,()\n]{1,120},|SQLiteDatabase\.getBytes\(|SupportFactory\(|ZipFile\(\s*[^,()\n]{1,80},|\bsetPassword\(|\.password\(|\bset(?:Wpa2|Wpa3|Wpa2Enterprise|Wpa3Enterprise)?Passphrase\(|\b[A-Za-z]*(?:Login|SignIn|Auth)(?:Request|Body|Params|Payload|Credentials)\(\s*"[^"\n]{1,80}"\s*,|\b[A-Za-z]*Credentials\(\s*"[^"\n]{1,80}"\s*,)\s*"([^"\n]{6,64})"\s*(?:\.toCharArray\(\)\s*|\.toByteArray\(\)\s*)?[),]'''
 entropy = 2.0
-keywords = ["passwordauthentication(", ".connect(", ".login(", ".load(", ".getkey(", "password(", "getcredential(", "getconnection(", "database(", "getbytes(", "supportfactory(", "zipfile(", "setpassword(", "request(", "body(", "params(", "payload(", "credentials("]
+keywords = ["passwordauthentication(", ".connect(", ".login(", ".load(", ".getkey(", "password(", "getcredential(", "getconnection(", "database(", "getbytes(", "supportfactory(", "zipfile(", "setpassword(", ".password(", "passphrase(", "request(", "body(", "params(", "payload(", "credentials("]
 [[rules.allowlists]]
 description = "Assay: a name, route, reference or placeholder under a password name (user_password, settings/change-password, userPassword, com.example.EXTRA_PASSWORD, ${DB_PASS}, your_password), not a password. Word-like passwords (Sunshine2024) are not left out"
 regexes = [
@@ -562,12 +577,34 @@ paths = [
 ]
 
 # A password in a string resource or written unquoted in a properties, env or YAML file (smtp.password=Golden19).
+# A Firebase Remote Config defaults file (res/xml): <key>...api_key</key> with its <value> on the next line.
+[[rules]]
+id = "assay-android-xml-defaults-secret"
+description = "A Remote Config default (or other <key>/<value> pair) named like a key, token, secret or password."
+regex = '''(?i)<key>\s*[^<]*(?:key|secret|token|passw(?:or)?d|pwd|credential|app[_-]?id)[^<]*</key>\s*<value>\s*([^<\s]{8,128})\s*</value>'''
+entropy = 2.5
+keywords = ["<key>"]
+[[rules.allowlists]]
+description = "Assay: a number alone is an id (an app id, a sender id), not a key"
+regexes = ['''^[0-9]+$''']
+[[rules.allowlists]]
+description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
+regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+[[rules.allowlists]]
+description = "Assay: an AdMob app or ad unit id, which ships in every ad-supported app and is not a secret"
+regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
+[[rules.allowlists]]
+description = "Assay: test source sets (low-confidence rule only)"
+paths = [
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+]
+
 [[rules]]
 id = "assay-android-xml-password"
 description = "A string resource named like a password holding a value that is not a name or placeholder."
-regex = '''(?i)<string\s+name\s*=\s*"[^"]*(?:passw(?:or)?d|passphrase|pwd)[^"]*"[^>]*>\s*([^<\s]{6,64})\s*</string>'''
+regex = '''(?i)<(?:string|item)\s+name\s*=\s*"[^"]*(?:passw(?:or)?d|passphrase|pwd)[^"]*"[^>]*>\s*([^<\s]{6,64})\s*</(?:string|item)>'''
 entropy = 2.0
-keywords = ["<string"]
+keywords = ["<string", "<item"]
 [[rules.allowlists]]
 description = "Assay: a capitalised label of letters and punctuation (Passwort, Contraseña, Change&#160;password, Password*), the usual text of a password string resource in any language, not a password"
 regexes = ['''^\p{Lu}(?:\p{L}|&#[0-9]{1,6};|&[a-z]{2,8};|[*:.!?…'’ ()-])+$''']
@@ -878,10 +915,10 @@ paths = [
 [[rules]]
 id = "assay-android-random-resource"
 description = "A random-looking value in an Android string resource."
-regex = '''<string\b[^>]*>\s*([0-9a-f]{32,64}|[0-9A-F]{32,64}|[A-Za-z0-9_+/=-]{20,128})\s*</string>'''
+regex = '''<(?:string|item)\b[^>]*>\s*([0-9a-f]{32,64}|[0-9A-F]{32,64}|[A-Za-z0-9_+/=-]{20,128})\s*</(?:string|item)>'''
 entropy = 3.0
 path = '''(?:^|/)res/values[^/]*/[^/]+\.xml$'''
-keywords = ["<string"]
+keywords = ["<string", "<item"]
 [[rules.allowlists]]
 description = "Assay: a checksum, hash, commit or id named on the line, not a key"
 regexTarget = "line"

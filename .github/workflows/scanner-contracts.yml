@@ -286,6 +286,11 @@ jobs:
               'Cipher.kt': 'val f = SupportFactory(SQLiteDatabase.getBytes("{h}".toCharArray()))', 'Login.kt': 'api.login(LoginRequest("admin", "{h}"))',
               'Esc.gradle.kts': 'buildConfigField("String", "NEWS_API", "\\"{x}\\"")', 'EscShort.gradle.kts': 'buildConfigField("String", "OMDB", "\\"{s}\\"")',
               'EscJson.kt': 'val body = "{{\\"api_key\\":\\"{l2}\\",\\"q\\":\\"london\\"}}"',
+              'Router.kt': 'const val OPENROUTER = "sk-or-v1-{x}{x}"', 'Mailgun.kt': 'MailgunClient("mg.example.com", "key-{x}")',
+              'item.xml': '<resources><item name="api_key" type="string">{x}</item></resources>',
+              'defaults.xml': '<defaultsMap><entry>\n<key>maps_api_key</key>\n<value>{l2}</value>\n</entry></defaultsMap>',
+              'Mq.kt': 'MqttClient.builder().simpleAuth().username("dev").password("{h}".toByteArray())',
+              'Form.kt': 'FormBody.Builder().add("user", "admin").add("pass", "{h}").build()', 'Wifi.kt': 'WifiNetworkSuggestion.Builder().setWpa2Passphrase("{h}").build()',
           }.items():
               g = ' '.join(rnd(4, string.ascii_lowercase) for _ in range(4))
               h = r.choice(['Sunshine', 'Falcon', 'mustang_', 'Golden']) + str(r.randint(10, 2025))
@@ -303,7 +308,8 @@ jobs:
               + 'const val PASSENGER_COUNT = "passenger_count_v2"\nval compass = "north_east_heading"\nval bypassCache = "cache_bypass_enabled"\n'
               + 'val label = mapOf("auth" to "confirmation code")\nconst val KEY_PASSWORD = "user_password"\nconst val PASSWORD_ROUTE = "settings/change-password"\n'
               + 'val inputTypes = listOf("password", "number")\nif (pinSet == "non-ios") skip()\nval dbPassword = "${BuildConfig.DB_PASSWORD}"\n'
-              + 'const val API_KEY_HEADER = "X-Api-Key"\nconst val EXTRA_PASSWORD = "com.example.app.EXTRA_PASSWORD"\nval passwordField = "passwordInput"\n')
+              + 'const val API_KEY_HEADER = "X-Api-Key"\nconst val EXTRA_PASSWORD = "com.example.app.EXTRA_PASSWORD"\nval passwordField = "passwordInput"\n'
+              + 'placeholder = { Text("sk-proj-xxxxxxxxxxxxxxxxxxxxxxxx") }\nval hint = "AIza' + 'SyXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"\n')
           # Ordinary text that must stay quiet: a translated password label, a password field's UI state, an AdMob id.
           (d / 'routes/values-de').mkdir()
           (d / 'routes/values-de/strings.xml').write_text('<resources><string name="password">Passwort</string><string name="change_password">Passwort&#160;ändern</string></resources>\n')
@@ -343,7 +349,8 @@ jobs:
               assert any(p == 'cfg/' + f for _, p in found), ('config key missed', f)
           for f in ('SmtpPass.kt', 'DbPass.kt', 'PassPair.kt', 'Mail.kt', 'Transport.kt', 'AppPw.kt', 'Letters.kt', 'Human.kt', 'HumanPair.kt',
                     'Ftp.kt', 'Prop.kt', 'Dollar.java', 'Store.kt', 'pw.xml', 'mail.properties', 'Pin.kt', 'Short.kt',
-                    'Fb.kt', 'Jdbc.kt', 'Cipher.kt', 'Login.kt', 'Esc.gradle.kts', 'EscShort.gradle.kts', 'EscJson.kt'):
+                    'Fb.kt', 'Jdbc.kt', 'Cipher.kt', 'Login.kt', 'Esc.gradle.kts', 'EscShort.gradle.kts', 'EscJson.kt',
+                    'Router.kt', 'Mailgun.kt', 'item.xml', 'defaults.xml', 'Mq.kt', 'Form.kt', 'Wifi.kt'):
               assert any(p == 'pw/' + f for _, p in found), ('password missed', f)
           assert not any(p.startswith('routes/') for _, p in found), ('a name or route was flagged', [x for x in found if x[1].startswith('routes/')])
           PY
