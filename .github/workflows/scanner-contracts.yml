@@ -293,6 +293,7 @@ jobs:
               'Form.kt': 'FormBody.Builder().add("user", "admin").add("pass", "{h}").build()', 'Wifi.kt': 'WifiNetworkSuggestion.Builder().setWpa2Passphrase("{h}").build()',
               'Room.kt': 'val f = SupportOpenHelperFactory("{h}".toByteArray())', 'Ktor.kt': 'client.get(url) {{ basicAuth("admin", "{h}") }}',
               'Basic.kt': 'val auth = "Basic " + Base64.encodeToString("admin:{h}".toByteArray(), Base64.NO_WRAP)',
+              'smtp.properties': 'SMTP_PASS={h}', 'crlf.env': 'DB_PASSWORD={h}\r', 'native-lib.cpp': 'return env->NewStringUTF("{l2}");',
           }.items():
               g = ' '.join(rnd(4, string.ascii_lowercase) for _ in range(4))
               h = r.choice(['Sunshine', 'Falcon', 'mustang_', 'Golden']) + str(r.randint(10, 2025))
@@ -311,7 +312,9 @@ jobs:
               + 'val label = mapOf("auth" to "confirmation code")\nconst val KEY_PASSWORD = "user_password"\nconst val PASSWORD_ROUTE = "settings/change-password"\n'
               + 'val inputTypes = listOf("password", "number")\nif (pinSet == "non-ios") skip()\nval dbPassword = "${BuildConfig.DB_PASSWORD}"\n'
               + 'const val API_KEY_HEADER = "X-Api-Key"\nconst val EXTRA_PASSWORD = "com.example.app.EXTRA_PASSWORD"\nval passwordField = "passwordInput"\n'
-              + 'placeholder = { Text("sk-proj-xxxxxxxxxxxxxxxxxxxxxxxx") }\nval hint = "AIza' + 'SyXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"\n')
+              + 'placeholder = { Text("sk-proj-xxxxxxxxxxxxxxxxxxxxxxxx") }\nval hint = "AIza' + 'SyXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"\n'
+              + 'const val KEY_CIPHER = "ChaCha20-Poly1305"\nconst val KEY_NOTIFY = "notificationsEnabledV2"\nconst val KEY_2FA = "biometric2faEnabled"\n'
+              + 'val KEY_CHAR: UUID = UUID.fromString("7912ef4a-efae-4d4e-95fa-8b65fa6672cd")\n')
           # Ordinary text that must stay quiet: a translated password label, a password field's UI state, an AdMob id.
           (d / 'routes/values-de').mkdir()
           (d / 'routes/values-de/strings.xml').write_text('<resources><string name="password">Passwort</string><string name="change_password">Passwort&#160;ändern</string></resources>\n')
@@ -352,7 +355,7 @@ jobs:
           for f in ('SmtpPass.kt', 'DbPass.kt', 'PassPair.kt', 'Mail.kt', 'Transport.kt', 'AppPw.kt', 'Letters.kt', 'Human.kt', 'HumanPair.kt',
                     'Ftp.kt', 'Prop.kt', 'Dollar.java', 'Store.kt', 'pw.xml', 'mail.properties', 'Pin.kt', 'Short.kt',
                     'Fb.kt', 'Jdbc.kt', 'Cipher.kt', 'Login.kt', 'Esc.gradle.kts', 'EscShort.gradle.kts', 'EscJson.kt',
-                    'Router.kt', 'Mailgun.kt', 'item.xml', 'defaults.xml', 'Mq.kt', 'Form.kt', 'Wifi.kt', 'Room.kt', 'Ktor.kt', 'Basic.kt'):
+                    'Router.kt', 'Mailgun.kt', 'item.xml', 'defaults.xml', 'Mq.kt', 'Form.kt', 'Wifi.kt', 'Room.kt', 'Ktor.kt', 'Basic.kt', 'smtp.properties', 'crlf.env', 'native-lib.cpp'):
               assert any(p == 'pw/' + f for _, p in found), ('password missed', f)
           assert not any(p.startswith('routes/') for _, p in found), ('a name or route was flagged', [x for x in found if x[1].startswith('routes/')])
           PY
