@@ -148,6 +148,9 @@ regexes = ['''^[0-9]+$''']
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
 regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
+description = "Assay: an AdMob app or ad unit id, which ships in every ad-supported app and is not a secret"
+regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
+[[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
     '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
@@ -167,6 +170,9 @@ keywords = ["buildconfigfield"]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
 regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
+description = "Assay: an AdMob app or ad unit id, which ships in every ad-supported app and is not a secret"
+regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
+[[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
     '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
@@ -181,6 +187,9 @@ keywords = ["<meta-data"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
 regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+[[rules.allowlists]]
+description = "Assay: an AdMob app or ad unit id, which ships in every ad-supported app and is not a secret"
+regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -197,6 +206,9 @@ keywords = ["<meta-data"]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
 regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
+description = "Assay: an AdMob app or ad unit id, which ships in every ad-supported app and is not a secret"
+regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
+[[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
     '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
@@ -212,6 +224,9 @@ keywords = ["manifestplaceholders"]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
 regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
+description = "Assay: an AdMob app or ad unit id, which ships in every ad-supported app and is not a secret"
+regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
+[[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
     '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
@@ -226,6 +241,9 @@ keywords = ["api-key", "apikey", "authorization", "auth-token", "access-token", 
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
 regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+[[rules.allowlists]]
+description = "Assay: an AdMob app or ad unit id, which ships in every ad-supported app and is not a secret"
+regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -244,6 +262,9 @@ keywords = ["key", "secret", "token", "passw"]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
 regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
+description = "Assay: an AdMob app or ad unit id, which ships in every ad-supported app and is not a secret"
+regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
+[[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
     '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
@@ -258,6 +279,9 @@ keywords = ["key", "secret", "token", "passw", "authorization", "appid", "app_id
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
 regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+[[rules.allowlists]]
+description = "Assay: an AdMob app or ad unit id, which ships in every ad-supported app and is not a secret"
+regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -274,6 +298,9 @@ keywords = ["authorization", "bearerauth"]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
 regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
+description = "Assay: an AdMob app or ad unit id, which ships in every ad-supported app and is not a secret"
+regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
+[[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
     '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
@@ -288,6 +315,9 @@ keywords = ["credentials.basic"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
 regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+[[rules.allowlists]]
+description = "Assay: an AdMob app or ad unit id, which ships in every ad-supported app and is not a secret"
+regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -312,6 +342,9 @@ regexes = ['''^[^0-9]*$|^[^A-Za-z]*$''']
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
 regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
+description = "Assay: an AdMob app or ad unit id, which ships in every ad-supported app and is not a secret"
+regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
+[[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
     '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
@@ -326,6 +359,9 @@ keywords = ["key", "secret", "token", "appid", "app_id"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
 regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+[[rules.allowlists]]
+description = "Assay: an AdMob app or ad unit id, which ships in every ad-supported app and is not a secret"
+regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -345,6 +381,9 @@ keywords = ["key", "secret", "token", "passw", "appid", "app_id", "app-id"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
 regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+[[rules.allowlists]]
+description = "Assay: an AdMob app or ad unit id, which ships in every ad-supported app and is not a secret"
+regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -381,6 +420,9 @@ keywords = ["key=", "id=", "token=", "secret="]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
 regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
+description = "Assay: an AdMob app or ad unit id, which ships in every ad-supported app and is not a secret"
+regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
+[[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
     '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
@@ -394,6 +436,10 @@ description = "A password assigned a value that is not a name or placeholder."
 regex = '''(?i)(?:\b[a-z0-9_.]*(?:passw(?:or)?d|passphrase|pwd)[a-z0-9_.]*(?:["']?\]?\s*(?::\s*String\??\s*)?(?:={1,2}|:|=>)\s*|["']\s*\bto\b\s*)|\b(?:setProperty|put|putString|addHeader|setHeader|header)\(\s*["'][^"'\n]*(?:passw(?:or)?d|passphrase|pwd)[^"'\n]*["']\s*,\s*)["']([^"'\s]{6,64})["']'''
 entropy = 2.0
 keywords = ["passw", "passphrase", "pwd"]
+[[rules.allowlists]]
+description = "Assay: a password field's UI state or text (passwordVisibility = \"hidden\", passwordError = \"tooShort\"), not a password"
+regexTarget = "match"
+regexes = ['''(?i)(?:passw(?:or)?d|pwd|pass|pin)[a-z_]*(?:visib|state|error|err|hint|label|strength|type|mode|policy|rule|field|input|toggle|icon|status|title|text|message|msg|placeholder|format|pattern|regex|length|len|min|max|valid|screen|route|column|param|header|layout|view|button|btn)[a-z_]*["']?\]?\s*(?:[:=!<>]|to\b)''']
 [[rules.allowlists]]
 description = "Assay: a web address with no user name or password in it, not a password"
 regexes = ['''^[a-z][a-z0-9+.-]*://[^@]*$''']
@@ -429,6 +475,10 @@ description = "A password or PIN under a pass or pin name assigned a value that 
 regex = '''(?:^|[^A-Za-z0-9])(?:[A-Za-z0-9_.]*(?:[a-z0-9]Pass|_PASS|_pass|\.pass|[a-z0-9]Pin|_PIN|_pin)|PASS|pass|Pass|PIN|pin|Pin)(?:[_.][A-Za-z0-9_]*|[0-9]+|[A-Z][a-z][A-Za-z0-9]*)?(?:["']?\]?\s*(?::\s*String\??\s*)?(?:=|:|=>)\s*|["']\s*\bto\b\s*)["']([^"'\s]{6,64})["']'''
 entropy = 2.0
 keywords = ["pass", "pin"]
+[[rules.allowlists]]
+description = "Assay: a password field's UI state or text (passwordVisibility = \"hidden\", passwordError = \"tooShort\"), not a password"
+regexTarget = "match"
+regexes = ['''(?i)(?:passw(?:or)?d|pwd|pass|pin)[a-z_]*(?:visib|state|error|err|hint|label|strength|type|mode|policy|rule|field|input|toggle|icon|status|title|text|message|msg|placeholder|format|pattern|regex|length|len|min|max|valid|screen|route|column|param|header|layout|view|button|btn)[a-z_]*["']?\]?\s*(?:[:=!<>]|to\b)''']
 [[rules.allowlists]]
 description = "Assay: a web address with no user name or password in it, not a password"
 regexes = ['''^[a-z][a-z0-9+.-]*://[^@]*$''']
@@ -492,6 +542,9 @@ description = "A string resource named like a password holding a value that is n
 regex = '''(?i)<string\s+name\s*=\s*"[^"]*(?:passw(?:or)?d|passphrase|pwd)[^"]*"[^>]*>\s*([^<\s]{6,64})\s*</string>'''
 entropy = 2.0
 keywords = ["<string"]
+[[rules.allowlists]]
+description = "Assay: a capitalised label of letters and punctuation (Passwort, Contraseña, Change&#160;password, Password*), the usual text of a password string resource in any language, not a password"
+regexes = ['''^\p{Lu}(?:\p{L}|&#[0-9]{1,6};|&[a-z]{2,8};|[*:.!?…'’ ()-])+$''']
 [[rules.allowlists]]
 description = "Assay: a name, route, reference or placeholder under a password name (user_password, settings/change-password, userPassword, com.example.EXTRA_PASSWORD, ${DB_PASS}, your_password), not a password. Word-like passwords (Sunshine2024) are not left out"
 regexes = [
@@ -584,6 +637,9 @@ keywords = ["key", "secret", "token", "passw", "passphrase", "pwd", "credential"
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
 regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
+description = "Assay: an AdMob app or ad unit id, which ships in every ad-supported app and is not a secret"
+regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
+[[rules.allowlists]]
 description = "Assay: minified third-party scripts, whose property names sit next to random-looking strings"
 paths = ['''\.min\.(?:js|mjs|css)$''']
 [[rules.allowlists]]
@@ -634,6 +690,9 @@ paths = ['''\.(?:md|markdown|txt|rst|adoc|html?)$''', '''\.min\.(?:js|mjs|css)$'
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
 regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
 [[rules.allowlists]]
+description = "Assay: an AdMob app or ad unit id, which ships in every ad-supported app and is not a secret"
+regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
+[[rules.allowlists]]
 description = "Assay: public material, not a key: certificate pins, public keys, image data"
 regexes = ['''^(?:sha(?:1|256)/|MIIBIjAN|MIICIjAN|MFkwEwYHKoZIzj0CAQ|MHYwEAYHKoZIzj0CAQ|iVBORw0KGgo|/9j/|R0lGOD|(?:application|text|image|audio|video|font|multipart)/)''']
 [[rules.allowlists]]
@@ -656,6 +715,9 @@ keywords = ["key", "secret", "token", "passw", "credential", "bearer"]
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
 regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+[[rules.allowlists]]
+description = "Assay: an AdMob app or ad unit id, which ships in every ad-supported app and is not a secret"
+regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -694,6 +756,64 @@ regexes = ['''^(?:[A-Z]{2,6}[0-9]{0,3}|[A-Z][a-z]{0,2}[aeiouy][a-z]{0,10}|[a-z]{
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
 regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+[[rules.allowlists]]
+description = "Assay: an AdMob app or ad unit id, which ships in every ad-supported app and is not a secret"
+regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
+[[rules.allowlists]]
+description = "Assay: public material, not a key: certificate pins, public keys, image data"
+regexes = ['''^(?:sha(?:1|256)/|MIIBIjAN|MIICIjAN|MFkwEwYHKoZIzj0CAQ|MHYwEAYHKoZIzj0CAQ|iVBORw0KGgo|/9j/|R0lGOD|(?:application|text|image|audio|video|font|multipart)/)''']
+[[rules.allowlists]]
+description = "Assay: test source sets (low-confidence rule only)"
+paths = [
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+]
+
+# A key with no key word in its name in a properties, env, JSON, YAML or TOML file (OPENWEATHER=..., "tmdb": "...",
+# apiId: ...): the same 32-character hex or 32 to 128 character random shapes as in code.
+[[rules]]
+id = "assay-android-random-config-hex"
+description = "A 32-character hex value in a properties, env, JSON, YAML or TOML file."
+regex = '''(?:[=:]\s*["']?)([0-9a-f]{32}|[0-9A-F]{32})(?:["']|[ \t]*,?[ \t]*(?:\r?\n|$))'''
+entropy = 3.0
+path = '''(?:\.(?:properties|env|json|ya?ml|toml)|(?:^|/)\.env(?:\.[A-Za-z0-9]+)?)$'''
+[[rules.allowlists]]
+description = "Assay: lock files and checksums, whose hashes are not keys"
+paths = ['''(?:^|/)(?:package-lock|npm-shrinkwrap|composer)\.json$|\.lock$|(?:^|/)gradle\.lockfile$''']
+[[rules.allowlists]]
+description = "Assay: a checksum, hash, commit or id named on the line, not a key"
+regexTarget = "line"
+regexes = ['''(?i)md5|sha-?[0-9]*|hash|checksum|digest|etag|integrity|commit|revision|fingerprint|uuid|guid|nonce''']
+[[rules.allowlists]]
+description = "Assay: test source sets (low-confidence rule only)"
+paths = [
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+]
+
+[[rules]]
+id = "assay-android-random-config-value"
+description = "A random-looking value of upper case, lower case and digits (no / or -, which paths and names hold) in a properties, env, JSON, YAML or TOML file."
+regex = '''(?:[=:]\s*["']?)([A-Za-z0-9_+=]{32,128})(?:["']|[ \t]*,?[ \t]*(?:\r?\n|$))'''
+entropy = 4.0
+path = '''(?:\.(?:properties|env|json|ya?ml|toml)|(?:^|/)\.env(?:\.[A-Za-z0-9]+)?)$'''
+[[rules.allowlists]]
+description = "Assay: lock files and checksums, whose hashes are not keys"
+paths = ['''(?:^|/)(?:package-lock|npm-shrinkwrap|composer)\.json$|\.lock$|(?:^|/)gradle\.lockfile$''']
+[[rules.allowlists]]
+description = "Assay: a checksum, hash, commit or id named on the line, not a key"
+regexTarget = "line"
+regexes = ['''(?i)md5|sha-?[0-9]*|hash|checksum|digest|etag|integrity|commit|revision|fingerprint|uuid|guid|nonce''']
+[[rules.allowlists]]
+description = "Assay: a value of one letter case only is not random enough to be a key (hex has its own rule)"
+regexes = ['''^[^A-Z]+$''', '''^[^a-z]+$''']
+[[rules.allowlists]]
+description = "Assay: a name built from words and acronyms (PBKDF2WithHmacSHA256, AES/GCM/NoPadding), not a key"
+regexes = ['''^(?:[A-Z]{2,6}[0-9]{0,3}|[A-Z][a-z]{0,2}[aeiouy][a-z]{0,10}|[a-z]{0,2}[aeiouy][a-z]{1,10}|[a-z]{2,4}[0-9]{1,3}|[0-9]{1,4}|No|To|Of|And|With|By|In|On)+(?:[=_./:+-]+(?:[A-Z]{2,6}[0-9]{0,3}|[A-Z][a-z]{0,2}[aeiouy][a-z]{0,10}|[a-z]{0,2}[aeiouy][a-z]{1,10}|[a-z]{2,4}[0-9]{1,3}|[0-9]{1,4}|No|To|Of|And|With|By|In|On)+)*$''']
+[[rules.allowlists]]
+description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
+regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+[[rules.allowlists]]
+description = "Assay: an AdMob app or ad unit id, which ships in every ad-supported app and is not a secret"
+regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
 [[rules.allowlists]]
 description = "Assay: public material, not a key: certificate pins, public keys, image data"
 regexes = ['''^(?:sha(?:1|256)/|MIIBIjAN|MIICIjAN|MFkwEwYHKoZIzj0CAQ|MHYwEAYHKoZIzj0CAQ|iVBORw0KGgo|/9j/|R0lGOD|(?:application|text|image|audio|video|font|multipart)/)''']
@@ -737,6 +857,9 @@ regexes = ['''^(?:[A-Z]{2,6}[0-9]{0,3}|[A-Z][a-z]{0,2}[aeiouy][a-z]{0,10}|[a-z]{
 [[rules.allowlists]]
 description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
 regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+[[rules.allowlists]]
+description = "Assay: an AdMob app or ad unit id, which ships in every ad-supported app and is not a secret"
+regexes = ['''^ca-app-pub-[0-9]{16}(?:[/~][0-9]{10})?$''']
 [[rules.allowlists]]
 description = "Assay: public material, not a key: certificate pins, public keys, image data"
 regexes = ['''^(?:sha(?:1|256)/|MIIBIjAN|MIICIjAN|MFkwEwYHKoZIzj0CAQ|MHYwEAYHKoZIzj0CAQ|iVBORw0KGgo|/9j/|R0lGOD|(?:application|text|image|audio|video|font|multipart)/)''']

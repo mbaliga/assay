@@ -1007,15 +1007,17 @@ class ConsoleViewModel(
         mutateView { it.copy(busy = true, message = null) }
         viewModelScope.launch(io) {
             try {
-                val url = client.proposeFileChange(
-                    state.target.repo, AcceptedRiskEdit.FILE, "assay/accept-${fingerprint.take(8)}",
+                val proposal = client.proposeOrExtendFileChange(
+                    state.target.repo, AcceptedRiskEdit.FILE, AcceptedRiskEdit.BRANCH,
                     if (entry.notASecret) "Mark finding ${fingerprint.take(16)} as not a secret" else "Accept risk for finding ${fingerprint.take(16)}",
                     if (entry.notASecret) "Not a secret: ${finding.ruleId} in ${finding.file}" else "Accept risk: ${finding.ruleId} in ${finding.file}",
                     (if (entry.notASecret) "Records that ${entry.acceptedBy} says the ${finding.ruleId} match in ${finding.file} is not a secret, until ${entry.expires}.\n\n"
                     else "Records that ${entry.acceptedBy} accepted finding `${fingerprint.take(16)}` (${finding.scanner}, ${finding.ruleId}) until ${entry.expires}.\n\n") +
                         "Reason: ${entry.reason}\n\nMerging this does not hide the finding from the scanners. The next audit marks it as an accepted risk, and the acceptance expires on its own.",
                 ) { existing -> AcceptedRiskEdit.addEntry(existing, entry) }
-                mutateView { it.copy(acceptDraft = null, message = UiMessage("Pull request opened. Merge it to record the acceptance; the next audit will show it.", false, url)) }
+                val text = if (proposal.addedToOpen) "Added to your open acceptance pull request. Merge it to record every decision in it; the next audit will show them."
+                else "Pull request opened. Merge it to record the acceptance; the next audit will show it. Decisions you make before merging are added to it."
+                mutateView { it.copy(acceptDraft = null, message = UiMessage(text, false, proposal.url)) }
             } catch (e: GitHubException) {
                 mutateView { it.copy(message = UiMessage(e.message.orEmpty(), true)) }
             } catch (e: IllegalArgumentException) {

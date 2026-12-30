@@ -37,11 +37,14 @@ class FindingsViewModelTest {
     private val puts = mutableListOf<RecordedRequest>()
     private val acceptPulls = mutableListOf<RecordedRequest>()
     private var existingRisk: String? = null
+    private var openPulls = "[]"
+    private var branchRisk: String? = null
+    private val comments = mutableListOf<RecordedRequest>()
     private var dispatchStatus = 204
 
     @Before
     fun start() {
-        dispatched.clear(); dispatchStatus = 204; puts.clear(); acceptPulls.clear(); existingRisk = null
+        dispatched.clear(); dispatchStatus = 204; puts.clear(); acceptPulls.clear(); existingRisk = null; openPulls = "[]"; branchRisk = null; comments.clear()
         Dispatchers.setMain(dispatcher)
         server = MockWebServer().also { it.start() }
     }
@@ -64,6 +67,15 @@ class FindingsViewModelTest {
                     if (existingRisk == null) MockResponse().setResponseCode(404).setBody("{}")
                     else if (request.getHeader("Accept")!!.contains("raw")) MockResponse().setBody(existingRisk!!)
                     else MockResponse().setBody("""{"sha":"filesha"}""")
+                request.method == "GET" && request.path!!.startsWith("/repos/octo/widget/pulls?state=open&base=main") -> MockResponse().setBody(openPulls)
+                request.path!!.startsWith("/repos/octo/widget/contents/.assay-accepted-risk.json?ref=assay%2Faccepted-risk") ->
+                    if (branchRisk == null) MockResponse().setResponseCode(404).setBody("{}")
+                    else if (request.getHeader("Accept")!!.contains("raw")) MockResponse().setBody(branchRisk!!)
+                    else MockResponse().setBody("""{"sha":"branchsha"}""")
+                request.method == "POST" && request.path == "/repos/octo/widget/issues/7/comments" -> {
+                    comments += request
+                    MockResponse().setResponseCode(201).setBody("{}")
+                }
                 request.path == "/repos/octo/widget/git/ref/heads/main" -> MockResponse().setBody("""{"object":{"sha":"basesha"}}""")
                 request.method == "POST" && request.path == "/repos/octo/widget/git/refs" -> MockResponse().setResponseCode(201).setBody("{}")
                 request.method == "PUT" && request.path == "/repos/octo/widget/contents/.assay-accepted-risk.json" -> {
@@ -341,7 +353,7 @@ class FindingsViewModelTest {
         assertEquals(1, puts.size)
         val put = JSONObject(puts.single().body.readUtf8())
         assertFalse("a new file has no sha", put.has("sha"))
-        assertEquals("assay/accept-${finding.fingerprint.take(8)}", put.getString("branch"))
+        assertEquals("assay/accepted-risk", put.getString("branch"))
         val content = String(android.util.Base64.decode(put.getString("content"), android.util.Base64.DEFAULT))
         val entry = JSONObject(content).getJSONArray("accepted").getJSONObject(0)
         assertEquals(finding.fingerprint, entry.getString("fingerprint"))
@@ -372,6 +384,27 @@ class FindingsViewModelTest {
         assertTrue(entry.getBoolean("notASecret"))
         assertEquals("human:octocat", entry.getString("acceptedBy"))
         assertTrue(JSONObject(acceptPulls.single().body.readUtf8()).getString("body").contains("is not a secret"))
+    }
+
+    @Test
+    fun `a second decision before the first is merged is added to the open pull request, so the two never conflict`() = runTest(dispatcher) {
+        serve(isPrivate = false)
+        val first = "a".repeat(64)
+        openPulls = """[{"number":3,"html_url":"https://github.com/someone/fork/pull/3","head":{"ref":"assay/accepted-risk","repo":{"full_name":"someone/widget"}}},""" +
+            """{"number":7,"html_url":"https://github.com/octo/widget/pull/7","head":{"ref":"assay/accepted-risk-2","repo":{"full_name":"octo/widget"}}}]"""
+        branchRisk = """{"schemaVersion":"1.0.0","accepted":[{"fingerprint":"$first","reason":"Decided a minute ago","acceptedBy":"human:octocat","acceptedAt":"2026-12-02","expires":"2027-01-01"}]}"""
+        val vm = viewModel()
+        val finding = vm.signedInOnFinding("Semgrep")
+        vm.askAccept(finding.fingerprint); vm.setAcceptReason("Only loads bundled pages"); vm.confirmAccept(); advanceUntilIdle()
+        assertTrue("no new pull request", acceptPulls.isEmpty())
+        val put = JSONObject(puts.single().body.readUtf8())
+        assertEquals("the open pull request's own branch", "assay/accepted-risk-2", put.getString("branch"))
+        assertEquals("the file as it is on that branch", "branchsha", put.getString("sha"))
+        val items = JSONObject(String(android.util.Base64.decode(put.getString("content"), android.util.Base64.DEFAULT))).getJSONArray("accepted")
+        assertEquals(setOf(first, finding.fingerprint), List(items.length()) { items.getJSONObject(it).getString("fingerprint") }.toSet())
+        assertTrue(JSONObject(comments.single().body.readUtf8()).getString("body").contains("Only loads bundled pages"))
+        assertEquals("https://github.com/octo/widget/pull/7", vm.ui.findingsView!!.message!!.url)
+        assertTrue(vm.ui.findingsView!!.message!!.text.contains("Added to your open acceptance pull request"))
     }
 
     @Test

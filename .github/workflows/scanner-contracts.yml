@@ -300,6 +300,17 @@ jobs:
               + 'val label = mapOf("auth" to "confirmation code")\nconst val KEY_PASSWORD = "user_password"\nconst val PASSWORD_ROUTE = "settings/change-password"\n'
               + 'val inputTypes = listOf("password", "number")\nif (pinSet == "non-ios") skip()\nval dbPassword = "${BuildConfig.DB_PASSWORD}"\n'
               + 'const val API_KEY_HEADER = "X-Api-Key"\nconst val EXTRA_PASSWORD = "com.example.app.EXTRA_PASSWORD"\nval passwordField = "passwordInput"\n')
+          # Ordinary text that must stay quiet: a translated password label, a password field's UI state, an AdMob id.
+          (d / 'routes/values-de').mkdir()
+          (d / 'routes/values-de/strings.xml').write_text('<resources><string name="password">Passwort</string><string name="change_password">Passwort&#160;ändern</string></resources>\n')
+          (d / 'routes/ads.xml').write_text('<resources><string name="banner_ad_unit_id">ca-app-pub-' + str(r.randint(10**15, 10**16 - 1)) + '/' + str(r.randint(10**9, 10**10 - 1)) + '</string></resources>\n')
+          (d / 'routes/Login.kt').write_text('var passwordVisibility = "hidden"\nif (passwordStrengthLabel == "strong") show()\npasswordError = "tooShort"\n')
+          # A key with no key word in its name, in config files.
+          (d / 'cfg').mkdir()
+          (d / 'cfg/gradle.properties').write_text('OPENWEATHER=' + hexkey() + '\n')
+          (d / 'cfg/.env').write_text('TMDB=' + rnd(40) + '\n')
+          (d / 'cfg/config.json').write_text('{ "tmdb": "' + rnd(32) + '" }\n')
+          (d / 'cfg/app.yaml').write_text('apiId: ' + hexkey() + '\n')
           (d / 'app/src/test/res/values/keys.xml').write_text('<resources><string name="test_api_key">' + rnd(32) + '</string></resources>\n')
           (d / 'expected.txt').write_text('\n'.join(keys) + '\n')
           PY
@@ -324,6 +335,8 @@ jobs:
           for f in ('Enc.kt', 'Hdr.kt', 'cfg.json', 'cfg.yaml', 'app.properties', 'Pair.kt', 'res.gradle.kts', 'Spec.kt', 'keys.xml', 'Hook.kt',
                     'Setter.kt', 'Builder.kt', 'Getter.java', 'Lazy.kt', 'When.kt', 'env.gradle.kts', 'extra.gradle.kts', 'Positional.kt'):
               assert any(p == 'named/' + f for _, p in found), ('key-named value missed', f)
+          for f in ('gradle.properties', '.env', 'config.json', 'app.yaml'):
+              assert any(p == 'cfg/' + f for _, p in found), ('config key missed', f)
           for f in ('SmtpPass.kt', 'DbPass.kt', 'PassPair.kt', 'Mail.kt', 'Transport.kt', 'AppPw.kt', 'Letters.kt', 'Human.kt', 'HumanPair.kt',
                     'Ftp.kt', 'Prop.kt', 'Dollar.java', 'Store.kt', 'pw.xml', 'mail.properties', 'Pin.kt', 'Short.kt'):
               assert any(p == 'pw/' + f for _, p in found), ('password missed', f)

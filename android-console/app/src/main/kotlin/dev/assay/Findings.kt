@@ -82,7 +82,7 @@ data class AuditFinding(
     companion object {
         const val SCANNER_GITLEAKS = "Gitleaks"
         val LOW_CONFIDENCE_SECRET_RULES = setOf(
-        "generic-api-key", "assay-android-xml-secret-string", "assay-android-buildconfig-secret", "assay-android-manifest-secret", "assay-android-manifest-secret-value-first", "assay-android-placeholder-secret", "assay-android-header-secret", "assay-android-typed-secret", "assay-android-pair-secret", "assay-android-auth-header-token", "assay-android-basic-credentials", "assay-supabase-anon-key", "assay-android-key-assignment", "assay-android-call-arg-secret", "assay-android-url-query-secret", "assay-android-password-assignment", "assay-android-pass-assignment", "assay-android-positional-password", "assay-android-app-password", "assay-android-xml-password", "assay-android-password-property", "assay-android-random-resource", "assay-android-short-key", "assay-android-named-value", "assay-android-secret-key-spec", "assay-android-key-line-value", "assay-android-key-getter-value", "assay-android-random-hex-literal", "assay-android-random-literal", "facebook-secret", "mapbox-api-token", "algolia-api-key", "assay-committed-truststore", "assay-committed-debug-keystore", "assay-url-credentials",
+        "generic-api-key", "assay-android-xml-secret-string", "assay-android-buildconfig-secret", "assay-android-manifest-secret", "assay-android-manifest-secret-value-first", "assay-android-placeholder-secret", "assay-android-header-secret", "assay-android-typed-secret", "assay-android-pair-secret", "assay-android-auth-header-token", "assay-android-basic-credentials", "assay-supabase-anon-key", "assay-android-key-assignment", "assay-android-call-arg-secret", "assay-android-url-query-secret", "assay-android-password-assignment", "assay-android-pass-assignment", "assay-android-positional-password", "assay-android-app-password", "assay-android-xml-password", "assay-android-password-property", "assay-android-random-resource", "assay-android-short-key", "assay-android-random-config-hex", "assay-android-random-config-value", "assay-android-named-value", "assay-android-secret-key-spec", "assay-android-key-line-value", "assay-android-key-getter-value", "assay-android-random-hex-literal", "assay-android-random-literal", "facebook-secret", "mapbox-api-token", "algolia-api-key", "assay-committed-truststore", "assay-committed-debug-keystore", "assay-url-credentials",
     )
         val CREDENTIAL_RULES = setOf(
             "assay.android.gradle.signing-password-committed",
@@ -546,6 +546,8 @@ data class AcceptedRiskReport(
  */
 object AcceptedRiskEdit {
     const val FILE = ".assay-accepted-risk.json"
+    /** One branch for every decision made before the pull request is merged, so two decisions never conflict. */
+    const val BRANCH = "assay/accepted-risk"
     private val DATE = Regex("\\d{4}-\\d{2}-\\d{2}")
 
     fun addEntry(existing: String?, entry: AcceptedRiskEntry): String {
