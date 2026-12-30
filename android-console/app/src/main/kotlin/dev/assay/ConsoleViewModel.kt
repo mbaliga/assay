@@ -507,6 +507,10 @@ class ConsoleViewModel(
             mutateView { it.copy(message = UiMessage("A fix can be proposed only for a code finding. Update or remove the library, or change the app, yourself.", true)) }
             return
         }
+        if (!finding.file.endsWith(".kt") && !finding.file.endsWith(".java")) {
+            mutateView { it.copy(message = UiMessage("A fix can be proposed only for Kotlin or Java code, where a test can prove it. Change build, manifest and config files yourself.", true)) }
+            return
+        }
         mutateView { it.copy(proposeAsk = true, detail = fingerprint, message = null) }
     }
 
@@ -1007,15 +1011,17 @@ class ConsoleViewModel(
         mutateView { it.copy(busy = true, message = null) }
         viewModelScope.launch(io) {
             try {
-                val url = client.proposeFileChange(
-                    state.target.repo, AcceptedRiskEdit.FILE, "assay/accept-${fingerprint.take(8)}",
+                val proposal = client.proposeOrExtendFileChange(
+                    state.target.repo, AcceptedRiskEdit.FILE, AcceptedRiskEdit.BRANCH,
                     if (entry.notASecret) "Mark finding ${fingerprint.take(16)} as not a secret" else "Accept risk for finding ${fingerprint.take(16)}",
                     if (entry.notASecret) "Not a secret: ${finding.ruleId} in ${finding.file}" else "Accept risk: ${finding.ruleId} in ${finding.file}",
                     (if (entry.notASecret) "Records that ${entry.acceptedBy} says the ${finding.ruleId} match in ${finding.file} is not a secret, until ${entry.expires}.\n\n"
                     else "Records that ${entry.acceptedBy} accepted finding `${fingerprint.take(16)}` (${finding.scanner}, ${finding.ruleId}) until ${entry.expires}.\n\n") +
                         "Reason: ${entry.reason}\n\nMerging this does not hide the finding from the scanners. The next audit marks it as an accepted risk, and the acceptance expires on its own.",
                 ) { existing -> AcceptedRiskEdit.addEntry(existing, entry) }
-                mutateView { it.copy(acceptDraft = null, message = UiMessage("Pull request opened. Merge it to record the acceptance; the next audit will show it.", false, url)) }
+                val text = if (proposal.addedToOpen) "Added to your open acceptance pull request. Merge it to record every decision in it; the next audit will show them."
+                else "Pull request opened. Merge it to record the acceptance; the next audit will show it. Decisions you make before merging are added to it."
+                mutateView { it.copy(acceptDraft = null, message = UiMessage(text, false, proposal.url)) }
             } catch (e: GitHubException) {
                 mutateView { it.copy(message = UiMessage(e.message.orEmpty(), true)) }
             } catch (e: IllegalArgumentException) {
@@ -1286,12 +1292,12 @@ class ConsoleViewModel(
         const val CANDIDATES_BRANCH = "assay/candidates"
 
         /**
-         * The commit of mbaliga/assay whose reusable workflows the proposed (or updated) caller runs: 642717e, engine
-         * 1.16.0 (PR #39). Never a branch: the caller grants that workflow a write
+         * The commit of mbaliga/assay whose reusable workflows the proposed (or updated) caller runs: 3615105, engine
+         * 1.27.0 (PR #39). Never a branch: the caller grants that workflow a write
          * token, so it must not change underneath a merged pull request. Results from an older engine read Not checked
          * ([ReleaseVerdicts.MIN_ENGINE_VERSION]) and offer "Update the workflow". Raise both together, deliberately,
          * when a newer engine is verified (after #39 merges, its merge commit).
          */
-        const val ASSAY_REF = "642717e28cce529ff0cd1a238c26a845638eed7a"
+        const val ASSAY_REF = "36151058a148867880b5599b9a1e7f35ce800fb2"
     }
 }

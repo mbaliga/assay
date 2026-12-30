@@ -115,7 +115,9 @@ come from the app.
 
 The scanners (Gitleaks, Semgrep, OSV-Scanner and optionally MobSF) run in **your
 repository's GitHub Actions**, on GitHub's runners or on a self-hosted runner you name,
-never on your phone and never on a server of ours.
+never on your phone and never on a server of ours. OSV-Scanner looks up known advisories at
+osv.dev (Google's Open Source Vulnerabilities database): it sends the names and versions of the
+libraries your app uses, never your code. This is a request your workflow makes, not the app.
 
 AI is optional. It only writes explanations and proposed fixes. **The app does not send
 any code, finding or AI request to a model.** In Settings you choose which model your

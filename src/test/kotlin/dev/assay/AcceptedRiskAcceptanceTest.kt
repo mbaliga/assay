@@ -111,7 +111,7 @@ fun main() {
 
     // Real-shaped Gitleaks 8.30.1 SARIF from `gitleaks dir`: no level on the result or rule, and the
     // commit fields in partialFingerprints are empty because dir mode reads the tree, not history.
-    fun gitleaksSarif(rule: String, file: String) = """{"${'$'}schema":"https://json.schemastore.org/sarif-2.1.0.json","version":"2.1.0","runs":[{"tool":{"driver":{"name":"gitleaks","semanticVersion":"v8.30.1","informationUri":"https://github.com/gitleaks/gitleaks","rules":[{"id":"$rule","shortDescription":{"text":"$rule"}}]}},"results":[{"message":{"text":"$rule has detected secret for file $file."},"ruleId":"$rule","locations":[{"physicalLocation":{"artifactLocation":{"uri":"$file"},"region":{"startLine":7,"startColumn":18,"endLine":7,"endColumn":58,"snippet":{"text":"REDACTED"}}}}],"partialFingerprints":{"commitSha":"","email":"","author":"","date":"","commitMessage":""},"properties":{"tags":[]}}]}]}"""
+    fun gitleaksSarif(rule: String, file: String, line: Int = 7) = """{"${'$'}schema":"https://json.schemastore.org/sarif-2.1.0.json","version":"2.1.0","runs":[{"tool":{"driver":{"name":"gitleaks","semanticVersion":"v8.30.1","informationUri":"https://github.com/gitleaks/gitleaks","rules":[{"id":"$rule","shortDescription":{"text":"$rule"}}]}},"results":[{"message":{"text":"$rule has detected secret for file $file."},"ruleId":"$rule","locations":[{"physicalLocation":{"artifactLocation":{"uri":"$file"},"region":{"startLine":$line,"startColumn":18,"endLine":$line,"endColumn":58,"snippet":{"text":"REDACTED"}}}}],"partialFingerprints":{"commitSha":"","email":"","author":"","date":"","commitMessage":""},"properties":{"tags":[]}}]}]}"""
 
     test("a secret in real Gitleaks dir-mode output blocks: a provider key is SEV1, a low-confidence match SEV2") {
         val aws = Sarif.decode(Scanner.GITLEAKS, gitleaksSarif("aws-access-token", "app/src/main/Keys.kt")).single()
@@ -167,6 +167,32 @@ fun main() {
         rejects(file(entry(fpA).replace("}", ",\"notASecret\":\"yes\"}")), "true or false")
     }
 
+    test("an accepted code finding ends when the code around it changes, such as a guard removed, but not when it moves") {
+        val repo = Files.createTempDirectory("assay-around")
+        val file = Files.createDirectories(repo.resolve("app/src/main/java")).resolve("Web.kt")
+        val rule = "assay.android.kotlin.webview-ssl-error-proceed"
+        fun sarif(line: Int) = """{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"Semgrep OSS","rules":[{"id":"$rule","defaultConfiguration":{"level":"error"}}]}},"results":[{"ruleId":"$rule","level":"error","message":{"text":"proceed() ignores the TLS error"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"app/src/main/java/Web.kt"},"region":{"startLine":$line,"endLine":$line,"snippet":{"text":"handler?.proceed()"}}}}]}]}]}"""
+        val guarded = "class C : WebViewClient() {\n    override fun onReceivedSslError(v: WebView?, handler: SslErrorHandler?, e: SslError?) {\n" +
+            "        if (BuildConfig.DEBUG && e?.url?.startsWith(\"https://10.0.2.2\") == true) {\n            handler?.proceed()\n        } else {\n            handler?.cancel()\n        }\n    }\n}\n"
+        val filler = (1..12).joinToString("") { "import a.b.C$it\n" }
+        Files.writeString(file, filler + guarded)
+        val first = SemgrepAdapter.normalize(sarif(16), repo).single()
+        check(first.context.startsWith("handler?.proceed() [around ")) { first.context }
+        val accepted = AcceptedRiskFile.parse(file(entry(first.fingerprint, reason = "Only proceeds for the emulator dev server in debug builds")))
+        check(AcceptedRisk.evaluate(accepted, listOf(first), today).accepted.size == 1)
+        // Moved down by unrelated lines far above, and re-indented: the same finding, still accepted.
+        Files.writeString(file, (1..20).joinToString("") { "// header $it\n" } + filler + guarded.replace("    ", "  "))
+        val moved = SemgrepAdapter.normalize(sarif(36), repo).single()
+        check(moved.fingerprint == first.fingerprint) { "moving the code must keep the finding" }
+        // The guard and the cancel() removed around the same line: a new finding, and the acceptance no longer covers it.
+        Files.writeString(file, filler + "class C : WebViewClient() {\n    override fun onReceivedSslError(v: WebView?, handler: SslErrorHandler?, e: SslError?) {\n        handler?.proceed()\n    }\n}\n")
+        val unguarded = SemgrepAdapter.normalize(sarif(15), repo).single()
+        check(unguarded.fingerprint != first.fingerprint) { "removing the guard must end the acceptance" }
+        val result = AcceptedRisk.evaluate(accepted, listOf(unguarded), today)
+        check(result.accepted.isEmpty() && result.unmatched.size == 1) { result.toString() }
+        check(unguarded.severity == Severity.SEV2) { "and it blocks again" }
+    }
+
     test("a not-a-secret mark is tied to the value: a different key on the same line is a new, unaccepted finding") {
         val repo = Files.createTempDirectory("assay-value")
         val file = Files.createDirectories(repo.resolve("app/src/main")).resolve("Config.kt")
@@ -183,6 +209,31 @@ fun main() {
         val result = AcceptedRisk.evaluate(marked, listOf(second), today)
         check(result.accepted.isEmpty() && result.unmatched.size == 1) { "the old mark no longer applies" }
         check(second.severity == Severity.SEV2) { "and the new key blocks" }
+        // A line added above the marked value leaves it the same finding: the mark still applies.
+        write("Zq81placeholderValueFromDocs0000")
+        Files.writeString(file, "import a.B\n" + Files.readString(file))
+        val moved = GitleaksAdapter.normalize(gitleaksSarif("generic-api-key", "app/src/main/Config.kt", line = 8), repo).single()
+        check(moved.fingerprint == first.fingerprint) { "a line added above must not make a new finding" }
+        check(AcceptedRisk.evaluate(marked, listOf(moved), today).accepted.size == 1) { "the mark survives a line added above" }
+        // A second key of the same kind in the same file is its own finding, and the mark on the first does not cover it.
+        Files.writeString(file, Files.readString(file) + "const val paymentsApiKey = \"Pq73otherKeyAddedBelowTheMark42\"\n")
+        val both = """{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"gitleaks","rules":[]}},"results":[""" +
+            listOf(8, 9).joinToString(",") { line -> """{"ruleId":"generic-api-key","message":{"text":"generic-api-key has detected secret for file app/src/main/Config.kt."},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"app/src/main/Config.kt"},"region":{"startLine":$line,"endLine":$line,"snippet":{"text":"REDACTED"}}}}]}""" } +
+            "]}]}"
+        val two = GitleaksAdapter.normalize(both, repo)
+        check(two.size == 2) { "two keys in one file must stay two findings, got ${two.size}" }
+        val evaluated = AcceptedRisk.evaluate(marked, two, today)
+        check(evaluated.accepted.size == 1) { "only the marked key is covered" }
+        check(two.count { f -> evaluated.accepted.none { it.fingerprint == f.fingerprint } } == 1) { "the new key still blocks" }
+        // A keystore matched by name is bound to the whole file: a different keystore at the same path is a new finding.
+        val ks = Files.createDirectories(repo.resolve("keystore")).resolve("debug.jks")
+        val header = ByteArray(64) { 0x30 }
+        Files.write(ks, header + ByteArray(200) { 1 })
+        val ksSarif = """{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"gitleaks","rules":[]}},"results":[{"ruleId":"assay-committed-debug-keystore","message":{"text":"assay-committed-debug-keystore has detected secret for file keystore/debug.jks."},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"keystore/debug.jks"},"region":{"startLine":1,"endLine":1,"snippet":{"text":"REDACTED"}}}}]}]}]}"""
+        val ks1 = GitleaksAdapter.normalize(ksSarif, repo).single()
+        Files.write(ks, header + ByteArray(200) { 2 })
+        val ks2 = GitleaksAdapter.normalize(ksSarif, repo).single()
+        check(ks1.fingerprint != ks2.fingerprint) { "a different keystore with the same first bytes must be a new finding" }
         // The published context round-trips, so the fingerprint survives canonical decoding.
         check(Sarif.decodeCanonical(Sarif.encode(listOf(second))).single().fingerprint == second.fingerprint)
         // A line that cannot be read never matches an acceptance.

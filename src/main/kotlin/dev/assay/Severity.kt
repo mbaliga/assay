@@ -9,7 +9,7 @@ object SeverityPolicy {
      * Every other Gitleaks rule is provider-specific (AWS, GitHub, Stripe, private keys, ...) and is floored at SEV1.
      */
     val LOW_CONFIDENCE_SECRET_RULES: Set<String> = setOf(
-        "generic-api-key", "assay-android-xml-secret-string", "assay-android-buildconfig-secret", "assay-android-manifest-secret", "assay-android-manifest-secret-value-first", "assay-android-placeholder-secret", "assay-android-header-secret", "assay-android-typed-secret", "assay-android-pair-secret", "assay-android-auth-header-token", "assay-android-basic-credentials", "assay-supabase-anon-key", "assay-android-key-assignment",
+        "generic-api-key", "assay-android-xml-secret-string", "assay-android-buildconfig-secret", "assay-android-manifest-secret", "assay-android-manifest-secret-value-first", "assay-android-placeholder-secret", "assay-android-header-secret", "assay-android-typed-secret", "assay-android-pair-secret", "assay-android-auth-header-token", "assay-android-basic-credentials", "assay-supabase-anon-key", "assay-android-key-assignment", "assay-android-call-arg-secret", "assay-android-url-query-secret", "assay-android-password-assignment", "assay-android-pass-assignment", "assay-android-positional-password", "assay-android-app-password", "assay-android-xml-password", "assay-android-password-property", "assay-android-random-resource", "assay-android-short-key", "assay-android-buildconfig-value", "assay-android-random-config-hex", "assay-android-random-config-value", "assay-android-named-value", "assay-android-secret-key-spec", "assay-android-key-line-value", "assay-android-key-getter-value", "assay-android-random-hex-literal", "assay-android-random-literal", "facebook-secret", "mapbox-api-token", "algolia-api-key", "assay-committed-truststore", "assay-committed-debug-keystore", "assay-url-credentials",
     )
 
     fun isLowConfidenceSecret(finding: Finding): Boolean =
@@ -27,7 +27,7 @@ object SeverityPolicy {
             (file == "google-services.json" || file.endsWith("/google-services.json"))
 
     fun map(finding: Finding): Severity {
-        val generic = finding.securitySeverity?.let {
+        val scored = finding.securitySeverity?.let {
             when {
                 it >= 9.0 -> Severity.SEV1
                 it >= 7.0 -> Severity.SEV2
@@ -44,6 +44,10 @@ object SeverityPolicy {
             finding.level == SarifLevel.WARNING -> Severity.SEV3
             else -> Severity.SEV4
         }
+        // Every library advisory blocks until the library is updated or a person accepts it with a reason, whatever its
+        // CVSS score: a moderate advisory (okio's GzipSource, commons-io's path traversal) shipped while the app said
+        // Ready is the failure Assay exists to prevent. A higher score keeps SEV1 (CVSS 9.0 or more).
+        val generic = if (finding.scanner == Scanner.OSV) moreSevere(scored, Severity.SEV2) else scored
 
         // Every Gitleaks match is a secret in the scanned tree and blocks a release. Gitleaks' SARIF carries no level
         // (and, in dir mode, no commit), so without this floor a real key would read as SEV3 and not block.

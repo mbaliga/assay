@@ -73,7 +73,7 @@ data class AiFindingInput(
             }
             return AiFindingInput(
                 fingerprint, scanner, ruleId, severity,
-                Redaction.sanitize(message).take(MAX_FIELD), file, line, Redaction.sanitize(context).take(MAX_FIELD),
+                Redaction.forModel(message).take(MAX_FIELD), file, line, Redaction.forModel(context).take(MAX_FIELD),
             )
         }
     }

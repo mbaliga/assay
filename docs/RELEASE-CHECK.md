@@ -7,7 +7,7 @@ nothing in this document creates a finding.
 | Verdict | Meaning |
 |---|---|
 | Ready | For the latest commit on the repository's default branch (a release branch or tag is not what the app reads): every pass ran completely, all four scanners (Gitleaks, Semgrep, OSV-Scanner, MobSF on the release APK) ran as `runs/<id>/scanners.v1.json` records, and nothing is SEV1 or SEV2. |
-| Not ready | At least one SEV1 or SEV2 finding. Every secret blocks: a provider-format key is SEV1, a low-confidence match (`generic-api-key`) SEV2 until a person marks it not a secret (docs/ACCEPTED-RISK.md). |
+| Not ready | At least one SEV1 or SEV2 finding. Every library advisory blocks too, whatever its CVSS score: a score of 9.0 or more is SEV1, anything lower (moderate and low advisories included) SEV2, until you update the library or accept it with a reason. Every secret blocks: a provider-format key is SEV1, a low-confidence match (`generic-api-key`) SEV2 until a person marks it not a secret (docs/ACCEPTED-RISK.md). |
 | Not checked | A pass did not run completely (PARTIAL or FAILED), one of the four scanners did not run, or the run does not record which ran. A check that could not run never reads as ready. |
 
 A finding with a live acceptance in the app's `.assay-accepted-risk.json` (docs/ACCEPTED-RISK.md)
@@ -121,6 +121,12 @@ repository's own `.gitleaks.toml` is never used.
 | `generic-api-key` | Not reported when the value is exactly `Type.MEMBER` with an upper-case type (`ShortcutKey.F2`, `AesKeyStrength.KEY_STRENGTH_256`) | That is a Kotlin/Java reference, not a credential. JWTs, which also contain dots, are caught by Gitleaks' own `jwt` rule. |
 | `private-key` (high confidence) | Requires a key body: 40+ base64 characters within 200 characters of the BEGIN header | The default pattern also matched a file that only lists PEM header strings (a file-format catalogue). Every real PEM key has a body; still runs everywhere, test code included. |
 | `gcp-api-key` in `google-services.json` | Blocks (SEV2) until a person marks it "not a secret" with a reason, bound to its value | Firebase puts this key in every APK and documents it as an identifier, so rotating it would not help. Restrict it in Google Cloud before marking it. Anywhere else an `AIza…` key is a provider key, SEV1, and must be rotated. |
+| Assay's own Android key rules (low confidence) | A random-looking value next to a key, secret, token, password or app id name, in any file: assigned (`ENCRYPTION_KEY = "…"`, `maps.key=…`, `key: …` in YAML, `"key": "…"` in JSON), in a header (`@Headers("X-Api-Key: …")`), passed to a key-named setter or builder (`setApiKey("…")`, `.apiKey("…")`), returned from a key-named getter (`get() = "…"`, `return "…"` a line or two below), a fallback (`System.getenv("API_KEY") ?: "…"`, `.ifEmpty { "…" }`), `extra["apiKey"] = "…"`, `resValue`, `mapOf("appid" to "…")`, a URL query, a password of 6 characters or more under a password, `pass` or PIN name (`DB_PASSWORD`, `SMTP_PASS`, `dbPass`, `ADMIN_PIN`, `"password" to "…"`, `setProperty("mail.smtp.password", "…")`, `<string name="admin_password">`, `smtp.password=…` in a properties or YAML file), word-like ones such as `Sunshine2024` and ones holding `$` included, a password passed by position to JavaMail (`PasswordAuthentication(user, "…")`, `Transport.connect(host, user, "…")`), an FTP `login(user, "…")`, `KeyStore.load` or `getKey`, Firebase `signInWithEmailAndPassword`, JDBC `getConnection`, SQLCipher (`SupportFactory`, `getBytes`, `openOrCreateDatabase`), zip4j `ZipFile`, `setPassword("…")`, or a login request or credentials object (`LoginRequest("admin", "…")`, `BasicAuthCredentials(…)`), any value in a `buildConfigField` that mixes letters and digits, whatever the field is called, a key of 8 to 15 letters and digits under an API key, access key, client secret or token name (`OMDB_API_KEY = "…"`, `@Query("apikey") key: String = "…"`), a Google app password (16 lower-case letters, plain or in four groups) on a line about a password or mail, a string resource named like a key, `SecretKeySpec("…")`. In Kotlin, Java and Gradle code, and in properties, `.env`, JSON, YAML and TOML files, also a 32-character hex string, or a 32 to 128 character random mix of upper case, lower case and digits, with no name near it (in those config files the mix may not hold `/` or `-`, which paths and names do). In an Android string resource, whatever it is called, a 32 to 64 character hex value or a 20 to 128 character random mix. Every one of these is also found inside an escaped string (`buildConfigField("String", "NEWS_API", "\"…\"")`, a JSON body written as `"{\"api_key\":\"…\"}"`). Block (SEV2) until a person marks one not a secret | Gitleaks' generic rule wants more randomness than many real keys have and needs the name and value joined by `=` or `:`. A value made only of words (up to 12 letters each), short numbers and separators (a route like `settings/change-password`, `refresh_token_2fa_enabled`), a cryptography algorithm name (`PBKDF2WithHmacSHA256`), a certificate pin, a public key, a MIME type, an AdMob app or ad unit id (`ca-app-pub-…`), a password field's capitalised label in any language, made of letters and punctuation only (`Passwort`, `Contraseña`) and a password field's UI state (`passwordVisibility = "hidden"`) is left out, so ordinary names do not block. Prose files and minified `.min.js` files are skipped by the broadest rule. |
+| Telegram bot tokens, Discord webhook URLs, FCM legacy server keys, base64 private keys with no PEM lines (high confidence) | Found whatever the constant around them is called | Gitleaks' own Telegram rule needs the word "telegram" on the line; a bare `MII…` private key has no BEGIN line for the `private-key` rule. |
+| `assay-committed-truststore`, `assay-committed-debug-keystore` (low confidence) | A `.bks` file or a keystore named `trust…`, and a keystore named `…debug…` (`debug.keystore` included), block (SEV2) until a person marks one not a secret. The mark is bound to the whole file, so a different keystore put at the same path blocks again. Any other committed keystore is SEV1 and must be removed. A signing password inside a `debug` signing config is not reported | A truststore usually holds only public certificates for pinning, and a team's shared debug keystore signs only debug builds. Either may still hold a private key, so you decide, with a reason. |
+| `assay-url-credentials` (low confidence) | A password in a URL's user part (`https://user:password@host`, `mqtt://…`, `jdbc:…://…`) blocks (SEV2) until a person marks it not a secret. A placeholder (`password`, `***`, `${VAR}`, `<pass>`) is left out | No other rule names such a password, so it was never found. |
+| `facebook-secret`, `mapbox-api-token`, `algolia-api-key` (low confidence) | Block (SEV2) until a person marks one not a secret | These rules also match keys made to ship in apps: a Facebook client token, a Mapbox public `pk.` token, an Algolia search-only key. Gitleaks cannot tell them from an app secret, a secret `sk.` token or an admin key, so you decide, with a reason. |
+| `jwt` holding a Supabase `anon` key | Blocks (SEV2) until a person marks it not a secret. The role is read from the line in the checked-out file, because Gitleaks' report never holds the key. A line that also holds any other JWT stays a key to rotate. | Supabase requires the anon key in the client; it is protected by row-level security. A `service_role` key is SEV1. |
 
 ### npm packages installed from a non-registry tarball
 
@@ -144,7 +150,24 @@ The finding keeps its location and fingerprint and gains `assay.packageSource`,
 `assay.versionPastAdvisoryRange` and a plain-language `assay.severityReason`. Anything less keeps the
 severity and adds `assay.packageSourceNote` saying why.
 
+When several rules match the same line, the line is one finding: a provider-format rule wins over a
+low-confidence one, and a specific rule over a broad one. Each key is its own finding, even beside another key
+of the same kind in the same file.
+
+In the release APK, MobSF lists bundled key and certificate files by name. A keystore or `.key` file blocks; a
+`.bks` or `trust…` truststore and a `.pem` are warnings (a `.pem` holding a private key is caught by its content
+in the source pass); a `.cer`, `.crt`, `.der` or `.pub` file is informational. A cleartext `<domain-config>` is
+reported with its domains, one finding per set of domains, so accepting cleartext to a LAN host never covers a
+host added later.
+
 ## What the secret check does not cover
+
+A password compared with what someone typed (`if (input == "…")`) is not found, nor one passed by position to a call not listed above. Under a key name, a key shorter than 8 characters, or one of 8 to 15 characters made only of letters or only of digits, is not found. A key that sits nowhere near a key-like name can be missed when it is shorter than 32 characters, a UUID, or a
+40 or 64 character hex string (those shapes are usually ids, commit ids and checksums, so they need a key name
+beside them): for example `Sdk.init(this, "<24 characters>")`, a key passed through `String.format` into a URL,
+or one split across several strings. Outside Kotlin, Java, Gradle, string resources and properties, `.env`, JSON,
+YAML and TOML files (in Markdown, for example), such a key with no key-like name is not found, and in those config
+files neither is one that holds `/` or `-`, or sits on a line that names a checksum, hash, commit or id.
 
 Gitleaks scans the files of the commit being checked (`gitleaks dir`), not earlier commits. A key that
 was committed and later deleted is still in Git history, and Assay does not find it there. Rotate any
@@ -160,7 +183,8 @@ repository can switch a scanner off or hide a finding:
   still honours a `.gitleaksignore` at the root it scans, so a repository that has one is a coverage
   gap: the run is PARTIAL and the release check reads Not checked until the file is deleted.
 - Semgrep ignores the app's `.semgrepignore` files and inline `nosemgrep` comments. It leaves out
-  only `build`, `.gradle` and `node_modules` folders (build output and installed packages).
+  only `.gradle` and `node_modules` folders (Gradle's cache and installed packages). A folder named
+  `build` is scanned: the audit's checkout holds no build output, and a package named `build` is source.
 - OSV-Scanner always runs with Assay's own empty config, which overrides every `osv-scanner.toml`.
 
 To live with a finding, record it in `.assay-accepted-risk.json` (docs/ACCEPTED-RISK.md): dated, with

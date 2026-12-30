@@ -110,25 +110,57 @@ object GitleaksAdapter : ExternalScannerAdapter {
      * A line that cannot be read gets a one-off digest that no acceptance can ever match.
      */
     override fun normalize(raw: String, sourceRoot: Path): List<Finding> =
-        Sarif.merge(Sarif.decode(scanner, raw, sourceRoot).map { bindToValue(it, sourceRoot) })
+        Sarif.merge(onePerLine(Sarif.decodeUnmerged(scanner, raw, sourceRoot).map { bindToValue(it, sourceRoot) }))
+
+    /**
+     * Several rules often match the same key (a key-named value, a random-looking literal, Gitleaks' generic rule).
+     * One key is one finding: per file and line, a provider-format rule is kept over a low-confidence one, then the
+     * first rule id in order, so a not-a-secret mark is made once.
+     */
+    fun onePerLine(findings: List<Finding>): List<Finding> = findings
+        .groupBy { Triple(it.location.file, it.location.startLine, it.location.endLine) }
+        .values
+        .map { same -> same.sortedWith(compareBy<Finding>({ SeverityPolicy.isLowConfidenceSecret(it) }, { it.ruleId in BROAD_RULES }, { it.ruleId })).first() }
+
+    /** Rules that match any key-like value; a more specific rule on the same line names the finding instead. */
+    private val BROAD_RULES = setOf(
+        "generic-api-key", "assay-android-named-value", "assay-android-key-line-value", "assay-android-key-getter-value",
+        "assay-android-random-literal", "assay-android-random-hex-literal",
+    )
 
     fun bindToValue(finding: Finding, sourceRoot: Path): Finding {
-        val digest = lineDigest(sourceRoot, finding.location) ?: "unread-" + java.util.UUID.randomUUID().toString().replace("-", "")
+        val lines = readLines(sourceRoot, finding.location)
+        // A committed keystore is matched by its name alone and is binary: its first "line" is a fixed header for any
+        // key, so a mark is bound to the whole file instead.
+        val wholeFile = if (finding.ruleId.startsWith("assay-committed-")) fileDigest(sourceRoot, finding.location.file) else null
+        val digest = wholeFile ?: lines?.let { Fingerprints.sha256(it.toByteArray(Charsets.ISO_8859_1)) }
+            ?: ("unread-" + java.util.UUID.randomUUID().toString().replace("-", ""))
+        // Gitleaks' snippet is redacted, so whether a JWT is a Supabase anon key is read from the line on disk. The
+        // line itself never leaves this function; only the rule id changes.
+        val ruleId = if (finding.ruleId == "jwt" && lines != null && SupabaseAnonKey.isAnonKey(lines)) SupabaseAnonKey.RULE_ID else finding.ruleId
         return Finding(
-            scanner = finding.scanner, ruleId = finding.ruleId, message = finding.message, location = finding.location,
+            scanner = finding.scanner, ruleId = ruleId, message = finding.message, location = finding.location,
             context = "${finding.context} [value ${digest.take(32)}]", level = finding.level,
             securitySeverity = finding.securitySeverity, properties = finding.properties,
         )
     }
 
-    private fun lineDigest(sourceRoot: Path, location: Location): String? = runCatching {
+    private fun fileDigest(sourceRoot: Path, relative: String): String? = runCatching {
+        val root = sourceRoot.toAbsolutePath().normalize()
+        val file = root.resolve(relative).normalize()
+        if (!file.startsWith(root) || !Files.isRegularFile(file, java.nio.file.LinkOption.NOFOLLOW_LINKS)) return@runCatching null
+        if (Files.size(file) > 50L * 1024 * 1024) return@runCatching null
+        Fingerprints.sha256(Files.readAllBytes(file))
+    }.getOrNull()
+
+    private fun readLines(sourceRoot: Path, location: Location): String? = runCatching {
         val root = sourceRoot.toAbsolutePath().normalize()
         val file = root.resolve(location.file).normalize()
         if (!file.startsWith(root) || !Files.isRegularFile(file, java.nio.file.LinkOption.NOFOLLOW_LINKS)) return@runCatching null
         if (Files.size(file) > 50L * 1024 * 1024) return@runCatching null
         val lines = Files.readAllBytes(file).toString(Charsets.ISO_8859_1).split('\n')
         if (location.endLine > lines.size) return@runCatching null
-        Fingerprints.sha256(lines.subList(location.startLine - 1, location.endLine).joinToString("\n").toByteArray(Charsets.ISO_8859_1))
+        lines.subList(location.startLine - 1, location.endLine).joinToString("\n")
     }.getOrNull()
 }
 
@@ -239,7 +271,43 @@ object SemgrepAdapter : ExternalScannerAdapter {
         )
     }
 
-    override fun normalize(raw: String, sourceRoot: Path): List<Finding> = Sarif.decode(scanner, raw, sourceRoot)
+    override fun normalize(raw: String, sourceRoot: Path): List<Finding> =
+        Sarif.merge(Sarif.decodeUnmerged(scanner, raw, sourceRoot).map { bindToSurroundings(it, sourceRoot) })
+
+    /**
+     * A code finding's identity includes the code around it, not only the matched line. Whether `handler.proceed()` or
+     * `isDebuggable = true` is safe often depends on a guard a few lines up (an `if (BuildConfig.DEBUG)`, the block it
+     * sits in), so an acceptance must end when that code changes. The window is the [BEFORE] lines above the match
+     * and [AFTER] below it, compared with indentation and blank lines removed, so moving the code keeps it the same
+     * finding. Any edit inside the window ends an acceptance; the person accepts it again if it still holds.
+     */
+    fun bindToSurroundings(finding: Finding, sourceRoot: Path): Finding {
+        val window = SourceLines.window(sourceRoot, finding.location, BEFORE, AFTER) ?: return finding
+        val digest = Fingerprints.sha256(window.toByteArray(Charsets.UTF_8))
+        return Finding(
+            scanner = finding.scanner, ruleId = finding.ruleId, message = finding.message, location = finding.location,
+            context = "${finding.context} [around ${digest.take(32)}]", level = finding.level,
+            securitySeverity = finding.securitySeverity, properties = finding.properties,
+        )
+    }
+
+    const val BEFORE = 10
+    const val AFTER = 5
+}
+
+/** Reads lines of a scanned file, never outside the source root and never through a link. */
+object SourceLines {
+    fun window(sourceRoot: Path, location: Location, before: Int, after: Int): String? = runCatching {
+        val root = sourceRoot.toAbsolutePath().normalize()
+        val file = root.resolve(location.file).normalize()
+        if (!file.startsWith(root) || !Files.isRegularFile(file, java.nio.file.LinkOption.NOFOLLOW_LINKS)) return@runCatching null
+        if (Files.size(file) > 50L * 1024 * 1024) return@runCatching null
+        val lines = Files.readAllBytes(file).toString(Charsets.UTF_8).split('\n')
+        if (location.startLine < 1 || location.startLine > lines.size) return@runCatching null
+        val from = (location.startLine - 1 - before).coerceAtLeast(0)
+        val to = (maxOf(location.endLine, location.startLine) + after).coerceAtMost(lines.size)
+        lines.subList(from, to).map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n")
+    }.getOrNull()
 }
 
 object OsvAdapter : ExternalScannerAdapter {

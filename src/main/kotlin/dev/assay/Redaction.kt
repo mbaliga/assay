@@ -14,6 +14,30 @@ object Redaction {
     )
     // A value never takes a backslash: redaction runs on raw JSON and SARIF too, and dropping half of an escape such
     // as \" would break the document.
+    // Any other key-named value that looks random (16+ characters with a letter and a digit): ENCRYPTION_KEY = "...",
+    // "key": "...", maps.key=..., @Headers("X-Api-Key: ..."). Names and routes (no digit, or words only) stay readable.
+    private val keyedRandom = Regex(
+        "(?i)([A-Za-z0-9_.-]{0,40}(?:key|secret|token|bearer|app[_-]?id))([\"']?\\s*[:=]\\s*[\"']?)([A-Za-z0-9_+/=-]{16,200})",
+    )
+    private val wordPart = Regex("[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|[A-Z]?[a-z]{1,12}(?:[A-Z][a-z]{1,12})*[0-9]{0,4}|[vV]?[0-9]{1,4}|[0-9]{1,4}[a-z]{1,3}|[a-z]{2,12}[0-9]{1,2}")
+    private fun looksRandom(value: String) = value.any(Char::isDigit) && value.any(Char::isLetter) && !value.startsWith("REDACTED") &&
+        !value.split('_', '.', '/', ':', '-').filter { it.isNotEmpty() }.all { wordPart.matches(it) }
+
+    // A strongly named secret (a password, an admin, master, server or service-role key) assigned a quoted value: the
+    // value is redacted whatever it looks like, words included (CorrectPurpleMasterKey, blue-river-...).
+    private val strongNamed = Regex(
+        "(?i)([A-Za-z0-9_.-]{0,30}(?:secret|password|passwd|passphrase|(?:admin|master|server|root)[_.-]?(?:key|secret|token)|service[_.-]?role)[A-Za-z0-9_.-]{0,30})" +
+            "([\"']?\\s*[:=]\\s*)([\"'])([^\"'\\\\\\n]{3,200})\\3",
+    )
+    // A fallback value after a key-like name on the same line: storePassword = System.getenv("X") ?: "...",
+    // getProperty("x", "..."), .ifEmpty { "..." }.
+    private val fallback = Regex(
+        "(?i)((?:key|secret|token|passw|pwd)[A-Za-z0-9_]*[^\\n\"']{0,120}?(?:\"[^\"\\n]{0,60}\"[^\\n\"']{0,40}?)?" +
+            "(?:\\?:|\\|\\||getOrElse\\(|orElse\\(|getOrDefault\\([^,\\n]*,|getProperty\\([^,\\n]*,|ifEmpty\\s*\\{)\\s*\\{?\\s*)([\"'])([^\"'\\\\\\n]{3,200})\\2",
+    )
+    // A password in a URL's user part: scheme://user:password@host.
+    private val urlPassword = Regex("([A-Za-z][A-Za-z0-9+.-]{1,20}://[^\\s:/@\"'\\\\]{1,64}:)([^\\s@/\"'\\\\]{1,128})(@)")
+
     // Groovy's call style: storePassword "x" / keyPassword 'x'.
     private val groovyCall = Regex("(?i)($keyName)\\s+(['\"])([^'\"\\\\\\n]{3,200}?)\\2")
     private val standalone = listOf(
@@ -33,6 +57,9 @@ object Redaction {
         Regex("https://hooks\\.slack\\.com/(?:services|workflows)/[A-Za-z0-9/_-]{20,}"),
         Regex("\\b[0-9]{8,10}:AA[0-9A-Za-z_-]{33}\\b"),
         Regex("shp(?:at|ca|pa|ss)_[a-fA-F0-9]{32}"),
+        Regex("https://(?:(?:ptb|canary)\\.)?discord(?:app)?\\.com/api/webhooks/[0-9]{17,20}/[A-Za-z0-9_-]{60,72}"),
+        Regex("AAAA[A-Za-z0-9_-]{7}:APA91b[A-Za-z0-9_-]{134}"),
+        Regex("(?:MII[A-Za-z0-9+/]{3}IBA(?:DAN|AK)|MIG[A-Za-z0-9+/]AgEAM|M[HD][A-Za-z]CAQEE)[A-Za-z0-9+/]{40,}={0,2}"),
         // A key block never holds a quote. Without that limit, a header in one JSON string and an END line in another
         // (MobSF quotes both from an app's code) matched across them, and redacting it broke the report.
         Regex("-----BEGIN PGP PRIVATE KEY BLOCK-----[^\"]*?-----END PGP PRIVATE KEY BLOCK-----"),
@@ -48,19 +75,66 @@ object Redaction {
         result = groovyCall.replace(result) { match ->
             if (match.groups[3]?.value.orEmpty().startsWith("[REDACTED")) match.value else "${match.groups[1]?.value ?: "credential"} [REDACTED]"
         }
+        result = strongNamed.replace(result) { match ->
+            if (match.groupValues[4].startsWith("[REDACTED")) match.value
+            else match.groupValues[1] + match.groupValues[2] + match.groupValues[3] + "[REDACTED]" + match.groupValues[3]
+        }
+        result = fallback.replace(result) { match ->
+            if (match.groupValues[3].startsWith("[REDACTED")) match.value
+            else match.groupValues[1] + match.groupValues[2] + "[REDACTED]" + match.groupValues[2]
+        }
+        result = urlPassword.replace(result) { match ->
+            if (match.groupValues[2].startsWith("[REDACTED")) match.value else match.groupValues[1] + "[REDACTED]" + match.groupValues[3]
+        }
+        result = keyedRandom.replace(result) { match ->
+            if (looksRandom(match.groupValues[3])) match.groupValues[1] + match.groupValues[2] + "[REDACTED]" else match.value
+        }
         standalone.forEach { pattern -> result = pattern.replace(result, "[REDACTED]") }
         return result
+    }
+
+    // Any quoted value that looks random, whatever its name: what goes to a model must not carry a key that the
+    // scanners missed. Wider than [sanitize], which also runs on scanner reports and must keep their digests readable.
+    private val quotedRandom = Regex("([\"'])([A-Za-z0-9_+/=-]{16,200})\\1")
+
+    private val algorithmName = Regex("^[A-Za-z0-9]*[Ww]ith(?:Hmac|RSA|SHA|ECDSA)[A-Za-z0-9]*$|^Hmac(?:SHA|MD)[0-9]{1,3}$|^Android(?:KeyStore|OpenSSL)$|^[A-Z0-9]{2,10}/[A-Z0-9]{2,6}/[A-Za-z0-9-]{4,40}$")
+
+    // A password passed by position (JavaMail, an FTP login, KeyStore.load) or under a PIN name: word-like values
+    // (Sunshine2024) that neither the names above nor the random-looking test would catch.
+    private val positional = Regex(
+        "((?:PasswordAuthentication\\(|\\.login\\(|\\.load\\()\\s*[^,()\\n]{1,80},\\s*|\\.connect\\(\\s*[^,()\\n]{1,80},\\s*(?:[^,()\\n]{1,20},\\s*)?[^,()\\n]{1,80},\\s*)\"([^\"\\n]{3,200})\"",
+    )
+    private val pinNamed = Regex(
+        "((?:^|[^A-Za-z0-9])(?:[A-Za-z0-9_]*_PIN|PIN|[A-Za-z0-9_]*[a-z0-9]Pin|pin)(?:_[A-Za-z0-9_]*|[A-Z][a-z][A-Za-z0-9]*)?\\s*(?::\\s*String\\??\\s*)?=\\s*)\"([^\"\\n]{3,200})\"",
+    )
+
+    /** [sanitize], then every random-looking quoted value: for text that is sent to a model. */
+    fun forModel(text: String): String = quotedRandom.replace(
+        pinNamed.replace(positional.replace(sanitize(text)) { it.groupValues[1] + "\"[REDACTED]\"" }) { it.groupValues[1] + "\"[REDACTED]\"" },
+    ) { match ->
+        val value = match.groupValues[2]
+        if (algorithmName.containsMatchIn(value)) {
+            match.value
+        } else if (looksRandom(value) || (value.length >= 32 && value.any(Char::isLetter) && !value.contains('/'))) {
+            match.groupValues[1] + "[REDACTED]" + match.groupValues[1]
+        } else {
+            match.value
+        }
     }
 
     /** What kind of credential [containsSecret] saw, by pattern only and never the value, for an error message. */
     fun secretKinds(text: String): List<String> =
         (assignment.findAll(text).filterNot { it.value.contains("[REDACTED") }.map { "a value assigned to ${it.groupValues[1].take(40)}" } +
             groovyCall.findAll(text).map { "a value after ${it.groupValues[1].take(40)}" } +
+            keyedRandom.findAll(text).filter { looksRandom(it.groupValues[3]) }.map { "a random-looking value named ${it.groupValues[1].takeLast(40)}" } +
             standalone.filter { it.containsMatchIn(text) }.map { "a key shaped like ${it.pattern.take(24)}" }).distinct().take(3).toList()
 
     fun containsSecret(text: String): Boolean =
         assignment.findAll(text).any { !it.value.contains("[REDACTED") } || groovyCall.containsMatchIn(text) ||
-            standalone.any { it.containsMatchIn(text) }
+            keyedRandom.findAll(text).any { looksRandom(it.groupValues[3]) } || standalone.any { it.containsMatchIn(text) } ||
+            strongNamed.findAll(text).any { !it.groupValues[4].startsWith("[REDACTED") } ||
+            fallback.findAll(text).any { !it.groupValues[3].startsWith("[REDACTED") } ||
+            urlPassword.findAll(text).any { !it.groupValues[2].startsWith("[REDACTED") }
 }
 
 /**

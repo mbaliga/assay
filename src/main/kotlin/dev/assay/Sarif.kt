@@ -103,9 +103,17 @@ object Sarif {
     }
 
     fun decode(scanner: Scanner, raw: String, sourceRoot: Path? = null): List<Finding> =
+        merge(decodeInternal(scanner, raw, sourceRoot))
+
+    /**
+     * Every result as its own finding, before findings with the same fingerprint are merged. Gitleaks' redacted
+     * results all read REDACTED, so they must be told apart by value (GitleaksAdapter.bindToValue) before merging,
+     * or a second key of the same kind in a file would be folded into the first.
+     */
+    fun decodeUnmerged(scanner: Scanner, raw: String, sourceRoot: Path? = null): List<Finding> =
         decodeInternal(scanner, raw, sourceRoot)
 
-    fun decodeCanonical(raw: String): List<Finding> = decodeInternal(null, raw, null)
+    fun decodeCanonical(raw: String): List<Finding> = merge(decodeInternal(null, raw, null))
 
     private fun decodeInternal(forcedScanner: Scanner?, raw: String, sourceRoot: Path?): List<Finding> {
         val root = Json.parse(raw).requireObject()
@@ -153,7 +161,7 @@ object Sarif {
                     ?: message
                 findings += Finding(
                     scanner = scanner,
-                    ruleId = if (scanner == Scanner.GITLEAKS && ruleId == "jwt" && SupabaseAnonKey.isAnonKey(context)) SupabaseAnonKey.RULE_ID else ruleId,
+                    ruleId = ruleId,
                     message = Redaction.sanitize(message),
                     location = location,
                     context = Redaction.sanitize(context),
@@ -163,7 +171,7 @@ object Sarif {
                 )
             }
         }
-        return merge(findings)
+        return findings
     }
 
     fun merge(findings: List<Finding>): List<Finding> = findings

@@ -261,6 +261,42 @@ fun main() {
         )
         more.forEach { check(Redaction.sanitize("x = $it") == "x = [REDACTED]") { "not redacted: ${Redaction.sanitize("x = $it")}" } }
         check(Redaction.sanitize(safe) == safe) { "sanitizing twice changes nothing" }
+        // Any key-named value that looks random, in the shapes Android code and assets hold it.
+        val hex = (1..32).map { "0123456789abcdef"[(it * 7) % 16] }.joinToString("")
+        listOf(
+            "private const val ENCRYPTION_KEY = \"$hex\"", "@Headers(\"X-Api-Key: $hex\")", "{ \"key\": \"$hex\" }",
+            "maps.key=$hex", "service:\n  key: $hex", "static final String AES_KEY = \"$hex\";",
+        ).forEach { line -> check(!Redaction.sanitize(line).contains(hex)) { "not redacted: ${Redaction.sanitize(line)}" } }
+        listOf("const val KEY_ALIAS = \"MyAppMasterKeyAlias\"", "val tokenPath = \"api/v1/auth/refresh-token\"").forEach {
+            check(Redaction.sanitize(it) == it) { "a name was redacted: ${Redaction.sanitize(it)}" }
+        }
+        // A signing fallback, a word-built admin key and a URL password are redacted in what is published.
+        listOf(
+            "storePassword = System.getenv(\"KS_PASSWORD\") ?: \"d9CBoDoy2C\"" to "d9CBoDoy2C",
+            "val MASTER_KEY = \"CorrectPurpleMasterKey\"" to "CorrectPurpleMasterKey",
+            "val secretKey = \"blue-qwyvtv-river-hdkmr\"" to "blue-qwyvtv-river-hdkmr",
+            "val base = \"https://admin:hunter2pass@api.example.com/\"" to "hunter2pass",
+        ).forEach { (line, value) ->
+            val out = Redaction.sanitize(line)
+            check(!out.contains(value)) { "not redacted: $out" }
+            check(!Redaction.containsSecret(out)) { out }
+        }
+        Json.parse(Redaction.sanitize("{\"a\":\"storePassword = System.getenv(\\\"X\\\") ?: \\\"pw123\\\"\",\"masterKey\":\"abc def\"}"))
+        // What goes to a model also loses a random value with no key name near it, or one passed to a setter.
+        val uuid = "6398cca5-3546-4492-9812-398be8fd52ab"
+        listOf("sdk.setApiKey(\"$hex\")", "WeatherSdk.init(this, \"$hex\")", "return \"$uuid\"").forEach { line ->
+            check(!Redaction.forModel(line).contains(hex) && !Redaction.forModel(line).contains(uuid)) { "not redacted for a model: ${Redaction.forModel(line)}" }
+        }
+        check(Redaction.forModel("SecretKeyFactory.getInstance(\"PBKDF2WithHmacSHA256\")").contains("PBKDF2WithHmacSHA256")) { "an algorithm name is not a key" }
+        for (line in listOf(
+            "override fun getPasswordAuthentication() = PasswordAuthentication(SMTP_USER, \"Sunshine2024\")",
+            "client.login(\"ftpuser\", \"Sunshine2024\")", "ks.load(stream, \"Sunshine2024\".toCharArray())",
+            "t.connect(\"smtp.example.com\", \"me@example.com\", \"Sunshine2024\")", "private const val ADMIN_PIN = \"Sunshine2024\"",
+            "val userPin = \"Sunshine2024\"",
+        )) {
+            check(!Redaction.forModel(line).contains("Sunshine2024")) { "a word-like password passed by position or under a PIN name: ${Redaction.forModel(line)}" }
+        }
+        check(Redaction.forModel("val spinner = \"Sunshine2024\"").contains("Sunshine2024")) { "spinner is not a PIN name" }
         // Redaction runs on raw scanner JSON: it must never cut an escape in half and break the document.
         val raw = "{\"a\":\"password=abc\\\"def\\\" token=x1y2z3\\n end\",\"b\":\"storePassword \\\"pw1\\\"\",\"c\":\"secret: \",\"d\":\"x\"}"
         Json.parse(raw)

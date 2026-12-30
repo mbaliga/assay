@@ -44,18 +44,29 @@ fun main() {
         val report = """{"code_analysis":{"findings":{"android_webview_ignore_ssl":{"files":{"com/example/net/Web.java":"41,58","com/example/net/Other.java":"7"},
               "metadata":{"cvss":7.4,"cwe":"CWE-295","description":"WebView ignores SSL Certificate errors","severity":"high","masvs":"MSTG-NETWORK-3"}}},
               "summary":{"high":1,"warning":0,"info":0,"secure":0,"suppressed":0}},
-            "file_analysis":[{"finding":"Certificate/Key Files Hardcoded inside the App.","files":[{"file_path":"assets/upload.jks"},{"file_path":"res/raw/pin.cer"}]}],
+            "file_analysis":[{"finding":"Certificate/Key Files Hardcoded inside the App.","files":[{"file_path":"assets/upload.jks"},{"file_path":"res/raw/pin.cer"},{"file_path":"res/raw/isrg_root_x1.pem"},{"file_path":"assets/update_signing.pub"},{"file_path":"res/raw/trust.jks"}]}],
+            "network_security":{"network_findings":[{"scope":["192.168.1.10"],"description":"Domain config is insecurely configured to permit clear text traffic to these domains in scope.","severity":"high"},
+              {"scope":["payments.example.com","api.example.com"],"description":"Domain config is insecurely configured to permit clear text traffic to these domains in scope.","severity":"high"}]},
             "binary_analysis":[{"name":"lib/arm64-v8a/libx.so","nx":{"is_nx":false,"severity":"high","description":"The binary does not have NX bit set"}}],
             "certificate_analysis":{"certificate_findings":[["high","Application is signed with a debug certificate","Signed Application"]]}}"""
         val found = MobSfAdapter.normalize(report, base)
         val code = found.filter { it.ruleId == "android_webview_ignore_ssl" }
-        check(code.map { it.location.file to it.location.startLine }.toSet() == setOf("com/example/net/Web.java" to 41, "com/example/net/Other.java" to 7)) { code.map { it.location }.toString() }
+        check(code.map { it.location.file to it.location.startLine }.toSet() == setOf("com/example/net/Web.java" to 41, "com/example/net/Web.java" to 58, "com/example/net/Other.java" to 7)) { code.map { it.location }.toString() }
         check(code.all { it.severity == Severity.SEV2 })
         check(found.none { it.ruleId == "metadata" || it.ruleId == "findings" || it.ruleId == "summary" }) { found.map { it.ruleId }.toString() }
         val keystore = found.single { it.location.file == "mobsf/apk/assets/upload.jks" }
         check(keystore.ruleId == "mobsf_file_private_key_or_keystore" && keystore.severity == Severity.SEV2) { "${keystore.ruleId} ${keystore.severity}" }
         val pin = found.single { it.location.file == "mobsf/apk/res/raw/pin.cer" }
         check(pin.ruleId == "mobsf_file_certificate" && pin.severity == Severity.SEV4) { "${pin.ruleId} ${pin.severity}" }
+        // A bundled CA certificate (.pem), a public key and a truststore are not keys to rotate: none blocks for good.
+        val pem = found.single { it.location.file == "mobsf/apk/res/raw/isrg_root_x1.pem" }
+        check(pem.ruleId == "mobsf_file_pem_or_certificate" && pem.severity == Severity.SEV3) { "${pem.ruleId} ${pem.severity}" }
+        check(found.single { it.location.file == "mobsf/apk/assets/update_signing.pub" }.severity == Severity.SEV4)
+        check(found.single { it.location.file == "mobsf/apk/res/raw/trust.jks" }.ruleId == "mobsf_file_truststore")
+        check(listOf(pem.ruleId, "mobsf_file_truststore").none { CredentialRules.isCommittedCredential(Scanner.MOBSF, it) })
+        // Each cleartext domain set is its own finding, naming its domains.
+        val cleartext = found.filter { it.message.contains("clear text") }
+        check(cleartext.size == 2 && cleartext.any { "192.168.1.10" in it.message } && cleartext.any { "api.example.com, payments.example.com" in it.message }) { cleartext.map { it.message } }
         val nx = found.single { it.ruleId == "nx" }
         check(nx.location.file == "mobsf/apk/lib/arm64-v8a/libx.so") { nx.location.file }
         // Certificate findings describe Assay's throwaway signing key, not the app's, so they are not read.
@@ -82,6 +93,23 @@ fun main() {
             properties = mapOf(ReleaseCheck.VERSION_PAST_ADVISORY_RANGE to "true", "cisaKev" to "true"),
         )
         check(osv.severity == Severity.SEV1) { "KEV floor must win over the advisory-range downgrade" }
+    }
+
+    test("every library advisory blocks whatever its CVSS score, unless the context lowers it") {
+        fun osv(score: Double?, vararg props: Pair<String, String>) = Finding(
+            Scanner.OSV, "CVE-2023-3635", "okio", Location("app/gradle.lockfile", 1), "com.squareup.okio:okio@3.3.0", SarifLevel.WARNING,
+            securitySeverity = score, properties = mapOf(*props),
+        )
+        check(osv(5.9).severity == Severity.SEV2) { "a moderate advisory (5.9) must block: ${osv(5.9).severity}" }
+        check(osv(2.0).severity == Severity.SEV2) { "a low advisory must block too" }
+        check(osv(null).severity == Severity.SEV2) { "an unscored advisory blocks" }
+        check(osv(7.5).severity == Severity.SEV2)
+        check(osv(9.8).severity == Severity.SEV1)
+        check(osv(5.9, ReleaseCheck.VERSION_PAST_ADVISORY_RANGE to "true").severity == Severity.SEV4) { "past the advisory's range" }
+        check(osv(5.9, ReleaseCheck.BUILD_TOOL_METADATA to "true").severity == Severity.SEV4) { "build-tool metadata" }
+        check(Finding(Scanner.SEMGREP, "r", "m", Location("a.kt", 1), "x", SarifLevel.WARNING, securitySeverity = 5.9).severity == Severity.SEV3) {
+            "the advisory floor is for OSV only"
+        }
     }
 
     test("a SARIF result without a level takes its rule's defaultConfiguration level (Semgrep ERROR blocks)") {
@@ -591,11 +619,21 @@ fun main() {
         fun b64(s: String) = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(s.toByteArray())
         val header = b64("""{"alg":"HS256","typ":"JWT"}""")
         fun jwt(role: String) = header + "." + b64("""{"iss":"supabase","ref":"abcdefghijklmnop","role":"$role","iat":1700000000,"exp":2000000000}""") + "." + "S".repeat(43)
-        fun gitleaks(token: String) = """{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"gitleaks","rules":[]}},"results":[{"ruleId":"jwt","message":{"text":"jwt has detected secret for file app/src/main/java/Supa.kt."},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"app/src/main/java/Supa.kt"},"region":{"startLine":3,"snippet":{"text":"$token"}}}}]}]}]}"""
-        val anon = Sarif.decode(Scanner.GITLEAKS, gitleaks(jwt("anon"))).single()
+        // Gitleaks runs with --redact=100, so its snippet never holds the key: the role is read from the line on disk.
+        val gitleaks = """{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"gitleaks","rules":[]}},"results":[{"ruleId":"jwt","message":{"text":"jwt has detected secret for file app/src/main/java/Supa.kt."},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"app/src/main/java/Supa.kt"},"region":{"startLine":3,"snippet":{"text":"REDACTED"}}}}]}]}]}"""
+        fun decodeWith(line: String): Finding {
+            val root = Files.createTempDirectory("assay-supabase")
+            Files.createDirectories(root.resolve("app/src/main/java"))
+            Files.writeString(root.resolve("app/src/main/java/Supa.kt"), "package a\nobject SupabaseConfig {\n$line\n}\n")
+            return GitleaksAdapter.normalize(gitleaks, root).single()
+        }
+        val anon = decodeWith("    const val ANON_KEY = \"${jwt("anon")}\"")
         check(anon.ruleId == SupabaseAnonKey.RULE_ID && SeverityPolicy.isLowConfidenceSecret(anon) && SeverityPolicy.map(anon) == Severity.SEV2) { anon.ruleId }
-        val service = Sarif.decode(Scanner.GITLEAKS, gitleaks(jwt("service_role"))).single()
+        check(!anon.context.contains("eyJ")) { "the key never reaches the finding" }
+        val service = decodeWith("    const val SERVICE_KEY = \"${jwt("service_role")}\"")
         check(service.ruleId == "jwt" && SeverityPolicy.map(service) == Severity.SEV1) { service.ruleId }
+        val both = decodeWith("    val keys = listOf(\"${jwt("anon")}\", \"${jwt("service_role")}\")")
+        check(both.ruleId == "jwt") { "a line that also holds a service-role key stays a key to rotate" }
     }
 
     test("every blocking code rule is one ReleaseCheck.BLOCKING_SUBJECTS was written for") {

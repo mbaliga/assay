@@ -129,10 +129,13 @@ object Remediate {
         require(published.none { it.file == finding.file && (it.scanner == Scanner.GITLEAKS || CredentialRules.isCredential(it.scanner, it.ruleId)) }) {
             "${finding.file} holds a secret or credential the audit found; remove and rotate it before asking for a fix in this file"
         }
+        // A finding with no proving-test layout (a manifest, build or config file, or a module with flavours) is refused
+        // before the model is called, so nothing is sent or billed for a fix that could never be proven.
+        TestTargets.detect(root, finding.file, finding.fingerprint)
         val current = git(root, "show", "$sourceCommit:${finding.file}", allowed = setOf(0, 128)).let { if (it.exitCode == 0) it.text() else "" }
         // The file goes to the model only after every credential in it is redacted (strict review M2). A patch whose
         // context lines touch a redacted value will not apply, which fails closed.
-        val proposal = assistant.proposePatch(input, Redaction.sanitize(current))
+        val proposal = assistant.proposePatch(input, Redaction.forModel(current))
         val test = ProvingTestGenerator.generate(assistant, input, root)
 
         val patch = canonicalPatch(root, sourceCommit, proposal.unifiedDiff, test)

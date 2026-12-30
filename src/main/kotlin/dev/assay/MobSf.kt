@@ -88,8 +88,11 @@ object MobSfNormalizer {
         val ruleId = keyPath.lastOrNull { it.toIntOrNull() == null && it != "findings" } ?: "mobsf-code-finding"
         val message = listOf("description", "title").firstNotNullOfOrNull { metadata.stringOrNull(it) }?.takeIf { it.isNotBlank() } ?: ruleId
         val places: List<Pair<String, Int>> = when (val files = value.value("files")) {
-            is JsonValue.Obj -> files.values.toSortedMap().map { (path, lines) ->
-                normalizePath(path, section, sourceRoot) to (FIRST_NUMBER.find(lines.stringOrNull().orEmpty())?.value?.toIntOrNull()?.coerceAtLeast(1) ?: 1)
+            // One finding per line MobSF names ("41,58"), so each instance is accepted on its own.
+            is JsonValue.Obj -> files.values.toSortedMap().flatMap { (path, lines) ->
+                val file = normalizePath(path, section, sourceRoot)
+                FIRST_NUMBER.findAll(lines.stringOrNull().orEmpty()).mapNotNull { it.value.toIntOrNull()?.coerceAtLeast(1) }
+                    .distinct().take(200).toList().ifEmpty { listOf(1) }.map { file to it }
             }
             is JsonValue.Arr -> files.values.mapNotNull { it.stringOrNull() }.map { normalizePath(it, section, sourceRoot) to 1 }
             else -> emptyList()
@@ -99,8 +102,8 @@ object MobSfNormalizer {
 
     /**
      * One finding per bundled file, rated by what the file can hold: a keystore or private key (.jks, .keystore, .p12,
-     * .pfx, .key, .pem) lets anyone sign or decrypt as the app and blocks; a truststore (.bks) is a warning; a
-     * certificate on its own (.cer, .crt, .der, used for pinning) is public and informational.
+     * .pfx, .key) lets anyone sign or decrypt as the app and blocks; a truststore (.bks, or a keystore named trust...)
+     * and a .pem are warnings; a certificate or public key on its own (.cer, .crt, .der, .pub) is informational.
      */
     private fun decodeFileFinding(value: JsonValue.Obj, finding: String, section: String, sourceRoot: Path): List<Finding> {
         val files = (value.value("files") as? JsonValue.Arr)?.values.orEmpty().mapNotNull { f ->
@@ -108,11 +111,15 @@ object MobSfNormalizer {
         }.ifEmpty { listOf("") }
         return files.map { raw ->
             val ext = raw.substringAfterLast('.', "").lowercase()
-            val (rule, severity) = when (ext) {
-                "jks", "keystore", "p12", "pfx", "key", "pem" -> "mobsf_file_private_key_or_keystore" to "high"
-                "bks" -> "mobsf_file_truststore" to "warning"
-                "cer", "crt", "der" -> "mobsf_file_certificate" to "info"
-                else -> "mobsf_file_private_key_or_keystore" to "high"
+            val name = raw.substringAfterLast('/').lowercase()
+            val (rule, severity) = when {
+                ext == "bks" || (ext in setOf("jks", "keystore", "p12", "pfx") && "trust" in name) -> "mobsf_file_truststore" to "warning"
+                ext in setOf("jks", "keystore", "p12", "pfx", "key") -> "mobsf_file_private_key_or_keystore" to "high"
+                ext in setOf("cer", "crt", "der", "pub") -> "mobsf_file_certificate" to "info"
+                // A .pem (or a file MobSF lists without a known extension) is usually a CA certificate for pinning, as
+                // Android's network security guide shows. If it holds a private key, the source pass finds it by its
+                // content (Gitleaks' private-key rule) and that finding blocks; here it is a warning.
+                else -> "mobsf_file_pem_or_certificate" to "warning"
             }
             val file = if (raw.isBlank()) "mobsf/$section.json" else "mobsf/apk/" + raw.trimStart('/')
             build(rule, finding, severity, file, 1, section)
@@ -146,6 +153,11 @@ object MobSfNormalizer {
             .firstNotNullOfOrNull { value.stringOrNull(it) }
             ?.takeIf { it.isNotBlank() }
             ?: return null
+        // A network finding applies to the domains in its scope: they are part of what it says, so accepting
+        // cleartext for one set of hosts never covers a host added later.
+        val scope = (value.value("scope") as? JsonValue.Arr)?.values.orEmpty().mapNotNull { it.stringOrNull()?.trim() }
+            .filter { it.isNotBlank() }.distinct().sorted()
+        val scopedMessage = if (scope.isEmpty()) message else "$message Domains: ${scope.joinToString(", ").take(500)}"
         val ruleId = listOf("rule", "rule_id", "id", "test")
             .firstNotNullOfOrNull { value.stringOrNull(it) }
             ?.takeIf { it.isNotBlank() }
@@ -162,7 +174,7 @@ object MobSfNormalizer {
             ?.toInt()
             ?.coerceAtLeast(1)
             ?: 1
-        return build(ruleId, message, severityLabel, file, line, section)
+        return build(ruleId, scopedMessage, severityLabel, file, line, section)
     }
 
     private fun build(ruleId: String, message: String, severityLabel: String, file: String, line: Int, section: String): Finding {
@@ -191,7 +203,10 @@ object MobSfNormalizer {
             ruleId = ruleId,
             message = Redaction.sanitize(message),
             location = Location(file, line),
-            context = Redaction.sanitize(message),
+            // MobSF gives no code text, only a decompiled file and line, so a code finding's identity keeps its line:
+            // a second instance of the same rule in the same class is a new finding, and an acceptance covers only the
+            // line it was made for (a rebuild that moves the code makes it a new finding, which blocks again).
+            context = Redaction.sanitize(if (section == "code_analysis") "$message @ line $line" else message),
             level = when (severityLabel) {
                 "critical", "high" -> SarifLevel.ERROR
                 "warning", "medium" -> SarifLevel.WARNING

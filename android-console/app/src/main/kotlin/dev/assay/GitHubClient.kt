@@ -578,6 +578,67 @@ class GitHubClient(
         ).getString("html_url")
     }
 
+    /** What [proposeOrExtendFileChange] did: opened [url] as a new pull request, or added to the open one there. */
+    data class FileChangeProposal(val url: String, val addedToOpen: Boolean)
+
+    /**
+     * Like [proposeFileChange], but when a pull request from [branch] (or an earlier `branch-N`) is still open against
+     * the default branch, the change is committed on that pull request's branch instead, starting from the file as it
+     * is there, and [body] is posted on it as a comment. Several changes made before any is merged then sit in one
+     * pull request and never conflict with each other. Never pushes to the base branch and never merges.
+     */
+    fun proposeOrExtendFileChange(
+        repo: RepoRef,
+        path: String,
+        branch: String,
+        commitMessage: String,
+        title: String,
+        body: String,
+        transform: (String?) -> String,
+    ): FileChangeProposal = parsing("pull request") {
+        require(branch.matches(Regex("assay/[a-z0-9-]{1,60}"))) { "Invalid branch name" }
+        require(!path.startsWith("/") && path.split('/').none { it == ".." || it.isEmpty() }) { "Invalid path" }
+        val baseBranch = defaultBranch(repo)
+        val ours = Regex("${Regex.escape(branch)}(?:-[0-9]{1,2})?")
+        val pulls = JSONArray(
+            request(
+                "GET",
+                "/repos/${repo.slug}/pulls?state=open&base=${URLEncoder.encode(baseBranch, "UTF-8")}&per_page=100",
+                what = "Pull requests",
+            ).body,
+        )
+        val open = (0 until pulls.length()).map { pulls.getJSONObject(it) }.firstOrNull { pull ->
+            val head = pull.getJSONObject("head")
+            ours.matches(head.getString("ref")) && head.optJSONObject("repo")?.optString("full_name") == repo.slug
+        }
+        if (open == null) {
+            FileChangeProposal(proposeFileChange(repo, path, branch, commitMessage, title, body, transform), addedToOpen = false)
+        } else {
+            val ref = open.getJSONObject("head").getString("ref")
+            val current = readFile(repo, path, ref)
+            val updated = transform(current)
+            val encodedPath = path.split('/').joinToString("/") { URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
+            val fileSha = if (current == null) null else {
+                JSONObject(request("GET", "/repos/${repo.slug}/contents/$encodedPath?ref=${URLEncoder.encode(ref, "UTF-8")}", what = path).body).getString("sha")
+            }
+            val put = JSONObject()
+                .put("message", commitMessage.take(200))
+                .put("content", Base64.encodeToString(updated.toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
+                .put("branch", ref)
+            if (fileSha != null) put.put("sha", fileSha)
+            request("PUT", "/repos/${repo.slug}/contents/$encodedPath", body = put.toString(), what = path, expect = setOf(200, 201))
+            // The decision's own description goes on the pull request as a comment (HttpURLConnection cannot PATCH).
+            request(
+                "POST",
+                "/repos/${repo.slug}/issues/${open.getInt("number")}/comments",
+                body = JSONObject().put("body", body.take(10_000)).toString(),
+                what = "Pull request comment",
+                expect = setOf(201),
+            )
+            FileChangeProposal(open.getString("html_url"), addedToOpen = true)
+        }
+    }
+
     private fun createBranch(repo: RepoRef, baseSha: String, prefix: String): String {
         for (attempt in 1..MAX_BRANCH_ATTEMPTS) {
             val branch = if (attempt == 1) prefix else "$prefix-$attempt"

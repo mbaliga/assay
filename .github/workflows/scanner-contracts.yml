@@ -215,7 +215,7 @@ jobs:
           D=/tmp/assay-android-keys; rm -rf "$D"; mkdir -p "$D/app/src/main/res/values" "$D/app/src/test/res/values"
           # The keys are assembled here, never committed: each has a real provider's shape and random characters.
           python3 - "$D" <<'PY'
-          import random, string, sys, pathlib
+          import random, string, subprocess, sys, pathlib
           d = pathlib.Path(sys.argv[1]); r = random.Random(7)
           def rnd(n, alphabet=string.ascii_letters + string.digits): return ''.join(r.choice(alphabet) for _ in range(n))
           keys = {
@@ -241,6 +241,80 @@ jobs:
               + 'val headers = mapOf("api_key" to "' + rnd(32) + '")\n'
               + 'interface Api { @Headers("Authorization: Bearer ' + rnd(40) + '") fun me(): Call<User> }\n'
               + 'val basic = Credentials.basic("admin", "' + rnd(14) + '")\n')
+          # Keys passed beside their name as call arguments, a Telegram bot token and a bare base64 private key.
+          bare = subprocess.run('openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 2>/dev/null', shell=True, capture_output=True, text=True, check=True).stdout
+          bare = ''.join(l for l in bare.splitlines() if not l.startswith('-----'))
+          (d / 'plain/Calls.kt').write_text(
+              'val u = b.addQueryParameter("appid", "' + hexkey() + '").build()\n'
+              + 'interface Tmdb { @GET("movie") fun popular(@Query("api_key") key: String = "' + hexkey() + '"): Call<Page> }\n'
+              + 'const val BOT_TOKEN = "' + str(r.randint(10**8, 10**9)) + ':AA' + rnd(33) + '"\n'
+              + 'const val PRIVATE_KEY = "' + bare + '"\n')
+          # Key-named values in every shape an Android app holds them, one per file so each is counted, and
+          # ordinary names, routes and preference keys that must not block.
+          named = {
+              'Enc.kt': 'private const val ENCRYPTION_KEY = "{k}"', 'Hdr.kt': '@Headers("X-Api-Key: {k}")',
+              'cfg.json': '{{ "baseUrl": "https://api.example.org", "key": "{k}" }}', 'cfg.yaml': 'service:\n  key: {k}',
+              'app.properties': 'maps.key={k}', 'Pair.kt': 'val q = mapOf("q" to city, "appid" to "{k}")',
+              'res.gradle.kts': 'resValue("string", "weather_api_key", "{k}")', 'Spec.kt': 'val s = SecretKeySpec("{k}".toByteArray(), "AES")',
+              'keys.xml': '<resources><string name="tmdb_key" translatable="false">{k}</string></resources>',
+              'Hook.kt': 'const val WEBHOOK_URL = "https://discord.com/api/webhooks/' + str(r.randint(10**17, 10**18)) + '/' + rnd(68) + '"',
+              'Setter.kt': 'val c = Config.Builder().setApiKey("{k}").build()', 'Builder.kt': 'val ai = Client.builder()\n    .apiKey("{k}")',
+              'Getter.java': 'class G implements Cfg {{\n    public String getApiKey() {{\n        return "{k}";\n    }}\n}}',
+              'Lazy.kt': 'val apiKey by lazy {{ "{k}" }}', 'When.kt': 'val apiKey = when (BuildConfig.FLAVOR) {{\n    "prod" -> "{k}"\n    else -> ""\n}}',
+              'env.gradle.kts': 'val apiKey = System.getenv("API_KEY") ?: "{k}"', 'extra.gradle.kts': 'extra["apiKey"] = "{k}"',
+              'Positional.kt': 'WeatherSdk.init(this, "{k}")',
+          }
+          (d / 'named').mkdir()
+          for f, t in named.items():
+              (d / 'named' / f).write_text(t.format(k=hexkey()) + '\n')
+          # Passwords under a pass name, passed by position to JavaMail, a Google app password and a letters-only key.
+          pw = lambda: rnd(10) + r.choice('!@#%*') + rnd(5)
+          (d / 'pw').mkdir()
+          for f, t in {
+              'SmtpPass.kt': 'const val SMTP_PASS = "{p}"', 'DbPass.kt': 'private val dbPass = "{p}"',
+              'PassPair.kt': 'val auth = mapOf("username" to "app", "pass" to "{p}")',
+              'Mail.kt': 'override fun getPasswordAuthentication() = PasswordAuthentication("me@example.com", "{p}")',
+              'Transport.kt': 't.connect("smtp.example.com", "me@example.com", "{p}")',
+              'AppPw.kt': 'const val EMAIL_PASSWORD = "{g}"',
+              'Letters.kt': 'const val API_KEY = "{l}"',
+              'Human.kt': 'private const val SMTP_PASSWORD = "{h}"', 'HumanPair.kt': 'val body = mapOf("username" to "admin", "password" to "{h}")',
+              'Ftp.kt': 'fun f(c: FTPClient) {{ c.login("ftpuser", "{h}") }}', 'Prop.kt': 'p.setProperty("mail.smtp.password", "{h}")',
+              'Dollar.java': 'class D {{ static final String PASSWORD = "ab$Kq7!x{p}"; }}', 'Store.kt': 'ks.load(stream, "{h}".toCharArray())',
+              'pw.xml': '<resources><string name="admin_password">{h}</string></resources>', 'mail.properties': 'smtp.password={h}',
+              'Pin.kt': 'private const val ADMIN_PIN = "{h}"', 'Short.kt': 'const val OMDB_API_KEY = "{s}"',
+              'Fb.kt': 'auth.signInWithEmailAndPassword("admin@example.com", "{h}")', 'Jdbc.kt': 'DriverManager.getConnection("jdbc:mysql://10.0.2.2:3306/shop", "root", "{h}")',
+              'Cipher.kt': 'val f = SupportFactory(SQLiteDatabase.getBytes("{h}".toCharArray()))', 'Login.kt': 'api.login(LoginRequest("admin", "{h}"))',
+              'Esc.gradle.kts': 'buildConfigField("String", "NEWS_API", "\\"{x}\\"")', 'EscShort.gradle.kts': 'buildConfigField("String", "OMDB", "\\"{s}\\"")',
+              'EscJson.kt': 'val body = "{{\\"api_key\\":\\"{l2}\\",\\"q\\":\\"london\\"}}"',
+          }.items():
+              g = ' '.join(rnd(4, string.ascii_lowercase) for _ in range(4))
+              h = r.choice(['Sunshine', 'Falcon', 'mustang_', 'Golden']) + str(r.randint(10, 2025))
+              (d / 'pw' / f).write_text(t.format(p=pw(), g=g, l=rnd(32, string.ascii_lowercase), h=h, s=rnd(8, '0123456789abcdef'), x=hexkey(), l2=rnd(32)) + '\n')
+          (d / 'routes').mkdir()
+          (d / 'routes/Routes.kt').write_text(
+              'const val REFRESH_TOKEN_ENDPOINT = "api/v1/auth/refresh-token"\nconst val CHANGE_PASSWORD_ROUTE = "settings/change-password"\n'
+              + 'const val RESET_PASSWORD = "reset_password/{token}"\nconst val SECRET_SHARED_PREFS = "secret_shared_prefs_v2"\n'
+              + 'const val API_KEY_PREF = "pref_api_key_override_v3"\nconst val KEY_ALIAS = "MyAppMasterKeyAlias2024"\n'
+              + 'const val PASSWORD_PATTERN = "[A-Za-z0-9!@#]{8,20}"\nconst val FORGOT_PASSWORD_DEEPLINK = "myapp://forgot-password"\n'
+              + 'const val EXTRA_TOKEN = "com.example.app.extra.TOKEN_V2"\nval notASecret = draft.notASecret,\n'
+              + 'val f = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")\nval c = Cipher.getInstance("AES/GCM/NoPadding")\n'
+              + 'val keyboardHint = "settings_keyboard_layout_v2"\nval keyType = listOf("application/jwk+json")\n'
+              + 'pinner.add("example.com", "sha256/' + rnd(43) + '=")\n'
+              + 'const val PASSENGER_COUNT = "passenger_count_v2"\nval compass = "north_east_heading"\nval bypassCache = "cache_bypass_enabled"\n'
+              + 'val label = mapOf("auth" to "confirmation code")\nconst val KEY_PASSWORD = "user_password"\nconst val PASSWORD_ROUTE = "settings/change-password"\n'
+              + 'val inputTypes = listOf("password", "number")\nif (pinSet == "non-ios") skip()\nval dbPassword = "${BuildConfig.DB_PASSWORD}"\n'
+              + 'const val API_KEY_HEADER = "X-Api-Key"\nconst val EXTRA_PASSWORD = "com.example.app.EXTRA_PASSWORD"\nval passwordField = "passwordInput"\n')
+          # Ordinary text that must stay quiet: a translated password label, a password field's UI state, an AdMob id.
+          (d / 'routes/values-de').mkdir()
+          (d / 'routes/values-de/strings.xml').write_text('<resources><string name="password">Passwort</string><string name="change_password">Passwort&#160;ändern</string></resources>\n')
+          (d / 'routes/ads.xml').write_text('<resources><string name="banner_ad_unit_id">ca-app-pub-' + str(r.randint(10**15, 10**16 - 1)) + '/' + str(r.randint(10**9, 10**10 - 1)) + '</string></resources>\n')
+          (d / 'routes/Login.kt').write_text('var passwordVisibility = "hidden"\nif (passwordStrengthLabel == "strong") show()\npasswordError = "tooShort"\n')
+          # A key with no key word in its name, in config files.
+          (d / 'cfg').mkdir()
+          (d / 'cfg/gradle.properties').write_text('OPENWEATHER=' + hexkey() + '\n')
+          (d / 'cfg/.env').write_text('TMDB=' + rnd(40) + '\n')
+          (d / 'cfg/config.json').write_text('{ "tmdb": "' + rnd(32) + '" }\n')
+          (d / 'cfg/app.yaml').write_text('apiId: ' + hexkey() + '\n')
           (d / 'app/src/test/res/values/keys.xml').write_text('<resources><string name="test_api_key">' + rnd(32) + '</string></resources>\n')
           (d / 'expected.txt').write_text('\n'.join(keys) + '\n')
           PY
@@ -258,8 +332,20 @@ jobs:
           for rule, f in (('assay-android-buildconfig-secret', 'plain/build.gradle.kts'), ('assay-android-placeholder-secret', 'plain/build.gradle.kts'),
                           ('assay-android-manifest-secret', 'plain/AndroidManifest.xml'), ('assay-android-header-secret', 'plain/Api.kt'),
                           ('assay-android-typed-secret', 'plain/Keys.kt'), ('assay-android-pair-secret', 'plain/Keys.kt'),
-                          ('assay-android-auth-header-token', 'plain/Keys.kt'), ('assay-android-basic-credentials', 'plain/Keys.kt')):
+                          ('assay-android-auth-header-token', 'plain/Keys.kt'), ('assay-android-basic-credentials', 'plain/Keys.kt'),
+                          ('assay-android-call-arg-secret', 'plain/Calls.kt'), ('assay-android-telegram-bot-token', 'plain/Calls.kt'),
+                          ('assay-android-bare-private-key', 'plain/Calls.kt')):
               assert (rule, f) in found, ('plain key missed', rule, f)
+          for f in ('Enc.kt', 'Hdr.kt', 'cfg.json', 'cfg.yaml', 'app.properties', 'Pair.kt', 'res.gradle.kts', 'Spec.kt', 'keys.xml', 'Hook.kt',
+                    'Setter.kt', 'Builder.kt', 'Getter.java', 'Lazy.kt', 'When.kt', 'env.gradle.kts', 'extra.gradle.kts', 'Positional.kt'):
+              assert any(p == 'named/' + f for _, p in found), ('key-named value missed', f)
+          for f in ('gradle.properties', '.env', 'config.json', 'app.yaml'):
+              assert any(p == 'cfg/' + f for _, p in found), ('config key missed', f)
+          for f in ('SmtpPass.kt', 'DbPass.kt', 'PassPair.kt', 'Mail.kt', 'Transport.kt', 'AppPw.kt', 'Letters.kt', 'Human.kt', 'HumanPair.kt',
+                    'Ftp.kt', 'Prop.kt', 'Dollar.java', 'Store.kt', 'pw.xml', 'mail.properties', 'Pin.kt', 'Short.kt',
+                    'Fb.kt', 'Jdbc.kt', 'Cipher.kt', 'Login.kt', 'Esc.gradle.kts', 'EscShort.gradle.kts', 'EscJson.kt'):
+              assert any(p == 'pw/' + f for _, p in found), ('password missed', f)
+          assert not any(p.startswith('routes/') for _, p in found), ('a name or route was flagged', [x for x in found if x[1].startswith('routes/')])
           PY
 
       - name: A scanned repository cannot silence the scanners
@@ -316,6 +402,53 @@ jobs:
           assert ('Semgrep', 'src/build/config.py') in seen, 'a source folder named build was skipped'
           assert index['completeness'] == 'COMPLETE', index
           assert any(s == 'OSV-Scanner' for s, _ in seen), 'osv-scanner.toml hid an advisory'
+          PY
+
+      # Gitleaks redacts every value (--redact=100), so a Supabase anon key must be told from a service-role key by the
+      # line on disk. Real Gitleaks, Assay's own rules, through `assay audit`.
+      - name: A Supabase anon key is read from the file, not the redacted report
+        shell: bash
+        run: |
+          set -euo pipefail
+          ASSAY="$PWD/build/install/assay/bin/assay"
+          TARGET=/tmp/assay-supabase-target
+          rm -rf "$TARGET" /tmp/assay-supabase-work
+          mkdir -p "$TARGET/app/src/main/java/a"
+          python3 - "$TARGET" <<'PY'
+          import base64, json, sys, pathlib, random, string
+          r = random.Random(11)
+          b = lambda o: base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip('=')
+          sig = ''.join(r.choice(string.ascii_letters + string.digits) for _ in range(43))
+          jwt = lambda role: b({'alg': 'HS256', 'typ': 'JWT'}) + '.' + b({'iss': 'supabase', 'ref': 'abcdefghijklmnopqrst', 'role': role, 'iat': 1700000000, 'exp': 2000000000}) + '.' + sig
+          d = pathlib.Path(sys.argv[1]) / 'app/src/main/java/a'
+          (d / 'Anon.kt').write_text('package a\nobject SupabaseConfig {\n    const val ANON_KEY = "' + jwt('anon') + '"\n}\n')
+          (d / 'Admin.kt').write_text('package a\nobject AdminConfig {\n    const val SERVICE_KEY = "' + jwt('service_role') + '"\n}\n')
+          hexkey = lambda: ''.join(r.choice('0123456789abcdef') for _ in range(32))
+          (d / 'Two.kt').write_text('package a\nconst val ANALYTICS_API_KEY = "' + hexkey() + '"\nconst val PAYMENTS_API_KEY = "' + hexkey() + '"\n')
+          PY
+          git -C "$TARGET" init -q -b main
+          git -C "$TARGET" -c user.name=ci -c user.email=ci@example.invalid add -A
+          git -C "$TARGET" -c user.name=ci -c user.email=ci@example.invalid commit -q -m fixture
+          set +e
+          "$ASSAY" audit --repo "$TARGET" --commit "$(git -C "$TARGET" rev-parse HEAD)" \
+            --remote https://github.com/mbaliga/assay-fixture.git --output-branch assay/output \
+            --tool-lock /tmp/assay-locks/all.json --tools /tmp/assay-tools \
+            --gitleaks-config rules/gitleaks.toml --scanners gitleaks --work-dir /tmp/assay-supabase-work
+          CODE=$?
+          set -e
+          test "$CODE" -eq 0
+          python3 - <<'PY'
+          import json, pathlib
+          out = pathlib.Path('/tmp/assay-supabase-work/output/.assay')
+          index = json.loads((out / 'assay-index.v1.json').read_text())
+          text = (out / 'runs' / index['runId'] / 'findings.sarif').read_text()
+          assert 'eyJ' not in text, 'a key reached the published result'
+          seen = {(r['ruleId'], r['locations'][0]['physicalLocation']['artifactLocation']['uri']) for r in json.loads(text)['runs'][0]['results']}
+          print(sorted(seen))
+          assert ('assay-supabase-anon-key', 'app/src/main/java/a/Anon.kt') in seen, 'the anon key was not recognised'
+          assert ('jwt', 'app/src/main/java/a/Admin.kt') in seen, 'the service-role key must stay a key to rotate'
+          two = [r for r in json.loads(text)['runs'][0]['results'] if r['locations'][0]['physicalLocation']['artifactLocation']['uri'].endswith('/Two.kt')]
+          assert len({r['locations'][0]['physicalLocation']['region']['startLine'] for r in two}) == 2, ('two keys in one file must stay two findings', two)
           PY
 
       # ReleaseCheck's npm-tarball rule against the real OSV-Scanner and the live OSV database:
