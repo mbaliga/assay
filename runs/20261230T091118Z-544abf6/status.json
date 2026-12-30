@@ -1,0 +1,1197 @@
+{
+  "findings": [
+    {
+      "findingFingerprint": "010886de0c320e2f54ada92849145f451fda117fc3e702988eda974308921575",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle.release-debuggable",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "01f3eb1f699ee811c97dd007968d22e600a7d24a03b2e4e40c2a5699ca3d6434",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.java.weak-cipher",
+      "scanner": "semgrep",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "01fa69c47fd17e39eb636f173eed693bedeeac93760b97e54e08365520699f81",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-35490",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "028a50d1dc45a59208052162b86090ca6db94298a9551ad621fbd7bf8bee08fc",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-10672",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "0336b0fbcae8fc65e1e59f22b31ed37ec8c4cb818913ce240362165a4edf3ab6",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.manifest-allow-backup",
+      "scanner": "semgrep",
+      "severity": "SEV4"
+    },
+    {
+      "findingFingerprint": "054a150b0685b65bce4e7b08e8eb0ba5ff1f19ef154b3ced53945933a56e4207",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2019-16943",
+      "scanner": "osv",
+      "severity": "SEV1"
+    },
+    {
+      "findingFingerprint": "0555c473df7c5519f3b68216f4c2ad280b6462fe56a700bb9e224b91f2b9239c",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.log-sensitive-value",
+      "scanner": "semgrep",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "0931dab8167ee73d4f740d7fd136086d87a37a3f9381f8cde258b0b7ddc758f0",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-10650",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "0e0cd613796031873f9df1203889d8dace1d92b49cef83f883c7723772ce71ae",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle.signing-password-committed",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "14d82f4e47cda245744c1b0de840a87f9260a999730a1ea308a1b44fc5e74f2c",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "clear_text_traffic",
+      "scanner": "mobsf",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "154ecdc5c07a77c2bb8377da45ec3bdd906e275e5a3091dfadb5dfcfc5b80bab",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.java.pending-intent-mutable-implicit",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "1604619d99f86c6c74e58089fbd24ce6acf9f32f1760bccf84fb4d30803bb580",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.java.world-readable-file",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "17b34ee7c5886b7cce5ccb441efd8befb532e31acb537f87ba6a933c81e72441",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2026-19032",
+      "scanner": "osv",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "19c8606f50c22c5f30fbd4d1c7c037b93e3b95fd341b35ece4375c9abdea615d",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.trust-all-certificates",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "1c1a54514c2306a156e21757fde93af425d7130aa832802f68a7ac16185b950e",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2019-16942",
+      "scanner": "osv",
+      "severity": "SEV1"
+    },
+    {
+      "findingFingerprint": "1c52d4ffb18850cef854fa6c25dc633a82a03a3eff16a65905960335f68fbb77",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2026-89425",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "1cfddad6caddb149e4929d68c93146b1601d4b04e7257dd32a30619dbca257af",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.backend.admin-key-in-client",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "1e91f753ebc494ba5f61bac1666f8d780a49c2b214f90888c7505c940eaa10c2",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-36179",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "1f0f39ebf9fb036f7946fc649ac466cedb8a41fb90815a7beb4d99dfa35e3304",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay-android-named-value",
+      "scanner": "gitleaks",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "20a504005ecf535ffeaae6164b64e3aad586cce5107f8d4e5902ba146191c071",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "20d134bb276d532171f64711f15a6fbf67cb8f3ec0698b06d220648c5cf2c3bf",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle.groovy-release-minify-disabled",
+      "scanner": "semgrep",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "22d0f659de4f8cc013e72fb2dc54989cf9bc71039d9859f049b488e64319c7fa",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2019-20330",
+      "scanner": "osv",
+      "severity": "SEV1"
+    },
+    {
+      "findingFingerprint": "2390d6770b0db8ce771a331051aa5a0984bbe68e67bed1f51007a55e3c21cc3c",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2025-49128",
+      "scanner": "osv",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "2dd95753991a70e5d299c5baf0f6ba5baa75a0a6f0ff7bd7fb3085213220f93f",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.webview-mixed-content",
+      "scanner": "semgrep",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "2fa1c3496c4b54e408c32c421e19c1269149da03b5d40d85827feab782a41d50",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-9547",
+      "scanner": "osv",
+      "severity": "SEV1"
+    },
+    {
+      "findingFingerprint": "304093fe2e741fa53cfbbf073c6b3643d9b05777ada06e5e824ebe035beb7603",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.hostname-verifier-always-true",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "313b0a66a2564635af9f94724d5d8a61db2193b9a510f54667c2d29b8c793f98",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "app_allowbackup",
+      "scanner": "mobsf",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "3218072779f355eff26b59c13d8692d7c1f545e16d1b6f6fec6dd06375ceec91",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2026-54515",
+      "scanner": "osv",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "3290ff77a2deed57bfd7e1115adea8707e1bad905f630e1aadfcf65b4a5c2212",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.hostname-verifier-always-true",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "33cf1d167a7342921994b4cc8f93620c9bfb34bcefa624e92cfe48570e954266",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.webview-javascript-enabled",
+      "scanner": "semgrep",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "34af2ba5785ea49a69941272e43e9e90ff8c852f2e5c9d58120179d3303f38d7",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.java.webview-ssl-error-proceed",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "373f400a894fee28fd129fe4f2e7ca75b8deabcc6dce058fac786d7cbfd8f902",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.pending-intent-mutable-implicit",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "38985b85b4bac0941128501f60f9e7cb51f3e27a5fc565fe7bbfec0b8ebd57cb",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-11112",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "3a4b9033f809369e1aa7364b1421376e2ae13203babeca9d10fd21e1cd169a43",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-24616",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "3cade326940770f1ed423768bb363df5136c3874ca2e1ec80ed50789f90331f3",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "sidekiq-secret",
+      "scanner": "gitleaks",
+      "severity": "SEV1"
+    },
+    {
+      "findingFingerprint": "3d9ac185345d9a1c30970641a0f4a46c0ed21548939c219ddcd0c54075acd7d0",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "app_is_debuggable",
+      "scanner": "mobsf",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "3e4813e01bc515199571aca6f5a080fdd41ec133c2089b84e135d939293c4a2d",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-36181",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "4190d26df69940dbb4585c4e42693faad6eb7f8a56014dd21d239fac8574b540",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-11619",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "42fcf435726971bc4c07cbeb9856bce0d0ede4c63733b377f71000d32517e53e",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-36180",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "43067377478bbda6c9f3cc5183a877dad1ac03ebe03c0ca9cae9e565f05ed912",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle.signing-password-committed",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "4ad4ecc2bfa795506cc677087e3b350c4a1b5521aadbbe362d7f075369ceae50",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle.release-signed-with-debug-key",
+      "scanner": "semgrep",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "5301068216c99211561241cff987eaec7dabe5f905220b0e4c9766e6b53868ae",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.java.webview-file-url-access",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "56ddf44ecab8d3053ac0ee452c4a7ee9344624efa2207f41939f58fb6f8ea0a4",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.manifest-debuggable",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "5796cb242182bb7c2d8db41de3a00ef22ec62c4713889ac9d50c3adabfefc5f6",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.backend.java.admin-key-in-client",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "5824f493bb27c121aec5079d9e8d8e31913b2961ea9d14e9c803550d2f8cb1cb",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.java.trust-all-certificates",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "5d5fda9b76b3a05950e3b853c1ea8263994f3d9cd5f44a136260fd5683777b8f",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2026-91777",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "5f88ef998c2285c9494857f42f29690a38003eb2075b6b7bd7e2ebdf437a6d66",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-9548",
+      "scanner": "osv",
+      "severity": "SEV1"
+    },
+    {
+      "findingFingerprint": "61d97954e3c5ee2f07eb377a4ffa0e04bf107ac67d136d4ff92e2ce8c3c6b061",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.network-config-cleartext-base",
+      "scanner": "semgrep",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "63f1f643717dc218cb511805a1f84d5340f4106acf4b397729c7406b41c74557",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2019-14379",
+      "scanner": "osv",
+      "severity": "SEV1"
+    },
+    {
+      "findingFingerprint": "6401b0e023839e27cb5ad31cb3252470d043b4f69124bb6dfa231806a7c8b479",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-25649",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "66bf89f061f1233c4b4332f36da0cfab1bd814a2075a26a9c46eba1e3158ac69",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.webview-javascript-enabled",
+      "scanner": "semgrep",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "6716ffb2b46a55e3a17e84b9f784727561b67336dd9b2b25d5c3a71d6ccb9c5a",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.sql-string-concatenation",
+      "scanner": "semgrep",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "67522facdc4ab1636467b7c850fbaac888c8b011085a53da2141421a71b25bf6",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.manifest-cleartext-traffic",
+      "scanner": "semgrep",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "686e8cdf49e7d807d71f27f97f2380110817f43f7e15cbc63ffec2acb6793061",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.hostname-verifier-always-true",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "6c61b58ef5f9cc93b193ffbe4a59020f95bb5f59f487c8779a6f23dc482b1a12",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.webview-loads-intent-data",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "6e234b51ec7ae55f7d50abc31b318f32419b9d1be3690b6d0011e81583fa298b",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "6e716f1fb3f888e0225a6a619e23c256340cc1d2af7dfcda55223528c6bdfc06",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-36186",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "6fe65086c75c2beadac4f1f488b3adf41981b879a4cbf48575f29065e90db8c2",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2019-14893",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "704f306bb8c5e94ccfc6f4f32af7a375e55366c85feae738030a86d1986b44ee",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay-android-named-value",
+      "scanner": "gitleaks",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "70bfce86d390094f6313a4004dae91064827b27b862511d17ddf359fad86ad25",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-14061",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "70fdecb693798f167ef12be8050e4960346e5835ff8ef9bc96ccf547718fe745",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle.signing-password-fallback",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "7320ddfc7cb8b06662af89cbb2b98498ddfa10d6494b0927d45525cb8744bd18",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.insecure-random-secret",
+      "scanner": "semgrep",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "7486d22307a6fc9bef6ac6045e35f50a66a97fe51bda8723a161842daf4b4624",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2022-42003",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "75acf6f5796ce02c0e37df09b1259d622bcd4d6b4b3bea28372bff77f92f0c50",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2019-16335",
+      "scanner": "osv",
+      "severity": "SEV1"
+    },
+    {
+      "findingFingerprint": "7b3d628f2807cb65bbe7e4cf81785a199a456c4dcde427aa52bf03d91aa38b50",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.insecure-tls-protocol",
+      "scanner": "semgrep",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "7cbb3dffd8cb57dfa0ad0f8dc0c84e3dd7282c482ef4334241146e1fe27fdb6b",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-11620",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "7cc8b5860abc208a089a6545558b3ea43529c6f6373900fe03c24112a0ee94eb",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2026-68494",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "889eb412354bf16f41999f0fa2f10e53418d380382e801093382b3051bf3aeaa",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2019-14892",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "88f15df24c2f2bd33173bf23b6d59c98aaa34dfee89c98814adc228baa04b134",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-11113",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "89b0b131da3b5591b1c52ae5122f889f067f18d1e05193766eb6544930d078d9",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-10968",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "8a19e9e111e7bb7607babc18056869d590b2c54c383d605ba45d72772f615f25",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2019-17531",
+      "scanner": "osv",
+      "severity": "SEV1"
+    },
+    {
+      "findingFingerprint": "8b63ea2f52c90d78247b952589e07d40a46a64cbb614aab4377d9d21eaf9fefe",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.webview-javascript-interface",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "8b86f3d4638914aff4547a4cdb6ad45e455aa35974b8f96d2099236e83d1d543",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-14195",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "8c43e7e0c99d64272db8be9e7061f5ce0d1d4c0fae0655408a2f19b95d88429c",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.webview-file-url-access",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "8d0ff4d537e7e1a4a206f1b5b7a5b10772d9eda5a99ac839e47c8700742ec4b5",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.network-config-user-certificates",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "8d754ddaed59b4c38a3e662bae4e6f287437a31197fbbc04d849e11209f3acb3",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.webview-loads-intent-data",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "8dc910dfa08a4442a05dd87ef6d5b1ef3051bb6bf6d95858707415e2e98cc1c9",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2021-20190",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "919104dc718bf1a08022347e9fbdc442f58ebcb1fedcbdc0219cea7ebd7b0df3",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "9409580742c576a99f2094da56d8e4c864bd4d9e9790c56126bc9c441819f09d",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle.groovy-signing-password-committed",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "94595d5dc78cde074662ab86621726e1a03692473d86d492de5719b185041cef",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.webview-javascript-interface",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "95c80bef008c380e28bd18f590e91605fceeda93b70f947437948ce85fbd0230",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle.release-minify-disabled",
+      "scanner": "semgrep",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "97069882f7b4fd0d3fb68a6c9873a8b9189aba4af37fe9a7e45803c1ba1a6ca8",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-36189",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "987029739ba6d084ef28fa1d397e887de690bbcad1c2c48f2ab6a1ab502dc642",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.hostname-verifier-always-true",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "99c59a4457bfa18a06ae54f159cbce9330fa5a3d4d37c2e157c58a7f524795a9",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.cleartext-http-endpoint",
+      "scanner": "semgrep",
+      "severity": "SEV4"
+    },
+    {
+      "findingFingerprint": "99f732d7665bd478c4f758fae6ad45908695381fc31c3eed8ab41704c22bb087",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-36183",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "9a06c536b2ff85a7fb98fa0162451c9a16c575308f0c01307676f8c305715c71",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.manifest-exported-provider-no-permission",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "9b2242d0c99c4c1672f92e93dcc29de2770345fc113fb93e9145604075cc54ba",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.backend.service-account-key-file",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "9bb8e25761bbb536d27dd8552179cc92e36be498636fe8fcadb29d473b45f8fd",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-24750",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "9c4b0e3aefe02826e77edbf72ffa6bcb7cfd2d60e921fb38000d29f961cfeb25",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.webview-ssl-error-proceed",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "9d6e6a087a8cc9a696c070d89d1c5ca0efebc8cc863065adaf7cd95a311e67e5",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2026-91776",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "9e2c6eee4fc6c7c3bc0f70be4b17c7276a603389a42f8e56ead53cd086a0e3b0",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-14060",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "9e3411724923fd281674aea1731be479652349f1be17407c3db92d29fc28d046",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-36188",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "9ee4c8a86b7cc118e054347a13d4f44cf33cb88e1517fe201c33c7c7898410b6",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-35491",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "a3bbc5e561492ebf15b755053ba9ba5f3fc2c19a2f2a281a6224bdd0a3278e5f",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2019-17267",
+      "scanner": "osv",
+      "severity": "SEV1"
+    },
+    {
+      "findingFingerprint": "a4e6dfa722d8a82d5a7497e283d06c86751f61218b9bca8eb939837cfab744cf",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "a73e1fc937baa6549bd88573ebcaf3cb08e20fbe83688ab2081ada05c970f8e7",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-36187",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "a7e4aea2b4aa45b565bdbc067f7719803279619daefb0d5d98ddbd4f9ad0d981",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.webview-file-url-access",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "a8a30ff7add7b1f07f44f43611f42bbf9b95e64e1b9db261851cd7b5e79028f8",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.backend.service-role-jwt",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "a900fb3ae3f2734fd0e1b3b2097f2907d0aa366269b92165b9e4c8b95d59e255",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.java.hostname-verifier-always-true",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "acaf0d905340852f9a9e0dba9fe4ab7e1482425523473bedf91671764deb5995",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2026-59889",
+      "scanner": "osv",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "ae80809fb1967e0d49306cbbf4a05bde16351440bf1a8730abe279ebfb7c174e",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.webview-ssl-error-proceed",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "af5dfff868704ab004526ead35e8eb61e63cc2b638b8045325a0313ec0ea1743",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2019-12086",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "b0c3a56c3e99a4ab75201ff3997e19615fa1066de7cd7965f488f8d1936e0b93",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.world-readable-file",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "b2ac92b50eab1f290efea353ba9b858b290aa3a2c1d6c36c9cb59ef18f59750d",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2025-52999",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "b372d5db62b4009f444e59ec6ea6a8d014d3e513b2a7a5ec6eb21afe2b15af87",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.webview-file-url-access",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "b7922ef27e2ec500616f43bfc3ac3e2d97d5b59821fcd8d99e58683888817941",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2019-12814",
+      "scanner": "osv",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "ba2741109c99e9e9eb9e79896e9cf15bb44182f0e3651101c6979d7872d55f3b",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "bc9f5082f29d522b79a9760349cd2db0d69929e23d9157bf891f3bc5e7aca058",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.java.webview-loads-intent-data",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "be093a83b594d3557274b2153a45b4564ebadf210df2188e78629db15e704ab1",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay-android-key-assignment",
+      "scanner": "gitleaks",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "bf6ccdaf6a951c865c47e68f2069e5c8775194f01d7e69f73447841e2a7d162e",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.pending-intent-mutable-implicit",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "c0b491ef9cff1395feca716b362c4e7ad2f28892bc818b02f3fc641d828e5ca6",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle-properties-signing-password",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "c0d43543dbdb78160b2d55560b9b8677fd1841ea9a3478fcf35eacb50a60f644",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-10673",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "c46a41a777f74c3d0456910cee6d6ac4f71bb0029a991e895e2a919697d8ec18",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-8840",
+      "scanner": "osv",
+      "severity": "SEV1"
+    },
+    {
+      "findingFingerprint": "c80e4d444942aed0f74ec3121755fc8ea5513f154d53c637d388ac1f0688ae11",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "android_webview",
+      "scanner": "mobsf",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "c83543eea6c5476671f02daa8985db22751d72f0cb4dca3c6f6920192cf711a7",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-11111",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "c8b15132eeaba7a96bbe30bfcc1d312c99a5e96e704fa27ab9648de3d5b4b884",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.manifest-test-only",
+      "scanner": "semgrep",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "ca2eb7a364fa72397fb63821520c57a0f47f52999b6cbc7de5876b980604fdde",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.manifest-exported-provider-no-permission",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "cb1099b68a5ce46789d4d73c29f025cce9cb57dcb0a206be5e5bec86e92ecb73",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-36182",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "cd09bc245b9d1d36532480320178d598dbaf1308a135ba6a77e8ce7365c79b72",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2019-14540",
+      "scanner": "osv",
+      "severity": "SEV1"
+    },
+    {
+      "findingFingerprint": "cfb2ac17685160d45837026d217566270d6d3ca75dd489cc69d13e604fbf27fa",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-9546",
+      "scanner": "osv",
+      "severity": "SEV1"
+    },
+    {
+      "findingFingerprint": "d16abc05042c8628bd4ebd11ed28f0559d2f0c6b9e9e38aa4f435e1be4be6bc2",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2019-12384",
+      "scanner": "osv",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "d20e7a3d756f5966bcc126be6328b6d1b4375a4a17e53c45b3b44d3c58a45891",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-36518",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "d432c8b55c0b23aefdb99df65c0d1cd75c2746e435421c0864fbc743778a9092",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2026-54514",
+      "scanner": "osv",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "d51e04226e0baada44af2b2a4e9594ad4d76b5265b76962f178cb8f17a2d2371",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.dynamic-code-loading",
+      "scanner": "semgrep",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "d6ac9be088d112ec4f9ee6b9d0791e8c79002b74bc8d1bcfbdc8eca1c8e84fa0",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-14062",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "d7d08c3f002832ada5e0d0836c1946b232b7d96159dee6872a60cd7ee5ebe846",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle.groovy-signing-password-committed",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "d96153ca65a637c4eed23edcc7ef4d8ea2c6d56e03fab7ec82462d5f265fea9c",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-10969",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "dbf599893ea1550a25d90f9dd4ba7b6afcb3701f47f3174a7a97fce55e002005",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2019-14439",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "e059dead2f1629736239b135ca834cc31bd1f04ae2ecbe5ac93adb286a4339da",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay-committed-keystore",
+      "scanner": "gitleaks",
+      "severity": "SEV1"
+    },
+    {
+      "findingFingerprint": "e09bfa8d9e6dc55fdfbeafce83e17b1148cea09cf89952818ac3b0198ae78871",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-36184",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "e1cb9dbfbe2bde8578dd979098f81180830e8b7067b451d9630fc3e49839c0f7",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.trust-all-certificates",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "e1d701cd213093b096422986711cc5920c11551eb8c08dd462156cef6a8be537",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "android_hardcoded",
+      "scanner": "mobsf",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "e2f5139673252fa3626abd63a76ccc8659df2a4fc245a1136c2f2dad1bf982f1",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.weak-cipher",
+      "scanner": "semgrep",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "e50141a87985bd9b5a91cbb09bfdd1a0b23cb06a93b8ed8e07643da54752e5db",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay-android-named-value",
+      "scanner": "gitleaks",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "e59767a309fb732f3a6f685bc17f5d8d50c5b7c4cc632ea742071788b833c050",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2022-42004",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "e845d59cd1f6c9e5cdb38ea34f7ee3ac0b3bff199a43a97401c5b5d760c6e38b",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.manifest-exported-service-no-permission",
+      "scanner": "semgrep",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "ea8265d50e694d42bb6dd37cc85ebc97176213835145f01580b0c4202f0f1143",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "ecaa5a7e0e3ebf7d8896142067a96c7330f53119562b9de9ff743d1b32fa6906",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.webview-javascript-interface",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "efc50fb5ce590f403121d90129aae7f156453fb820ee0df67c1a28548afe5053",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "jwt",
+      "scanner": "gitleaks",
+      "severity": "SEV1"
+    },
+    {
+      "findingFingerprint": "f023c77e6fc5b7159bae9570ce0a79b220e5a5f878bd1292c4aa7c78eb991e43",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-35728",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "f2d973cfa57f594378e33f608f4d6f8f96f38c7e235f75c0799476df1220fb46",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2026-77310",
+      "scanner": "osv",
+      "severity": "SEV3"
+    },
+    {
+      "findingFingerprint": "f45f206104eda49db478ebfe06bacba4b2bb4d54e65d2fb5018062a24fa34f06",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle.groovy-release-debuggable",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "f473493a6895398824cf0c81ef1223607e9b4c27af22a4fe0e7bda5e2b47cb44",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.world-readable-file",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "f4d90a32897e99cccfc1fa81136f6812bd698a4547df5abce4d5f250a13045ef",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.webview-ssl-error-proceed",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "f5ebeaf55aa67e39dd7e202eea6c3945dbb0be9b14fdb1b300188a57e74436b5",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "CVE-2020-36185",
+      "scanner": "osv",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "f75fb3bb96e52b2dc324b6cfa782d20da780f49d84ac8aef455f30b981af6845",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle-properties-signing-password",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "fa70d2c9b1778691051abfb1bc8474078c5e5e2bf89f1f96b5a9d2ef8174b188",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.gradle-properties-signing-password",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "fdb032d3b240c01ae22291d03cfb7f16bda7b5ceeb458f1612effdad11efaf69",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay-android-named-value",
+      "scanner": "gitleaks",
+      "severity": "SEV2"
+    },
+    {
+      "findingFingerprint": "fde7db939f28c60163826a6290c7f536dc9e38479b3721bc853f3825965ea2c9",
+      "lifecycle": "detected",
+      "provingId": null,
+      "ruleId": "assay.android.kotlin.webview-loads-intent-data-idiom",
+      "scanner": "semgrep",
+      "severity": "SEV2"
+    }
+  ],
+  "schemaVersion": "1.1.0"
+}
