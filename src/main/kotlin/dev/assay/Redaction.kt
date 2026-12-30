@@ -67,6 +67,24 @@ object Redaction {
         return result
     }
 
+    // Any quoted value that looks random, whatever its name: what goes to a model must not carry a key that the
+    // scanners missed. Wider than [sanitize], which also runs on scanner reports and must keep their digests readable.
+    private val quotedRandom = Regex("([\"'])([A-Za-z0-9_+/=-]{16,200})\\1")
+
+    private val algorithmName = Regex("^[A-Za-z0-9]*[Ww]ith(?:Hmac|RSA|SHA|ECDSA)[A-Za-z0-9]*$|^Hmac(?:SHA|MD)[0-9]{1,3}$|^Android(?:KeyStore|OpenSSL)$|^[A-Z0-9]{2,10}/[A-Z0-9]{2,6}/[A-Za-z0-9-]{4,40}$")
+
+    /** [sanitize], then every random-looking quoted value: for text that is sent to a model. */
+    fun forModel(text: String): String = quotedRandom.replace(sanitize(text)) { match ->
+        val value = match.groupValues[2]
+        if (algorithmName.containsMatchIn(value)) {
+            match.value
+        } else if (looksRandom(value) || (value.length >= 32 && value.any(Char::isLetter) && !value.contains('/'))) {
+            match.groupValues[1] + "[REDACTED]" + match.groupValues[1]
+        } else {
+            match.value
+        }
+    }
+
     /** What kind of credential [containsSecret] saw, by pattern only and never the value, for an error message. */
     fun secretKinds(text: String): List<String> =
         (assignment.findAll(text).filterNot { it.value.contains("[REDACTED") }.map { "a value assigned to ${it.groupValues[1].take(40)}" } +

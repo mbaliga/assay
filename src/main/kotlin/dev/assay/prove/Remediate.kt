@@ -132,7 +132,7 @@ object Remediate {
         val current = git(root, "show", "$sourceCommit:${finding.file}", allowed = setOf(0, 128)).let { if (it.exitCode == 0) it.text() else "" }
         // The file goes to the model only after every credential in it is redacted (strict review M2). A patch whose
         // context lines touch a redacted value will not apply, which fails closed.
-        val proposal = assistant.proposePatch(input, Redaction.sanitize(current))
+        val proposal = assistant.proposePatch(input, Redaction.forModel(current))
         val test = ProvingTestGenerator.generate(assistant, input, root)
 
         val patch = canonicalPatch(root, sourceCommit, proposal.unifiedDiff, test)

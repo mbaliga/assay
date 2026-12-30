@@ -270,6 +270,12 @@ fun main() {
         listOf("const val KEY_ALIAS = \"MyAppMasterKeyAlias\"", "val tokenPath = \"api/v1/auth/refresh-token\"").forEach {
             check(Redaction.sanitize(it) == it) { "a name was redacted: ${Redaction.sanitize(it)}" }
         }
+        // What goes to a model also loses a random value with no key name near it, or one passed to a setter.
+        val uuid = "6398cca5-3546-4492-9812-398be8fd52ab"
+        listOf("sdk.setApiKey(\"$hex\")", "WeatherSdk.init(this, \"$hex\")", "return \"$uuid\"").forEach { line ->
+            check(!Redaction.forModel(line).contains(hex) && !Redaction.forModel(line).contains(uuid)) { "not redacted for a model: ${Redaction.forModel(line)}" }
+        }
+        check(Redaction.forModel("SecretKeyFactory.getInstance(\"PBKDF2WithHmacSHA256\")").contains("PBKDF2WithHmacSHA256")) { "an algorithm name is not a key" }
         // Redaction runs on raw scanner JSON: it must never cut an escape in half and break the document.
         val raw = "{\"a\":\"password=abc\\\"def\\\" token=x1y2z3\\n end\",\"b\":\"storePassword \\\"pw1\\\"\",\"c\":\"secret: \",\"d\":\"x\"}"
         Json.parse(raw)

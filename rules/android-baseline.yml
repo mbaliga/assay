@@ -354,7 +354,9 @@ rules:
     message: A signing password is written into the build file; anyone with the repository can sign as you. Read it from an environment variable or a file outside the repository.
     paths:
       include: ["*.gradle"]
-    pattern-regex: \b(storePassword|keyPassword)\s*(=\s*)?["'](?!android["'])[^"'$]+["']
+    # Not after a quote: in keystoreProperties['keyPassword'] the name is a property key, not the password. The value
+    # stays on its line, so a quote on a later line is never read as one.
+    pattern-regex: (?<!["'\w])\b(storePassword|keyPassword)\s*(=\s*)?["'](?!android["'])[^"'$\n]+["']
     metadata:
       cwe: "CWE-798"
   - id: assay.android.gradle.signing-password-fallback

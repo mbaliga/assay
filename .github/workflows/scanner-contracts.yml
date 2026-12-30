@@ -258,6 +258,11 @@ jobs:
               'res.gradle.kts': 'resValue("string", "weather_api_key", "{k}")', 'Spec.kt': 'val s = SecretKeySpec("{k}".toByteArray(), "AES")',
               'keys.xml': '<resources><string name="tmdb_key" translatable="false">{k}</string></resources>',
               'Hook.kt': 'const val WEBHOOK_URL = "https://discord.com/api/webhooks/' + str(r.randint(10**17, 10**18)) + '/' + rnd(68) + '"',
+              'Setter.kt': 'val c = Config.Builder().setApiKey("{k}").build()', 'Builder.kt': 'val ai = Client.builder()\n    .apiKey("{k}")',
+              'Getter.java': 'class G implements Cfg {{\n    public String getApiKey() {{\n        return "{k}";\n    }}\n}}',
+              'Lazy.kt': 'val apiKey by lazy {{ "{k}" }}', 'When.kt': 'val apiKey = when (BuildConfig.FLAVOR) {{\n    "prod" -> "{k}"\n    else -> ""\n}}',
+              'env.gradle.kts': 'val apiKey = System.getenv("API_KEY") ?: "{k}"', 'extra.gradle.kts': 'extra["apiKey"] = "{k}"',
+              'Positional.kt': 'WeatherSdk.init(this, "{k}")',
           }
           (d / 'named').mkdir()
           for f, t in named.items():
@@ -268,7 +273,10 @@ jobs:
               + 'const val RESET_PASSWORD = "reset_password/{token}"\nconst val SECRET_SHARED_PREFS = "secret_shared_prefs_v2"\n'
               + 'const val API_KEY_PREF = "pref_api_key_override_v3"\nconst val KEY_ALIAS = "MyAppMasterKeyAlias2024"\n'
               + 'const val PASSWORD_PATTERN = "[A-Za-z0-9!@#]{8,20}"\nconst val FORGOT_PASSWORD_DEEPLINK = "myapp://forgot-password"\n'
-              + 'const val EXTRA_TOKEN = "com.example.app.extra.TOKEN_V2"\nval notASecret = draft.notASecret,\n')
+              + 'const val EXTRA_TOKEN = "com.example.app.extra.TOKEN_V2"\nval notASecret = draft.notASecret,\n'
+              + 'val f = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")\nval c = Cipher.getInstance("AES/GCM/NoPadding")\n'
+              + 'val keyboardHint = "settings_keyboard_layout_v2"\nval keyType = listOf("application/jwk+json")\n'
+              + 'pinner.add("example.com", "sha256/' + rnd(43) + '=")\n')
           (d / 'app/src/test/res/values/keys.xml').write_text('<resources><string name="test_api_key">' + rnd(32) + '</string></resources>\n')
           (d / 'expected.txt').write_text('\n'.join(keys) + '\n')
           PY
@@ -290,7 +298,8 @@ jobs:
                           ('assay-android-call-arg-secret', 'plain/Calls.kt'), ('assay-android-telegram-bot-token', 'plain/Calls.kt'),
                           ('assay-android-bare-private-key', 'plain/Calls.kt')):
               assert (rule, f) in found, ('plain key missed', rule, f)
-          for f in ('Enc.kt', 'Hdr.kt', 'cfg.json', 'cfg.yaml', 'app.properties', 'Pair.kt', 'res.gradle.kts', 'Spec.kt', 'keys.xml', 'Hook.kt'):
+          for f in ('Enc.kt', 'Hdr.kt', 'cfg.json', 'cfg.yaml', 'app.properties', 'Pair.kt', 'res.gradle.kts', 'Spec.kt', 'keys.xml', 'Hook.kt',
+                    'Setter.kt', 'Builder.kt', 'Getter.java', 'Lazy.kt', 'When.kt', 'env.gradle.kts', 'extra.gradle.kts', 'Positional.kt'):
               assert any(p == 'named/' + f for _, p in found), ('key-named value missed', f)
           assert not any(p.startswith('routes/') for _, p in found), ('a name or route was flagged', [x for x in found if x[1].startswith('routes/')])
           PY
