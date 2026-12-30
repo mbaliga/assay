@@ -110,7 +110,23 @@ object GitleaksAdapter : ExternalScannerAdapter {
      * A line that cannot be read gets a one-off digest that no acceptance can ever match.
      */
     override fun normalize(raw: String, sourceRoot: Path): List<Finding> =
-        Sarif.merge(Sarif.decode(scanner, raw, sourceRoot).map { bindToValue(it, sourceRoot) })
+        Sarif.merge(onePerLine(Sarif.decodeUnmerged(scanner, raw, sourceRoot).map { bindToValue(it, sourceRoot) }))
+
+    /**
+     * Several rules often match the same key (a key-named value, a random-looking literal, Gitleaks' generic rule).
+     * One key is one finding: per file and line, a provider-format rule is kept over a low-confidence one, then the
+     * first rule id in order, so a not-a-secret mark is made once.
+     */
+    fun onePerLine(findings: List<Finding>): List<Finding> = findings
+        .groupBy { Triple(it.location.file, it.location.startLine, it.location.endLine) }
+        .values
+        .map { same -> same.sortedWith(compareBy<Finding>({ SeverityPolicy.isLowConfidenceSecret(it) }, { it.ruleId in BROAD_RULES }, { it.ruleId })).first() }
+
+    /** Rules that match any key-like value; a more specific rule on the same line names the finding instead. */
+    private val BROAD_RULES = setOf(
+        "generic-api-key", "assay-android-named-value", "assay-android-key-line-value", "assay-android-key-getter-value",
+        "assay-android-random-literal", "assay-android-random-hex-literal",
+    )
 
     fun bindToValue(finding: Finding, sourceRoot: Path): Finding {
         val lines = readLines(sourceRoot, finding.location)

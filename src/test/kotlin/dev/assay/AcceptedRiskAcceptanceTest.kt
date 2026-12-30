@@ -189,6 +189,16 @@ fun main() {
         val moved = GitleaksAdapter.normalize(gitleaksSarif("generic-api-key", "app/src/main/Config.kt", line = 8), repo).single()
         check(moved.fingerprint == first.fingerprint) { "a line added above must not make a new finding" }
         check(AcceptedRisk.evaluate(marked, listOf(moved), today).accepted.size == 1) { "the mark survives a line added above" }
+        // A second key of the same kind in the same file is its own finding, and the mark on the first does not cover it.
+        Files.writeString(file, Files.readString(file) + "const val paymentsApiKey = \"Pq73otherKeyAddedBelowTheMark42\"\n")
+        val both = """{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"gitleaks","rules":[]}},"results":[""" +
+            listOf(8, 9).joinToString(",") { line -> """{"ruleId":"generic-api-key","message":{"text":"generic-api-key has detected secret for file app/src/main/Config.kt."},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"app/src/main/Config.kt"},"region":{"startLine":$line,"endLine":$line,"snippet":{"text":"REDACTED"}}}}]}""" } +
+            "]}]}"
+        val two = GitleaksAdapter.normalize(both, repo)
+        check(two.size == 2) { "two keys in one file must stay two findings, got ${two.size}" }
+        val evaluated = AcceptedRisk.evaluate(marked, two, today)
+        check(evaluated.accepted.size == 1) { "only the marked key is covered" }
+        check(two.count { f -> evaluated.accepted.none { it.fingerprint == f.fingerprint } } == 1) { "the new key still blocks" }
         // The published context round-trips, so the fingerprint survives canonical decoding.
         check(Sarif.decodeCanonical(Sarif.encode(listOf(second))).single().fingerprint == second.fingerprint)
         // A line that cannot be read never matches an acceptance.

@@ -342,6 +342,10 @@ rules:
       - pattern-either:
           - pattern: storePassword = "$PW"
           - pattern: keyPassword = "$PW"
+      # A debug signing config signs only debug builds; its keystore and password are shared on purpose.
+      - pattern-not-inside: getByName("debug") { ... }
+      - pattern-not-inside: create("debug") { ... }
+      - pattern-not-inside: named("debug") { ... }
       # "android" is the public password of every machine's generated debug keystore.
       - metavariable-regex:
           metavariable: $PW
@@ -356,7 +360,13 @@ rules:
       include: ["*.gradle"]
     # Not after a quote: in keystoreProperties['keyPassword'] the name is a property key, not the password. The value
     # stays on its line, so a quote on a later line is never read as one.
-    pattern-regex: (?<!["'\w])\b(storePassword|keyPassword)\s*(=\s*)?["'](?!android["'])[^"'$\n]+["']
+    patterns:
+      - pattern-regex: (?<!["'\w])\b(storePassword|keyPassword)\s*(=\s*)?["'](?!android["'])[^"'$\n]+["']
+      # A debug signing config signs only debug builds; its keystore and password are shared on purpose.
+      - pattern-not-inside: |
+          debug {
+            ...
+          }
     metadata:
       cwe: "CWE-798"
   - id: assay.android.gradle.signing-password-fallback

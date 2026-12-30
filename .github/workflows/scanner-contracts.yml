@@ -379,6 +379,8 @@ jobs:
           d = pathlib.Path(sys.argv[1]) / 'app/src/main/java/a'
           (d / 'Anon.kt').write_text('package a\nobject SupabaseConfig {\n    const val ANON_KEY = "' + jwt('anon') + '"\n}\n')
           (d / 'Admin.kt').write_text('package a\nobject AdminConfig {\n    const val SERVICE_KEY = "' + jwt('service_role') + '"\n}\n')
+          hexkey = lambda: ''.join(r.choice('0123456789abcdef') for _ in range(32))
+          (d / 'Two.kt').write_text('package a\nconst val ANALYTICS_API_KEY = "' + hexkey() + '"\nconst val PAYMENTS_API_KEY = "' + hexkey() + '"\n')
           PY
           git -C "$TARGET" init -q -b main
           git -C "$TARGET" -c user.name=ci -c user.email=ci@example.invalid add -A
@@ -401,6 +403,8 @@ jobs:
           print(sorted(seen))
           assert ('assay-supabase-anon-key', 'app/src/main/java/a/Anon.kt') in seen, 'the anon key was not recognised'
           assert ('jwt', 'app/src/main/java/a/Admin.kt') in seen, 'the service-role key must stay a key to rotate'
+          two = [r for r in json.loads(text)['runs'][0]['results'] if r['locations'][0]['physicalLocation']['artifactLocation']['uri'].endswith('/Two.kt')]
+          assert len({r['locations'][0]['physicalLocation']['region']['startLine'] for r in two}) == 2, ('two keys in one file must stay two findings', two)
           PY
 
       # ReleaseCheck's npm-tarball rule against the real OSV-Scanner and the live OSV database:
