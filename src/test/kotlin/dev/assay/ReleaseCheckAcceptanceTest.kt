@@ -44,7 +44,9 @@ fun main() {
         val report = """{"code_analysis":{"findings":{"android_webview_ignore_ssl":{"files":{"com/example/net/Web.java":"41,58","com/example/net/Other.java":"7"},
               "metadata":{"cvss":7.4,"cwe":"CWE-295","description":"WebView ignores SSL Certificate errors","severity":"high","masvs":"MSTG-NETWORK-3"}}},
               "summary":{"high":1,"warning":0,"info":0,"secure":0,"suppressed":0}},
-            "file_analysis":[{"finding":"Certificate/Key Files Hardcoded inside the App.","files":[{"file_path":"assets/upload.jks"},{"file_path":"res/raw/pin.cer"}]}],
+            "file_analysis":[{"finding":"Certificate/Key Files Hardcoded inside the App.","files":[{"file_path":"assets/upload.jks"},{"file_path":"res/raw/pin.cer"},{"file_path":"res/raw/isrg_root_x1.pem"},{"file_path":"assets/update_signing.pub"},{"file_path":"res/raw/trust.jks"}]}],
+            "network_security":{"network_findings":[{"scope":["192.168.1.10"],"description":"Domain config is insecurely configured to permit clear text traffic to these domains in scope.","severity":"high"},
+              {"scope":["payments.example.com","api.example.com"],"description":"Domain config is insecurely configured to permit clear text traffic to these domains in scope.","severity":"high"}]},
             "binary_analysis":[{"name":"lib/arm64-v8a/libx.so","nx":{"is_nx":false,"severity":"high","description":"The binary does not have NX bit set"}}],
             "certificate_analysis":{"certificate_findings":[["high","Application is signed with a debug certificate","Signed Application"]]}}"""
         val found = MobSfAdapter.normalize(report, base)
@@ -56,6 +58,15 @@ fun main() {
         check(keystore.ruleId == "mobsf_file_private_key_or_keystore" && keystore.severity == Severity.SEV2) { "${keystore.ruleId} ${keystore.severity}" }
         val pin = found.single { it.location.file == "mobsf/apk/res/raw/pin.cer" }
         check(pin.ruleId == "mobsf_file_certificate" && pin.severity == Severity.SEV4) { "${pin.ruleId} ${pin.severity}" }
+        // A bundled CA certificate (.pem), a public key and a truststore are not keys to rotate: none blocks for good.
+        val pem = found.single { it.location.file == "mobsf/apk/res/raw/isrg_root_x1.pem" }
+        check(pem.ruleId == "mobsf_file_pem_or_certificate" && pem.severity == Severity.SEV3) { "${pem.ruleId} ${pem.severity}" }
+        check(found.single { it.location.file == "mobsf/apk/assets/update_signing.pub" }.severity == Severity.SEV4)
+        check(found.single { it.location.file == "mobsf/apk/res/raw/trust.jks" }.ruleId == "mobsf_file_truststore")
+        check(listOf(pem.ruleId, "mobsf_file_truststore").none { CredentialRules.isCommittedCredential(Scanner.MOBSF, it) })
+        // Each cleartext domain set is its own finding, naming its domains.
+        val cleartext = found.filter { it.message.contains("clear text") }
+        check(cleartext.size == 2 && cleartext.any { "192.168.1.10" in it.message } && cleartext.any { "api.example.com, payments.example.com" in it.message }) { cleartext.map { it.message } }
         val nx = found.single { it.ruleId == "nx" }
         check(nx.location.file == "mobsf/apk/lib/arm64-v8a/libx.so") { nx.location.file }
         // Certificate findings describe Assay's throwaway signing key, not the app's, so they are not read.

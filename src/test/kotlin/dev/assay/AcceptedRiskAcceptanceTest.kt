@@ -199,6 +199,15 @@ fun main() {
         val evaluated = AcceptedRisk.evaluate(marked, two, today)
         check(evaluated.accepted.size == 1) { "only the marked key is covered" }
         check(two.count { f -> evaluated.accepted.none { it.fingerprint == f.fingerprint } } == 1) { "the new key still blocks" }
+        // A keystore matched by name is bound to the whole file: a different keystore at the same path is a new finding.
+        val ks = Files.createDirectories(repo.resolve("keystore")).resolve("debug.jks")
+        val header = ByteArray(64) { 0x30 }
+        Files.write(ks, header + ByteArray(200) { 1 })
+        val ksSarif = """{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"gitleaks","rules":[]}},"results":[{"ruleId":"assay-committed-debug-keystore","message":{"text":"assay-committed-debug-keystore has detected secret for file keystore/debug.jks."},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"keystore/debug.jks"},"region":{"startLine":1,"endLine":1,"snippet":{"text":"REDACTED"}}}}]}]}]}"""
+        val ks1 = GitleaksAdapter.normalize(ksSarif, repo).single()
+        Files.write(ks, header + ByteArray(200) { 2 })
+        val ks2 = GitleaksAdapter.normalize(ksSarif, repo).single()
+        check(ks1.fingerprint != ks2.fingerprint) { "a different keystore with the same first bytes must be a new finding" }
         // The published context round-trips, so the fingerprint survives canonical decoding.
         check(Sarif.decodeCanonical(Sarif.encode(listOf(second))).single().fingerprint == second.fingerprint)
         // A line that cannot be read never matches an acceptance.

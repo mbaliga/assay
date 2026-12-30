@@ -64,7 +64,8 @@ paths = [
 
 # A truststore (.bks, or a keystore named trust...) usually holds only public certificates for pinning, and a
 # team's shared debug keystore signs only debug builds. Either may still hold a private key, so each blocks until a
-# person marks it not a secret, with a reason.
+# person marks it not a secret, with a reason. Even a file named debug.keystore is reported this way, since anyone
+# can put a real key under that name; the mark is bound to the whole file, so a different file there blocks again.
 [[rules]]
 id = "assay-committed-truststore"
 description = "A truststore file (.bks, or a keystore named trust...) is committed to the repository."
@@ -78,13 +79,12 @@ paths = [
 
 [[rules]]
 id = "assay-committed-debug-keystore"
-description = "A debug keystore other than the generated one is committed to the repository."
+description = "A debug keystore (debug.keystore, or a keystore named ...debug...) is committed to the repository."
 path = '''(?i)(?:^|/)[^/]*debug[^/]*\.(?:jks|keystore|p12|pfx)$'''
 
 [[rules.allowlists]]
-description = "Assay: the generated debug keystore, and keystores in test source sets"
+description = "Assay: keystores in test source sets"
 paths = [
-    '''(?i)(?:^|/)debug\.keystore$''',
     '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
 ]
 

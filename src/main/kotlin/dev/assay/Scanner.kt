@@ -130,7 +130,10 @@ object GitleaksAdapter : ExternalScannerAdapter {
 
     fun bindToValue(finding: Finding, sourceRoot: Path): Finding {
         val lines = readLines(sourceRoot, finding.location)
-        val digest = lines?.let { Fingerprints.sha256(it.toByteArray(Charsets.ISO_8859_1)) }
+        // A committed keystore is matched by its name alone and is binary: its first "line" is a fixed header for any
+        // key, so a mark is bound to the whole file instead.
+        val wholeFile = if (finding.ruleId.startsWith("assay-committed-")) fileDigest(sourceRoot, finding.location.file) else null
+        val digest = wholeFile ?: lines?.let { Fingerprints.sha256(it.toByteArray(Charsets.ISO_8859_1)) }
             ?: ("unread-" + java.util.UUID.randomUUID().toString().replace("-", ""))
         // Gitleaks' snippet is redacted, so whether a JWT is a Supabase anon key is read from the line on disk. The
         // line itself never leaves this function; only the rule id changes.
@@ -141,6 +144,14 @@ object GitleaksAdapter : ExternalScannerAdapter {
             securitySeverity = finding.securitySeverity, properties = finding.properties,
         )
     }
+
+    private fun fileDigest(sourceRoot: Path, relative: String): String? = runCatching {
+        val root = sourceRoot.toAbsolutePath().normalize()
+        val file = root.resolve(relative).normalize()
+        if (!file.startsWith(root) || !Files.isRegularFile(file, java.nio.file.LinkOption.NOFOLLOW_LINKS)) return@runCatching null
+        if (Files.size(file) > 50L * 1024 * 1024) return@runCatching null
+        Fingerprints.sha256(Files.readAllBytes(file))
+    }.getOrNull()
 
     private fun readLines(sourceRoot: Path, location: Location): String? = runCatching {
         val root = sourceRoot.toAbsolutePath().normalize()
