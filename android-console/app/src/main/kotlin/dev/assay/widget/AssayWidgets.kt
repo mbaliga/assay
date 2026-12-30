@@ -132,7 +132,7 @@ object AssayWidgets {
             f.title(c.getString(if (notReady.isNotEmpty()) R.string.w_not_ready else if (notChecked.isNotEmpty()) R.string.w_not_checked else R.string.w_was_ready))
             if (!shown) f.body(if (notReady.isNotEmpty()) c.getString(R.string.w_n_blocking, notReady[0].blocking) else c.getString(R.string.w_check_again))
         } else {
-            f.title(lines[0])
+            f.title(lines[0]).figure()
             if (!shown) lines.drop(1).forEach { f.row(line(it)) }
         }
         if (shown) {
@@ -151,7 +151,7 @@ object AssayWidgets {
             if (readAt.isEmpty()) return unread(c, R.string.w_needs, R.drawable.w_list)
             return message(c, R.string.w_needs, R.string.w_nothing, R.string.w_nothing_body, R.drawable.w_list, WidgetOpen.BENCH).asOf(time(c, readAt.min()))
         }
-        val f = Face().label(c.getString(R.string.w_needs)).title(c.resources.getQuantityString(R.plurals.w_things, needs.size, needs.size))
+        val f = Face().label(c.getString(R.string.w_needs)).title(c.resources.getQuantityString(R.plurals.w_things, needs.size, needs.size)).figure()
             .glyph(R.drawable.w_list).asOf(time(c, readAt.minOrNull() ?: 0)).tap(open(c, WidgetOpen.BENCH))
         if (shown) needs.forEach { f.row(line(c, it.name, c.getString(needItem(it.kind)), needGlyph(it.kind))) }
         else WidgetNeed.entries.forEach { kind -> needs.count { it.kind == kind }.let { n -> if (n > 0) f.row(line(c.getString(needCount(kind), n))) } }
@@ -219,7 +219,7 @@ object AssayWidgets {
             if (compared.any { it.resolved == null }) c.getString(R.string.w_resolved_unknown) else c.getString(R.string.w_n_resolved, compared.sumOf { it.resolved!! }),
             if (left > 0) c.resources.getQuantityString(R.plurals.w_not_compared, left, left) else null,
         )
-        return Face().label(c.getString(R.string.w_changed_top)).title(c.getString(R.string.w_n_new, compared.sumOf { it.fresh!! })).body(body.joinToString("\n"))
+        return Face().label(c.getString(R.string.w_changed_top)).title(c.getString(R.string.w_n_new, compared.sumOf { it.fresh!! })).figure().body(body.joinToString("\n"))
             .glyph(R.drawable.w_diamond).asOf(time(c, compared.minOf { it.checkedAt })).tap(open(c, WidgetOpen.CHANGES))
     }
 
@@ -231,7 +231,7 @@ object AssayWidgets {
         // Running first, then waiting; with neither, "0 running" is the news and the finished ones follow.
         val lead = by.first().takeIf { it.first == RunDisplay.RUNNING || it.first == RunDisplay.QUEUED }
         val moving = lead?.second ?: apps
-        val f = Face().label(c.getString(R.string.w_audits)).title(c.getString(runCount(lead?.first ?: RunDisplay.RUNNING), lead?.second?.size ?: 0))
+        val f = Face().label(c.getString(R.string.w_audits)).title(c.getString(runCount(lead?.first ?: RunDisplay.RUNNING), lead?.second?.size ?: 0)).figure()
             .glyph(if (lead == null) R.drawable.w_clock else runGlyph(lead.first)).asOf(time(c, moving.minOf { it.runAt })).tap(open(c, WidgetOpen.RUNS))
         if (shown) by.forEach { (run, some) -> some.forEach { f.row(line(c, it.name, c.getString(runItem(run)), runGlyph(run))) } }
         else by.filter { it != lead }.forEach { (run, some) -> f.row(line(c.getString(runCount(run), some.size))) }
@@ -268,7 +268,7 @@ object AssayWidgets {
     }
 
     /** Three ways in. Each only opens a screen. */
-    fun quick(c: Context): Face = Face().label(c.getString(R.string.w_quick)).title(c.getString(R.string.app_name)).glyph(R.drawable.w_mark).tap(open(c, WidgetOpen.BENCH))
+    fun quick(c: Context): Face = Face().label(c.getString(R.string.app_name)).glyph(R.drawable.w_mark).tap(open(c, WidgetOpen.BENCH))
         .pad(Face.Pad(R.drawable.w_scan, c.getString(R.string.w_scan), true, open(c, WidgetOpen.SCAN)))
         .pad(Face.Pad(R.drawable.w_play, c.getString(R.string.w_new_audit), open(c, WidgetOpen.RUNS)))
         .pad(Face.Pad(R.drawable.w_list, c.getString(R.string.w_results), open(c, WidgetOpen.RELEASE)))
