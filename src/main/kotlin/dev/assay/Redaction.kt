@@ -23,6 +23,21 @@ object Redaction {
     private fun looksRandom(value: String) = value.any(Char::isDigit) && value.any(Char::isLetter) && !value.startsWith("REDACTED") &&
         !value.split('_', '.', '/', ':', '-').filter { it.isNotEmpty() }.all { wordPart.matches(it) }
 
+    // A strongly named secret (a password, an admin, master, server or service-role key) assigned a quoted value: the
+    // value is redacted whatever it looks like, words included (CorrectPurpleMasterKey, blue-river-...).
+    private val strongNamed = Regex(
+        "(?i)([A-Za-z0-9_.-]{0,30}(?:secret|password|passwd|passphrase|(?:admin|master|server|root)[_.-]?(?:key|secret|token)|service[_.-]?role)[A-Za-z0-9_.-]{0,30})" +
+            "([\"']?\\s*[:=]\\s*)([\"'])([^\"'\\\\\\n]{3,200})\\3",
+    )
+    // A fallback value after a key-like name on the same line: storePassword = System.getenv("X") ?: "...",
+    // getProperty("x", "..."), .ifEmpty { "..." }.
+    private val fallback = Regex(
+        "(?i)((?:key|secret|token|passw|pwd)[A-Za-z0-9_]*[^\\n\"']{0,120}?(?:\"[^\"\\n]{0,60}\"[^\\n\"']{0,40}?)?" +
+            "(?:\\?:|\\|\\||getOrElse\\(|orElse\\(|getOrDefault\\([^,\\n]*,|getProperty\\([^,\\n]*,|ifEmpty\\s*\\{)\\s*\\{?\\s*)([\"'])([^\"'\\\\\\n]{3,200})\\2",
+    )
+    // A password in a URL's user part: scheme://user:password@host.
+    private val urlPassword = Regex("([A-Za-z][A-Za-z0-9+.-]{1,20}://[^\\s:/@\"'\\\\]{1,64}:)([^\\s@/\"'\\\\]{1,128})(@)")
+
     // Groovy's call style: storePassword "x" / keyPassword 'x'.
     private val groovyCall = Regex("(?i)($keyName)\\s+(['\"])([^'\"\\\\\\n]{3,200}?)\\2")
     private val standalone = listOf(
@@ -60,6 +75,17 @@ object Redaction {
         result = groovyCall.replace(result) { match ->
             if (match.groups[3]?.value.orEmpty().startsWith("[REDACTED")) match.value else "${match.groups[1]?.value ?: "credential"} [REDACTED]"
         }
+        result = strongNamed.replace(result) { match ->
+            if (match.groupValues[4].startsWith("[REDACTED")) match.value
+            else match.groupValues[1] + match.groupValues[2] + match.groupValues[3] + "[REDACTED]" + match.groupValues[3]
+        }
+        result = fallback.replace(result) { match ->
+            if (match.groupValues[3].startsWith("[REDACTED")) match.value
+            else match.groupValues[1] + match.groupValues[2] + "[REDACTED]" + match.groupValues[2]
+        }
+        result = urlPassword.replace(result) { match ->
+            if (match.groupValues[2].startsWith("[REDACTED")) match.value else match.groupValues[1] + "[REDACTED]" + match.groupValues[3]
+        }
         result = keyedRandom.replace(result) { match ->
             if (looksRandom(match.groupValues[3])) match.groupValues[1] + match.groupValues[2] + "[REDACTED]" else match.value
         }
@@ -94,7 +120,10 @@ object Redaction {
 
     fun containsSecret(text: String): Boolean =
         assignment.findAll(text).any { !it.value.contains("[REDACTED") } || groovyCall.containsMatchIn(text) ||
-            keyedRandom.findAll(text).any { looksRandom(it.groupValues[3]) } || standalone.any { it.containsMatchIn(text) }
+            keyedRandom.findAll(text).any { looksRandom(it.groupValues[3]) } || standalone.any { it.containsMatchIn(text) } ||
+            strongNamed.findAll(text).any { !it.groupValues[4].startsWith("[REDACTED") } ||
+            fallback.findAll(text).any { !it.groupValues[3].startsWith("[REDACTED") } ||
+            urlPassword.findAll(text).any { !it.groupValues[2].startsWith("[REDACTED") }
 }
 
 /**

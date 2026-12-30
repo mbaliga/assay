@@ -270,6 +270,18 @@ fun main() {
         listOf("const val KEY_ALIAS = \"MyAppMasterKeyAlias\"", "val tokenPath = \"api/v1/auth/refresh-token\"").forEach {
             check(Redaction.sanitize(it) == it) { "a name was redacted: ${Redaction.sanitize(it)}" }
         }
+        // A signing fallback, a word-built admin key and a URL password are redacted in what is published.
+        listOf(
+            "storePassword = System.getenv(\"KS_PASSWORD\") ?: \"d9CBoDoy2C\"" to "d9CBoDoy2C",
+            "val MASTER_KEY = \"CorrectPurpleMasterKey\"" to "CorrectPurpleMasterKey",
+            "val secretKey = \"blue-qwyvtv-river-hdkmr\"" to "blue-qwyvtv-river-hdkmr",
+            "val base = \"https://admin:hunter2pass@api.example.com/\"" to "hunter2pass",
+        ).forEach { (line, value) ->
+            val out = Redaction.sanitize(line)
+            check(!out.contains(value)) { "not redacted: $out" }
+            check(!Redaction.containsSecret(out)) { out }
+        }
+        Json.parse(Redaction.sanitize("{\"a\":\"storePassword = System.getenv(\\\"X\\\") ?: \\\"pw123\\\"\",\"masterKey\":\"abc def\"}"))
         // What goes to a model also loses a random value with no key name near it, or one passed to a setter.
         val uuid = "6398cca5-3546-4492-9812-398be8fd52ab"
         listOf("sdk.setApiKey(\"$hex\")", "WeatherSdk.init(this, \"$hex\")", "return \"$uuid\"").forEach { line ->

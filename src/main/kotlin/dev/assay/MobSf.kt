@@ -88,8 +88,11 @@ object MobSfNormalizer {
         val ruleId = keyPath.lastOrNull { it.toIntOrNull() == null && it != "findings" } ?: "mobsf-code-finding"
         val message = listOf("description", "title").firstNotNullOfOrNull { metadata.stringOrNull(it) }?.takeIf { it.isNotBlank() } ?: ruleId
         val places: List<Pair<String, Int>> = when (val files = value.value("files")) {
-            is JsonValue.Obj -> files.values.toSortedMap().map { (path, lines) ->
-                normalizePath(path, section, sourceRoot) to (FIRST_NUMBER.find(lines.stringOrNull().orEmpty())?.value?.toIntOrNull()?.coerceAtLeast(1) ?: 1)
+            // One finding per line MobSF names ("41,58"), so each instance is accepted on its own.
+            is JsonValue.Obj -> files.values.toSortedMap().flatMap { (path, lines) ->
+                val file = normalizePath(path, section, sourceRoot)
+                FIRST_NUMBER.findAll(lines.stringOrNull().orEmpty()).mapNotNull { it.value.toIntOrNull()?.coerceAtLeast(1) }
+                    .distinct().take(200).toList().ifEmpty { listOf(1) }.map { file to it }
             }
             is JsonValue.Arr -> files.values.mapNotNull { it.stringOrNull() }.map { normalizePath(it, section, sourceRoot) to 1 }
             else -> emptyList()
@@ -200,7 +203,10 @@ object MobSfNormalizer {
             ruleId = ruleId,
             message = Redaction.sanitize(message),
             location = Location(file, line),
-            context = Redaction.sanitize(message),
+            // MobSF gives no code text, only a decompiled file and line, so a code finding's identity keeps its line:
+            // a second instance of the same rule in the same class is a new finding, and an acceptance covers only the
+            // line it was made for (a rebuild that moves the code makes it a new finding, which blocks again).
+            context = Redaction.sanitize(if (section == "code_analysis") "$message @ line $line" else message),
             level = when (severityLabel) {
                 "critical", "high" -> SarifLevel.ERROR
                 "warning", "medium" -> SarifLevel.WARNING

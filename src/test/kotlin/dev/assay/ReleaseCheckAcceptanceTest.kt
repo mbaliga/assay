@@ -51,7 +51,7 @@ fun main() {
             "certificate_analysis":{"certificate_findings":[["high","Application is signed with a debug certificate","Signed Application"]]}}"""
         val found = MobSfAdapter.normalize(report, base)
         val code = found.filter { it.ruleId == "android_webview_ignore_ssl" }
-        check(code.map { it.location.file to it.location.startLine }.toSet() == setOf("com/example/net/Web.java" to 41, "com/example/net/Other.java" to 7)) { code.map { it.location }.toString() }
+        check(code.map { it.location.file to it.location.startLine }.toSet() == setOf("com/example/net/Web.java" to 41, "com/example/net/Web.java" to 58, "com/example/net/Other.java" to 7)) { code.map { it.location }.toString() }
         check(code.all { it.severity == Severity.SEV2 })
         check(found.none { it.ruleId == "metadata" || it.ruleId == "findings" || it.ruleId == "summary" }) { found.map { it.ruleId }.toString() }
         val keystore = found.single { it.location.file == "mobsf/apk/assets/upload.jks" }

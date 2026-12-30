@@ -526,3 +526,19 @@ description = "Assay: test source sets (low-confidence rule only)"
 paths = [
     '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
 ]
+
+# A password in a URL's user part: https://user:password@host, mqtt://..., jdbc:...://... Nothing else names it, so
+# no other rule finds it. A placeholder (password, ***, ${VAR}, <pass>, %s) is left out.
+[[rules]]
+id = "assay-url-credentials"
+description = "A user name and password written into a URL."
+regex = '''(?i)\b[a-z][a-z0-9+.-]{1,20}://[^\s:/@"'\\]{1,64}:([^\s@/"'\\]{3,128})@[A-Za-z0-9._-]+'''
+keywords = ["://"]
+[[rules.allowlists]]
+description = "Assay: a placeholder, not a password"
+regexes = ['''^(?i:password|passwd|pass|pwd|secret|changeme|\*+|x+|\.+)$|^\$|^<[^>]*>$|^%s$|^\{[^}]*\}$''']
+[[rules.allowlists]]
+description = "Assay: test source sets (low-confidence rule only)"
+paths = [
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)[A-Za-z0-9]*/''',
+]
