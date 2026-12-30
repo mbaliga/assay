@@ -209,8 +209,8 @@ Recommended form answers:
 - **Hand-off text.** The two share buttons open Android's chooser with a short line naming
   the repository and run state; nothing else leaves the app by sharing.
 - **Third-party workflow reference.** The workflow the app proposes calls reusable workflows
-  in `mbaliga/assay` at the pinned commit `0571b747da9eb7ae1216e3de23f2e5b3448dc90a` (engine
-  1.22.0, PR #39; re-pin `ASSAY_REF` to its merge commit after
+  in `mbaliga/assay` at the pinned commit `d72aaca35ae2995735cd718fa8c3c3d4e1672860` (engine
+  1.23.0, PR #39; re-pin `ASSAY_REF` to its merge commit after
   merging; results from an older engine read Not checked and offer "Update the workflow"), and
   carries a weekly schedule. **OWNER CHECK:** that repository must be public for the
   workflow to run in other people's repositories (it is not stated in this repo), and the
