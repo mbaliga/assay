@@ -3180,6 +3180,74 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
+                  "uri": "kotlin-fixture/PendingIntents.java"
+                },
+                "region": {
+                  "endLine": 11,
+                  "snippet": {
+                    "text": "        return PendingIntent.getActivity(ctx, 0, new Intent(Intent.ACTION_VIEW, Uri.parse(\"https://x\")), PendingIntent.FLAG_MUTABLE); // finding"
+                  },
+                  "startLine": 11
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A mutable PendingIntent wraps an implicit Intent; the app that receives it can redirect it to your private components. Use an explicit Intent or FLAG_IMMUTABLE."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "e96e0dce4d696086cdb080dcb95cef808a312f37d395c17232377fd21693de4d"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.java.pending-intent-mutable-implicit",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.java.pending-intent-mutable-implicit"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/PendingIntents.java"
+                },
+                "region": {
+                  "endLine": 16,
+                  "snippet": {
+                    "text": "        return PendingIntent.getBroadcast(ctx, 0, i, PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT); // finding"
+                  },
+                  "startLine": 16
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A mutable PendingIntent wraps an implicit Intent; the app that receives it can redirect it to your private components. Use an explicit Intent or FLAG_IMMUTABLE."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "5f812447040f510f705f285f4cec67ea088292a1f492a19953a4c3cace900871"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.java.pending-intent-mutable-implicit",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.java.pending-intent-mutable-implicit"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
                   "uri": "kotlin-fixture/InsecureJava.java"
                 },
                 "region": {
@@ -3741,6 +3809,142 @@
           },
           "partialFingerprints": {
             "assayFingerprint/v1": "373f400a894fee28fd129fe4f2e7ca75b8deabcc6dce058fac786d7cbfd8f902"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.pending-intent-mutable-implicit",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.pending-intent-mutable-implicit"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/PendingIntents.kt"
+                },
+                "region": {
+                  "endLine": 12,
+                  "snippet": {
+                    "text": "    fun action() = PendingIntent.getBroadcast(ctx, 0, Intent(\"com.ex.REPLY\"), PendingIntent.FLAG_MUTABLE) // finding"
+                  },
+                  "startLine": 12
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A mutable PendingIntent wraps an implicit Intent; the app that receives it can redirect it to your private components. Use an explicit Intent or FLAG_IMMUTABLE."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "b8b0c5c66bd35ccd0e5ea674bda4ecf946450ba75eef0cdd0ef843b040493861"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.pending-intent-mutable-implicit",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.pending-intent-mutable-implicit"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/PendingIntents.kt"
+                },
+                "region": {
+                  "endLine": 15,
+                  "snippet": {
+                    "text": "        return PendingIntent.getBroadcast(ctx, 0, i, PendingIntent.FLAG_MUTABLE) // finding"
+                  },
+                  "startLine": 15
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A mutable PendingIntent wraps an implicit Intent; the app that receives it can redirect it to your private components. Use an explicit Intent or FLAG_IMMUTABLE."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "56d2e0027a68229fdd251c0bdf5cba26f902ef44cb8022e51924b5e37c7e13e9"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.pending-intent-mutable-implicit",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.pending-intent-mutable-implicit"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/PendingIntents.kt"
+                },
+                "region": {
+                  "endLine": 17,
+                  "snippet": {
+                    "text": "    fun withUri() = PendingIntent.getActivity(ctx, 0, Intent(Intent.ACTION_VIEW, Uri.parse(\"https://x\")), PendingIntent.FLAG_MUTABLE) // finding"
+                  },
+                  "startLine": 17
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A mutable PendingIntent wraps an implicit Intent; the app that receives it can redirect it to your private components. Use an explicit Intent or FLAG_IMMUTABLE."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "71c0b149531db064cc976bb42079c38b230ccdb9b226d7807ea3d52e38e4bfaa"
+          },
+          "properties": {
+            "assay.severityMappingVersion": "sev-map-v1",
+            "assaySeverity": "SEV2",
+            "originatingScanner": "semgrep",
+            "precision": "very-high",
+            "ruleId": "assay.android.kotlin.pending-intent-mutable-implicit",
+            "scannerName": "Semgrep"
+          },
+          "ruleId": "assay.android.kotlin.pending-intent-mutable-implicit"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "kotlin-fixture/PendingIntents.kt"
+                },
+                "region": {
+                  "endLine": 18,
+                  "snippet": {
+                    "text": "    fun bareFlag() = PendingIntent.getBroadcast(ctx, 0, Intent(\"com.ex.REPLY\"), FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) // finding"
+                  },
+                  "startLine": 18
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "A mutable PendingIntent wraps an implicit Intent; the app that receives it can redirect it to your private components. Use an explicit Intent or FLAG_IMMUTABLE."
+          },
+          "partialFingerprints": {
+            "assayFingerprint/v1": "ad0dafc91dcd41b1d72a4e2eb70d9878a6cfdb00a7b94ddb2ff48897492325b9"
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
