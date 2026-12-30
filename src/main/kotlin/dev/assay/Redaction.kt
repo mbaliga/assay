@@ -99,8 +99,19 @@ object Redaction {
 
     private val algorithmName = Regex("^[A-Za-z0-9]*[Ww]ith(?:Hmac|RSA|SHA|ECDSA)[A-Za-z0-9]*$|^Hmac(?:SHA|MD)[0-9]{1,3}$|^Android(?:KeyStore|OpenSSL)$|^[A-Z0-9]{2,10}/[A-Z0-9]{2,6}/[A-Za-z0-9-]{4,40}$")
 
+    // A password passed by position (JavaMail, an FTP login, KeyStore.load) or under a PIN name: word-like values
+    // (Sunshine2024) that neither the names above nor the random-looking test would catch.
+    private val positional = Regex(
+        "((?:PasswordAuthentication\\(|\\.login\\(|\\.load\\()\\s*[^,()\\n]{1,80},\\s*|\\.connect\\(\\s*[^,()\\n]{1,80},\\s*(?:[^,()\\n]{1,20},\\s*)?[^,()\\n]{1,80},\\s*)\"([^\"\\n]{3,200})\"",
+    )
+    private val pinNamed = Regex(
+        "((?:^|[^A-Za-z0-9])(?:[A-Za-z0-9_]*_PIN|PIN|[A-Za-z0-9_]*[a-z0-9]Pin|pin)(?:_[A-Za-z0-9_]*|[A-Z][a-z][A-Za-z0-9]*)?\\s*(?::\\s*String\\??\\s*)?=\\s*)\"([^\"\\n]{3,200})\"",
+    )
+
     /** [sanitize], then every random-looking quoted value: for text that is sent to a model. */
-    fun forModel(text: String): String = quotedRandom.replace(sanitize(text)) { match ->
+    fun forModel(text: String): String = quotedRandom.replace(
+        pinNamed.replace(positional.replace(sanitize(text)) { it.groupValues[1] + "\"[REDACTED]\"" }) { it.groupValues[1] + "\"[REDACTED]\"" },
+    ) { match ->
         val value = match.groupValues[2]
         if (algorithmName.containsMatchIn(value)) {
             match.value

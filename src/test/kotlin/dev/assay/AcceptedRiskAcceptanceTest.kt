@@ -167,6 +167,32 @@ fun main() {
         rejects(file(entry(fpA).replace("}", ",\"notASecret\":\"yes\"}")), "true or false")
     }
 
+    test("an accepted code finding ends when the code around it changes, such as a guard removed, but not when it moves") {
+        val repo = Files.createTempDirectory("assay-around")
+        val file = Files.createDirectories(repo.resolve("app/src/main/java")).resolve("Web.kt")
+        val rule = "assay.android.kotlin.webview-ssl-error-proceed"
+        fun sarif(line: Int) = """{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"Semgrep OSS","rules":[{"id":"$rule","defaultConfiguration":{"level":"error"}}]}},"results":[{"ruleId":"$rule","level":"error","message":{"text":"proceed() ignores the TLS error"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"app/src/main/java/Web.kt"},"region":{"startLine":$line,"endLine":$line,"snippet":{"text":"handler?.proceed()"}}}}]}]}]}"""
+        val guarded = "class C : WebViewClient() {\n    override fun onReceivedSslError(v: WebView?, handler: SslErrorHandler?, e: SslError?) {\n" +
+            "        if (BuildConfig.DEBUG && e?.url?.startsWith(\"https://10.0.2.2\") == true) {\n            handler?.proceed()\n        } else {\n            handler?.cancel()\n        }\n    }\n}\n"
+        val filler = (1..12).joinToString("") { "import a.b.C$it\n" }
+        Files.writeString(file, filler + guarded)
+        val first = SemgrepAdapter.normalize(sarif(16), repo).single()
+        check(first.context.startsWith("handler?.proceed() [around ")) { first.context }
+        val accepted = AcceptedRiskFile.parse(file(entry(first.fingerprint, reason = "Only proceeds for the emulator dev server in debug builds")))
+        check(AcceptedRisk.evaluate(accepted, listOf(first), today).accepted.size == 1)
+        // Moved down by unrelated lines far above, and re-indented: the same finding, still accepted.
+        Files.writeString(file, (1..20).joinToString("") { "// header $it\n" } + filler + guarded.replace("    ", "  "))
+        val moved = SemgrepAdapter.normalize(sarif(36), repo).single()
+        check(moved.fingerprint == first.fingerprint) { "moving the code must keep the finding" }
+        // The guard and the cancel() removed around the same line: a new finding, and the acceptance no longer covers it.
+        Files.writeString(file, filler + "class C : WebViewClient() {\n    override fun onReceivedSslError(v: WebView?, handler: SslErrorHandler?, e: SslError?) {\n        handler?.proceed()\n    }\n}\n")
+        val unguarded = SemgrepAdapter.normalize(sarif(15), repo).single()
+        check(unguarded.fingerprint != first.fingerprint) { "removing the guard must end the acceptance" }
+        val result = AcceptedRisk.evaluate(accepted, listOf(unguarded), today)
+        check(result.accepted.isEmpty() && result.unmatched.size == 1) { result.toString() }
+        check(unguarded.severity == Severity.SEV2) { "and it blocks again" }
+    }
+
     test("a not-a-secret mark is tied to the value: a different key on the same line is a new, unaccepted finding") {
         val repo = Files.createTempDirectory("assay-value")
         val file = Files.createDirectories(repo.resolve("app/src/main")).resolve("Config.kt")

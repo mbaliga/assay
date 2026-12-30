@@ -271,7 +271,43 @@ object SemgrepAdapter : ExternalScannerAdapter {
         )
     }
 
-    override fun normalize(raw: String, sourceRoot: Path): List<Finding> = Sarif.decode(scanner, raw, sourceRoot)
+    override fun normalize(raw: String, sourceRoot: Path): List<Finding> =
+        Sarif.merge(Sarif.decodeUnmerged(scanner, raw, sourceRoot).map { bindToSurroundings(it, sourceRoot) })
+
+    /**
+     * A code finding's identity includes the code around it, not only the matched line. Whether `handler.proceed()` or
+     * `isDebuggable = true` is safe often depends on a guard a few lines up (an `if (BuildConfig.DEBUG)`, the block it
+     * sits in), so an acceptance must end when that code changes. The window is the [BEFORE] lines above the match
+     * and [AFTER] below it, compared with indentation and blank lines removed, so moving the code keeps it the same
+     * finding. Any edit inside the window ends an acceptance; the person accepts it again if it still holds.
+     */
+    fun bindToSurroundings(finding: Finding, sourceRoot: Path): Finding {
+        val window = SourceLines.window(sourceRoot, finding.location, BEFORE, AFTER) ?: return finding
+        val digest = Fingerprints.sha256(window.toByteArray(Charsets.UTF_8))
+        return Finding(
+            scanner = finding.scanner, ruleId = finding.ruleId, message = finding.message, location = finding.location,
+            context = "${finding.context} [around ${digest.take(32)}]", level = finding.level,
+            securitySeverity = finding.securitySeverity, properties = finding.properties,
+        )
+    }
+
+    const val BEFORE = 10
+    const val AFTER = 5
+}
+
+/** Reads lines of a scanned file, never outside the source root and never through a link. */
+object SourceLines {
+    fun window(sourceRoot: Path, location: Location, before: Int, after: Int): String? = runCatching {
+        val root = sourceRoot.toAbsolutePath().normalize()
+        val file = root.resolve(location.file).normalize()
+        if (!file.startsWith(root) || !Files.isRegularFile(file, java.nio.file.LinkOption.NOFOLLOW_LINKS)) return@runCatching null
+        if (Files.size(file) > 50L * 1024 * 1024) return@runCatching null
+        val lines = Files.readAllBytes(file).toString(Charsets.UTF_8).split('\n')
+        if (location.startLine < 1 || location.startLine > lines.size) return@runCatching null
+        val from = (location.startLine - 1 - before).coerceAtLeast(0)
+        val to = (maxOf(location.endLine, location.startLine) + after).coerceAtMost(lines.size)
+        lines.subList(from, to).map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n")
+    }.getOrNull()
 }
 
 object OsvAdapter : ExternalScannerAdapter {

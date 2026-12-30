@@ -297,6 +297,26 @@ paths = [
 # A key-named value written plainly (const val API_KEY = "...", apiKey=... in gradle.properties). Gitleaks' own generic
 # rule asks for more randomness than a 32-character hex key (NewsAPI, TMDB, OpenWeatherMap) often has, so about one such
 # key in six slipped past it. The value must hold a digit, so a constant name or a placeholder word is not matched.
+# A short key (8 to 15 characters, such as OMDb's 8 hex characters) under an explicit key name. Longer keys are left to
+# the rules above; a value of letters only or digits only is a name or a number, not a key.
+[[rules]]
+id = "assay-android-short-key"
+description = "A short key of letters and digits under an api key, access key, client secret or token name."
+regex = '''(?i)(?:\b[a-z0-9_.]*(?:api[_-]?key|app[_-]?key|access[_-]?key|secret[_-]?key|client[_-]?secret|api[_-]?secret|api[_-]?token|access[_-]?token|auth[_-]?token)[a-z0-9_.]*(?:["']?\]?\s*(?::\s*String\??\s*)?(?:=|:|=>)\s*|["']\s*\bto\b\s*)|@Query\(\s*"[^"\n]*(?:key|token|secret)[^"\n]*"\s*\)\s*[a-z_][a-z0-9_]*\s*:\s*String\??\s*=\s*)["']([A-Za-z0-9_-]{8,15})["']'''
+entropy = 2.0
+keywords = ["key", "token", "secret"]
+[[rules.allowlists]]
+description = "Assay: letters only or digits only is a name or a number, not a key"
+regexes = ['''^[^0-9]*$|^[^A-Za-z]*$''']
+[[rules.allowlists]]
+description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
+regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+[[rules.allowlists]]
+description = "Assay: test source sets (low-confidence rule only)"
+paths = [
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+]
+
 [[rules]]
 id = "assay-android-key-assignment"
 description = "A key, secret or token assigned a random value with a digit in it."
@@ -370,19 +390,31 @@ paths = [
 # 8 to 20 characters), so Gitleaks' generic rule, which wants more randomness, missed some 16-character ones.
 [[rules]]
 id = "assay-android-password-assignment"
-description = "A password assigned a value that is not a plain word."
-regex = '''(?i)\b[a-z0-9_.]*(?:passw(?:or)?d|passphrase|pwd)[a-z0-9_.]*["']?\s*(?::\s*String\??\s*)?[:=]\s*["']([^"'\s$\\]{8,64})["']'''
-entropy = 2.8
+description = "A password assigned a value that is not a name or placeholder."
+regex = '''(?i)(?:\b[a-z0-9_.]*(?:passw(?:or)?d|passphrase|pwd)[a-z0-9_.]*(?:["']?\]?\s*(?::\s*String\??\s*)?(?:={1,2}|:|=>)\s*|["']\s*\bto\b\s*)|\b(?:setProperty|put|putString|addHeader|setHeader|header)\(\s*["'][^"'\n]*(?:passw(?:or)?d|passphrase|pwd)[^"'\n]*["']\s*,\s*)["']([^"'\s]{6,64})["']'''
+entropy = 2.0
 keywords = ["passw", "passphrase", "pwd"]
 [[rules.allowlists]]
 description = "Assay: a web address with no user name or password in it, not a password"
 regexes = ['''^[a-z][a-z0-9+.-]*://[^@]*$''']
 [[rules.allowlists]]
-description = "Assay: a validation pattern (a regex with a character class or a repeat count), not a password"
-regexes = ['''\[[A-Za-z0-9]-[A-Za-z0-9]|\{[0-9]+,[0-9]*\}|^\^''']
+description = "Assay: a validation pattern (a regex with a character class, a repeat count or an escape), not a password"
+regexes = ['''\[[A-Za-z0-9]-[A-Za-z0-9]|\{[0-9]+(?:,[0-9]*)?\}|^\^|\\[dwsDWS]''']
 [[rules.allowlists]]
-description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+description = "Assay: a name, route, reference or placeholder under a password name (user_password, settings/change-password, userPassword, com.example.EXTRA_PASSWORD, ${DB_PASS}, your_password), not a password. Word-like passwords (Sunshine2024) are not left out"
+regexes = [
+    '''^[/._:-]*(?:(?:[A-Za-z]+|[vV][0-9]{1,3}|\{[A-Za-z_]+\})[/._:-]+)*(?i:pass|password|passwd|passphrase|pwd|pin|pref|prefs|field|hint|label|extra|input|confirm|confirmation|reset|forgot|change|key)(?:[/._:-]+(?:[A-Za-z]+|[vV][0-9]{1,3}|\{[A-Za-z_]+\}))*[/._:-]*$''',
+    '''^[a-z]+(?:[A-Z][a-z]+)*(?:Pass(?:word|wd)?|Pwd|Pin|Pref|Field|Hint|Label|Key)(?:[A-Z][a-z]+)*$|^(?:pass(?:word|wd)?|pwd|pin|pref)(?:[A-Z][a-z]+)+$''',
+    '''^[a-z][a-z0-9]*(?:\.[A-Za-z][A-Za-z0-9_]*){2,}$''',
+    '''\$\{''',
+    '''^(?i:(?:your|my|enter|the)[_-]?(?:password|pass|pwd)(?:[_-]?here)?|x{3,}|placeholder|redacted|android|<[^>]*>)$|^\*+$|^@string/|^R\.string\.''',
+    '''^sha(?:1|256)/''',
+]
+[[rules.allowlists]]
+description = "Assay: a Kotlin, Gradle or shell string template ($name), not a password; in Java a $ is part of the value"
+condition = "AND"
+paths = ['''\.(?:kts?|gradle|groovy|sh|ya?ml)$''']
+regexes = ['''(?:^|[^\\$])\$[A-Za-z_]''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -393,19 +425,31 @@ paths = [
 # passw/pwd names miss. Case-sensitive so compass, passenger and bypass are not names.
 [[rules]]
 id = "assay-android-pass-assignment"
-description = "A password under a pass name assigned a value that is not a plain word."
-regex = '''(?:^|[^A-Za-z0-9])(?:[A-Za-z0-9_.]*(?:[a-z0-9]Pass|_PASS|_pass|\.pass)|PASS|pass|Pass)(?:[_.][A-Za-z0-9_]*|[0-9]+|[A-Z][a-z][A-Za-z0-9]*)?(?:["']?\s*(?::\s*String\??\s*)?(?:={1,2}|:|=>)\s*|["']\s*(?:,|\bto\b)\s*)["']([^"'\s$\\]{8,64})["']'''
-entropy = 2.8
-keywords = ["pass"]
+description = "A password or PIN under a pass or pin name assigned a value that is not a name or placeholder."
+regex = '''(?:^|[^A-Za-z0-9])(?:[A-Za-z0-9_.]*(?:[a-z0-9]Pass|_PASS|_pass|\.pass|[a-z0-9]Pin|_PIN|_pin)|PASS|pass|Pass|PIN|pin|Pin)(?:[_.][A-Za-z0-9_]*|[0-9]+|[A-Z][a-z][A-Za-z0-9]*)?(?:["']?\]?\s*(?::\s*String\??\s*)?(?:=|:|=>)\s*|["']\s*\bto\b\s*)["']([^"'\s]{6,64})["']'''
+entropy = 2.0
+keywords = ["pass", "pin"]
 [[rules.allowlists]]
 description = "Assay: a web address with no user name or password in it, not a password"
 regexes = ['''^[a-z][a-z0-9+.-]*://[^@]*$''']
 [[rules.allowlists]]
-description = "Assay: a validation pattern (a regex with a character class or a repeat count), not a password"
-regexes = ['''\[[A-Za-z0-9]-[A-Za-z0-9]|\{[0-9]+,[0-9]*\}|^\^''']
+description = "Assay: a validation pattern (a regex with a character class, a repeat count or an escape), not a password"
+regexes = ['''\[[A-Za-z0-9]-[A-Za-z0-9]|\{[0-9]+(?:,[0-9]*)?\}|^\^|\\[dwsDWS]''']
 [[rules.allowlists]]
-description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+description = "Assay: a name, route, reference or placeholder under a password name (user_password, settings/change-password, userPassword, com.example.EXTRA_PASSWORD, ${DB_PASS}, your_password), not a password. Word-like passwords (Sunshine2024) are not left out"
+regexes = [
+    '''^[/._:-]*(?:(?:[A-Za-z]+|[vV][0-9]{1,3}|\{[A-Za-z_]+\})[/._:-]+)*(?i:pass|password|passwd|passphrase|pwd|pin|pref|prefs|field|hint|label|extra|input|confirm|confirmation|reset|forgot|change|key)(?:[/._:-]+(?:[A-Za-z]+|[vV][0-9]{1,3}|\{[A-Za-z_]+\}))*[/._:-]*$''',
+    '''^[a-z]+(?:[A-Z][a-z]+)*(?:Pass(?:word|wd)?|Pwd|Pin|Pref|Field|Hint|Label|Key)(?:[A-Z][a-z]+)*$|^(?:pass(?:word|wd)?|pwd|pin|pref)(?:[A-Z][a-z]+)+$''',
+    '''^[a-z][a-z0-9]*(?:\.[A-Za-z][A-Za-z0-9_]*){2,}$''',
+    '''\$\{''',
+    '''^(?i:(?:your|my|enter|the)[_-]?(?:password|pass|pwd)(?:[_-]?here)?|x{3,}|placeholder|redacted|android|<[^>]*>)$|^\*+$|^@string/|^R\.string\.''',
+    '''^sha(?:1|256)/''',
+]
+[[rules.allowlists]]
+description = "Assay: a Kotlin, Gradle or shell string template ($name), not a password; in Java a $ is part of the value"
+condition = "AND"
+paths = ['''\.(?:kts?|gradle|groovy|sh|ya?ml)$''']
+regexes = ['''(?:^|[^\\$])\$[A-Za-z_]''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [
@@ -416,13 +460,87 @@ paths = [
 # or to an FTP login: no name sits next to it, so the named rules cannot see it.
 [[rules]]
 id = "assay-android-positional-password"
-description = "A password passed by position to JavaMail or an FTP login."
-regex = '''(?:PasswordAuthentication\(\s*[^,()\n]{1,80},|\.connect\(\s*[^,()\n]{1,80},\s*(?:[^,()\n]{1,20},\s*)?[^,()\n]{1,80},|\.login\(\s*[^,()\n]{1,80},)\s*"([^"\n$\\]{8,64})"\s*(?:\.toCharArray\(\)\s*)?\)'''
-entropy = 2.5
-keywords = ["passwordauthentication(", ".connect(", ".login("]
+description = "A password passed by position to JavaMail, an FTP login or KeyStore.load."
+regex = '''(?:PasswordAuthentication\(\s*[^,()\n]{1,80},|\.connect\(\s*[^,()\n]{1,80},\s*(?:[^,()\n]{1,20},\s*)?[^,()\n]{1,80},|\.login\(\s*[^,()\n]{1,80},|\.load\(\s*[^,()\n]{1,80},)\s*"([^"\n]{6,64})"\s*(?:\.toCharArray\(\)\s*)?\)'''
+entropy = 2.0
+keywords = ["passwordauthentication(", ".connect(", ".login(", ".load("]
 [[rules.allowlists]]
-description = "Assay: a value made only of words, short numbers and separators is a name, a route or a placeholder, not a key"
-regexes = ['''^[/._-]*(?:(?:[a-z]{1,12}|[A-Z]{1,12}[0-9]{0,3}|(?:[b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A))(?:[AEIOUY][a-z]{1,11}|[A-Z][b-df-hj-np-tv-z]{0,3}[aeiouy][a-z]{0,10}|My|Id|Io|Ui|Db|Of|To|In|On|By|Is|At|As|Up|No|An|Or|If|A)*[A-Z]{0,4}[0-9]{0,4}|[vV]?[0-9]{1,6}|[0-9]{1,4}[a-z]{1,3}|[0-9]{4}q[1-4]|[a-z]{2,12}[0-9]{1,2}|\{[A-Za-z_]+\})(?:[_./:-]+|$))+$''']
+description = "Assay: a name, route, reference or placeholder under a password name (user_password, settings/change-password, userPassword, com.example.EXTRA_PASSWORD, ${DB_PASS}, your_password), not a password. Word-like passwords (Sunshine2024) are not left out"
+regexes = [
+    '''^[/._:-]*(?:(?:[A-Za-z]+|[vV][0-9]{1,3}|\{[A-Za-z_]+\})[/._:-]+)*(?i:pass|password|passwd|passphrase|pwd|pin|pref|prefs|field|hint|label|extra|input|confirm|confirmation|reset|forgot|change|key)(?:[/._:-]+(?:[A-Za-z]+|[vV][0-9]{1,3}|\{[A-Za-z_]+\}))*[/._:-]*$''',
+    '''^[a-z]+(?:[A-Z][a-z]+)*(?:Pass(?:word|wd)?|Pwd|Pin|Pref|Field|Hint|Label|Key)(?:[A-Z][a-z]+)*$|^(?:pass(?:word|wd)?|pwd|pin|pref)(?:[A-Z][a-z]+)+$''',
+    '''^[a-z][a-z0-9]*(?:\.[A-Za-z][A-Za-z0-9_]*){2,}$''',
+    '''\$\{''',
+    '''^(?i:(?:your|my|enter|the)[_-]?(?:password|pass|pwd)(?:[_-]?here)?|x{3,}|placeholder|redacted|android|<[^>]*>)$|^\*+$|^@string/|^R\.string\.''',
+    '''^sha(?:1|256)/''',
+]
+[[rules.allowlists]]
+description = "Assay: a Kotlin, Gradle or shell string template ($name), not a password; in Java a $ is part of the value"
+condition = "AND"
+paths = ['''\.(?:kts?|gradle|groovy|sh|ya?ml)$''']
+regexes = ['''(?:^|[^\\$])\$[A-Za-z_]''']
+[[rules.allowlists]]
+description = "Assay: test source sets (low-confidence rule only)"
+paths = [
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+]
+
+# A password in a string resource or written unquoted in a properties, env or YAML file (smtp.password=Golden19).
+[[rules]]
+id = "assay-android-xml-password"
+description = "A string resource named like a password holding a value that is not a name or placeholder."
+regex = '''(?i)<string\s+name\s*=\s*"[^"]*(?:passw(?:or)?d|passphrase|pwd)[^"]*"[^>]*>\s*([^<\s]{6,64})\s*</string>'''
+entropy = 2.0
+keywords = ["<string"]
+[[rules.allowlists]]
+description = "Assay: a name, route, reference or placeholder under a password name (user_password, settings/change-password, userPassword, com.example.EXTRA_PASSWORD, ${DB_PASS}, your_password), not a password. Word-like passwords (Sunshine2024) are not left out"
+regexes = [
+    '''^[/._:-]*(?:(?:[A-Za-z]+|[vV][0-9]{1,3}|\{[A-Za-z_]+\})[/._:-]+)*(?i:pass|password|passwd|passphrase|pwd|pin|pref|prefs|field|hint|label|extra|input|confirm|confirmation|reset|forgot|change|key)(?:[/._:-]+(?:[A-Za-z]+|[vV][0-9]{1,3}|\{[A-Za-z_]+\}))*[/._:-]*$''',
+    '''^[a-z]+(?:[A-Z][a-z]+)*(?:Pass(?:word|wd)?|Pwd|Pin|Pref|Field|Hint|Label|Key)(?:[A-Z][a-z]+)*$|^(?:pass(?:word|wd)?|pwd|pin|pref)(?:[A-Z][a-z]+)+$''',
+    '''^[a-z][a-z0-9]*(?:\.[A-Za-z][A-Za-z0-9_]*){2,}$''',
+    '''\$\{''',
+    '''^(?i:(?:your|my|enter|the)[_-]?(?:password|pass|pwd)(?:[_-]?here)?|x{3,}|placeholder|redacted|android|<[^>]*>)$|^\*+$|^@string/|^R\.string\.''',
+    '''^sha(?:1|256)/''',
+]
+[[rules.allowlists]]
+description = "Assay: a Kotlin, Gradle or shell string template ($name), not a password; in Java a $ is part of the value"
+condition = "AND"
+paths = ['''\.(?:kts?|gradle|groovy|sh|ya?ml)$''']
+regexes = ['''(?:^|[^\\$])\$[A-Za-z_]''']
+[[rules.allowlists]]
+description = "Assay: test source sets (low-confidence rule only)"
+paths = [
+    '''(?:^|/)src/(?:test|androidTest|androidUnitTest|androidInstrumentedTest|unitTest|commonTest|jvmTest|testFixtures|sharedTest)(?:[A-Z][A-Za-z0-9]*)?/''',
+]
+
+[[rules]]
+id = "assay-android-password-property"
+description = "A password written unquoted in a properties, env or YAML file."
+regex = '''(?im)^[ \t]*[a-z0-9_.-]*(?:passw(?:or)?d|passphrase|pwd)[a-z0-9_.-]*[ \t]*[=:][ \t]*([^\s"'#]{6,64})[ \t]*$'''
+path = '''(?:\.properties|\.env|\.ya?ml|\.cfg|\.ini|\.conf)$|(?:^|/)\.env(?:\.[A-Za-z]+)?$'''
+entropy = 2.0
+keywords = ["passw", "passphrase", "pwd"]
+[[rules.allowlists]]
+description = "Assay: a web address with no user name or password in it, not a password"
+regexes = ['''^[a-z][a-z0-9+.-]*://[^@]*$''']
+[[rules.allowlists]]
+description = "Assay: a validation pattern (a regex with a character class, a repeat count or an escape), not a password"
+regexes = ['''\[[A-Za-z0-9]-[A-Za-z0-9]|\{[0-9]+(?:,[0-9]*)?\}|^\^|\\[dwsDWS]''']
+[[rules.allowlists]]
+description = "Assay: a name, route, reference or placeholder under a password name (user_password, settings/change-password, userPassword, com.example.EXTRA_PASSWORD, ${DB_PASS}, your_password), not a password. Word-like passwords (Sunshine2024) are not left out"
+regexes = [
+    '''^[/._:-]*(?:(?:[A-Za-z]+|[vV][0-9]{1,3}|\{[A-Za-z_]+\})[/._:-]+)*(?i:pass|password|passwd|passphrase|pwd|pin|pref|prefs|field|hint|label|extra|input|confirm|confirmation|reset|forgot|change|key)(?:[/._:-]+(?:[A-Za-z]+|[vV][0-9]{1,3}|\{[A-Za-z_]+\}))*[/._:-]*$''',
+    '''^[a-z]+(?:[A-Z][a-z]+)*(?:Pass(?:word|wd)?|Pwd|Pin|Pref|Field|Hint|Label|Key)(?:[A-Z][a-z]+)*$|^(?:pass(?:word|wd)?|pwd|pin|pref)(?:[A-Z][a-z]+)+$''',
+    '''^[a-z][a-z0-9]*(?:\.[A-Za-z][A-Za-z0-9_]*){2,}$''',
+    '''\$\{''',
+    '''^(?i:(?:your|my|enter|the)[_-]?(?:password|pass|pwd)(?:[_-]?here)?|x{3,}|placeholder|redacted|android|<[^>]*>)$|^\*+$|^@string/|^R\.string\.''',
+    '''^sha(?:1|256)/''',
+]
+[[rules.allowlists]]
+description = "Assay: a Kotlin, Gradle or shell string template ($name), not a password; in Java a $ is part of the value"
+condition = "AND"
+paths = ['''\.(?:kts?|gradle|groovy|sh|ya?ml)$''']
+regexes = ['''(?:^|[^\\$])\$[A-Za-z_]''']
 [[rules.allowlists]]
 description = "Assay: test source sets (low-confidence rule only)"
 paths = [

@@ -277,9 +277,15 @@ jobs:
               'Transport.kt': 't.connect("smtp.example.com", "me@example.com", "{p}")',
               'AppPw.kt': 'const val EMAIL_PASSWORD = "{g}"',
               'Letters.kt': 'const val API_KEY = "{l}"',
+              'Human.kt': 'private const val SMTP_PASSWORD = "{h}"', 'HumanPair.kt': 'val body = mapOf("username" to "admin", "password" to "{h}")',
+              'Ftp.kt': 'fun f(c: FTPClient) {{ c.login("ftpuser", "{h}") }}', 'Prop.kt': 'p.setProperty("mail.smtp.password", "{h}")',
+              'Dollar.java': 'class D {{ static final String PASSWORD = "ab$Kq7!x{p}"; }}', 'Store.kt': 'ks.load(stream, "{h}".toCharArray())',
+              'pw.xml': '<resources><string name="admin_password">{h}</string></resources>', 'mail.properties': 'smtp.password={h}',
+              'Pin.kt': 'private const val ADMIN_PIN = "{h}"', 'Short.kt': 'const val OMDB_API_KEY = "{s}"',
           }.items():
               g = ' '.join(rnd(4, string.ascii_lowercase) for _ in range(4))
-              (d / 'pw' / f).write_text(t.format(p=pw(), g=g, l=rnd(32, string.ascii_lowercase)) + '\n')
+              h = r.choice(['Sunshine', 'Falcon', 'mustang_', 'Golden']) + str(r.randint(10, 2025))
+              (d / 'pw' / f).write_text(t.format(p=pw(), g=g, l=rnd(32, string.ascii_lowercase), h=h, s=rnd(8, '0123456789abcdef')) + '\n')
           (d / 'routes').mkdir()
           (d / 'routes/Routes.kt').write_text(
               'const val REFRESH_TOKEN_ENDPOINT = "api/v1/auth/refresh-token"\nconst val CHANGE_PASSWORD_ROUTE = "settings/change-password"\n'
@@ -291,7 +297,9 @@ jobs:
               + 'val keyboardHint = "settings_keyboard_layout_v2"\nval keyType = listOf("application/jwk+json")\n'
               + 'pinner.add("example.com", "sha256/' + rnd(43) + '=")\n'
               + 'const val PASSENGER_COUNT = "passenger_count_v2"\nval compass = "north_east_heading"\nval bypassCache = "cache_bypass_enabled"\n'
-              + 'val label = mapOf("auth" to "confirmation code")\n')
+              + 'val label = mapOf("auth" to "confirmation code")\nconst val KEY_PASSWORD = "user_password"\nconst val PASSWORD_ROUTE = "settings/change-password"\n'
+              + 'val inputTypes = listOf("password", "number")\nif (pinSet == "non-ios") skip()\nval dbPassword = "${BuildConfig.DB_PASSWORD}"\n'
+              + 'const val API_KEY_HEADER = "X-Api-Key"\nconst val EXTRA_PASSWORD = "com.example.app.EXTRA_PASSWORD"\nval passwordField = "passwordInput"\n')
           (d / 'app/src/test/res/values/keys.xml').write_text('<resources><string name="test_api_key">' + rnd(32) + '</string></resources>\n')
           (d / 'expected.txt').write_text('\n'.join(keys) + '\n')
           PY
@@ -316,7 +324,8 @@ jobs:
           for f in ('Enc.kt', 'Hdr.kt', 'cfg.json', 'cfg.yaml', 'app.properties', 'Pair.kt', 'res.gradle.kts', 'Spec.kt', 'keys.xml', 'Hook.kt',
                     'Setter.kt', 'Builder.kt', 'Getter.java', 'Lazy.kt', 'When.kt', 'env.gradle.kts', 'extra.gradle.kts', 'Positional.kt'):
               assert any(p == 'named/' + f for _, p in found), ('key-named value missed', f)
-          for f in ('SmtpPass.kt', 'DbPass.kt', 'PassPair.kt', 'Mail.kt', 'Transport.kt', 'AppPw.kt', 'Letters.kt'):
+          for f in ('SmtpPass.kt', 'DbPass.kt', 'PassPair.kt', 'Mail.kt', 'Transport.kt', 'AppPw.kt', 'Letters.kt', 'Human.kt', 'HumanPair.kt',
+                    'Ftp.kt', 'Prop.kt', 'Dollar.java', 'Store.kt', 'pw.xml', 'mail.properties', 'Pin.kt', 'Short.kt'):
               assert any(p == 'pw/' + f for _, p in found), ('password missed', f)
           assert not any(p.startswith('routes/') for _, p in found), ('a name or route was flagged', [x for x in found if x[1].startswith('routes/')])
           PY

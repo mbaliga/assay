@@ -288,6 +288,15 @@ fun main() {
             check(!Redaction.forModel(line).contains(hex) && !Redaction.forModel(line).contains(uuid)) { "not redacted for a model: ${Redaction.forModel(line)}" }
         }
         check(Redaction.forModel("SecretKeyFactory.getInstance(\"PBKDF2WithHmacSHA256\")").contains("PBKDF2WithHmacSHA256")) { "an algorithm name is not a key" }
+        for (line in listOf(
+            "override fun getPasswordAuthentication() = PasswordAuthentication(SMTP_USER, \"Sunshine2024\")",
+            "client.login(\"ftpuser\", \"Sunshine2024\")", "ks.load(stream, \"Sunshine2024\".toCharArray())",
+            "t.connect(\"smtp.example.com\", \"me@example.com\", \"Sunshine2024\")", "private const val ADMIN_PIN = \"Sunshine2024\"",
+            "val userPin = \"Sunshine2024\"",
+        )) {
+            check(!Redaction.forModel(line).contains("Sunshine2024")) { "a word-like password passed by position or under a PIN name: ${Redaction.forModel(line)}" }
+        }
+        check(Redaction.forModel("val spinner = \"Sunshine2024\"").contains("Sunshine2024")) { "spinner is not a PIN name" }
         // Redaction runs on raw scanner JSON: it must never cut an escape in half and break the document.
         val raw = "{\"a\":\"password=abc\\\"def\\\" token=x1y2z3\\n end\",\"b\":\"storePassword \\\"pw1\\\"\",\"c\":\"secret: \",\"d\":\"x\"}"
         Json.parse(raw)
