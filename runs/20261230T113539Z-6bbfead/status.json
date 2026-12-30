@@ -110,7 +110,7 @@
       "provingId": null,
       "ruleId": "CVE-2026-19032",
       "scanner": "osv",
-      "severity": "SEV3"
+      "severity": "SEV2"
     },
     {
       "findingFingerprint": "19c8606f50c22c5f30fbd4d1c7c037b93e3b95fd341b35ece4375c9abdea615d",
@@ -174,7 +174,7 @@
       "provingId": null,
       "ruleId": "CVE-2025-49128",
       "scanner": "osv",
-      "severity": "SEV3"
+      "severity": "SEV2"
     },
     {
       "findingFingerprint": "2dd95753991a70e5d299c5baf0f6ba5baa75a0a6f0ff7bd7fb3085213220f93f",
@@ -214,7 +214,7 @@
       "provingId": null,
       "ruleId": "CVE-2026-54515",
       "scanner": "osv",
-      "severity": "SEV3"
+      "severity": "SEV2"
     },
     {
       "findingFingerprint": "3290ff77a2deed57bfd7e1115adea8707e1bad905f630e1aadfcf65b4a5c2212",
@@ -838,7 +838,7 @@
       "provingId": null,
       "ruleId": "CVE-2026-59889",
       "scanner": "osv",
-      "severity": "SEV3"
+      "severity": "SEV2"
     },
     {
       "findingFingerprint": "ad0dafc91dcd41b1d72a4e2eb70d9878a6cfdb00a7b94ddb2ff48897492325b9",
@@ -894,7 +894,7 @@
       "provingId": null,
       "ruleId": "CVE-2019-12814",
       "scanner": "osv",
-      "severity": "SEV3"
+      "severity": "SEV2"
     },
     {
       "findingFingerprint": "b8b0c5c66bd35ccd0e5ea674bda4ecf946450ba75eef0cdd0ef843b040493861",
@@ -1030,7 +1030,7 @@
       "provingId": null,
       "ruleId": "CVE-2019-12384",
       "scanner": "osv",
-      "severity": "SEV3"
+      "severity": "SEV2"
     },
     {
       "findingFingerprint": "d20e7a3d756f5966bcc126be6328b6d1b4375a4a17e53c45b3b44d3c58a45891",
@@ -1046,7 +1046,7 @@
       "provingId": null,
       "ruleId": "CVE-2026-54514",
       "scanner": "osv",
-      "severity": "SEV3"
+      "severity": "SEV2"
     },
     {
       "findingFingerprint": "d51e04226e0baada44af2b2a4e9594ad4d76b5265b76962f178cb8f17a2d2371",
@@ -1190,7 +1190,7 @@
       "provingId": null,
       "ruleId": "CVE-2026-77310",
       "scanner": "osv",
-      "severity": "SEV3"
+      "severity": "SEV2"
     },
     {
       "findingFingerprint": "f45f206104eda49db478ebfe06bacba4b2bb4d54e65d2fb5018062a24fa34f06",

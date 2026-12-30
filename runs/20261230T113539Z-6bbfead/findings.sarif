@@ -549,7 +549,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "osv",
             "ruleId": "CVE-2019-12384",
             "scannerName": "OSV-Scanner",
@@ -583,7 +583,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "osv",
             "ruleId": "CVE-2019-12814",
             "scannerName": "OSV-Scanner",
@@ -2316,7 +2316,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "osv",
             "ruleId": "CVE-2025-49128",
             "scannerName": "OSV-Scanner",
@@ -2384,7 +2384,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "osv",
             "ruleId": "CVE-2026-19032",
             "scannerName": "OSV-Scanner",
@@ -2418,7 +2418,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "osv",
             "ruleId": "CVE-2026-54514",
             "scannerName": "OSV-Scanner",
@@ -2452,7 +2452,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "osv",
             "ruleId": "CVE-2026-54515",
             "scannerName": "OSV-Scanner",
@@ -2486,7 +2486,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "osv",
             "ruleId": "CVE-2026-59889",
             "scannerName": "OSV-Scanner",
@@ -2554,7 +2554,7 @@
           },
           "properties": {
             "assay.severityMappingVersion": "sev-map-v1",
-            "assaySeverity": "SEV3",
+            "assaySeverity": "SEV2",
             "originatingScanner": "osv",
             "ruleId": "CVE-2026-77310",
             "scannerName": "OSV-Scanner",
