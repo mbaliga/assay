@@ -282,10 +282,14 @@ jobs:
               'Dollar.java': 'class D {{ static final String PASSWORD = "ab$Kq7!x{p}"; }}', 'Store.kt': 'ks.load(stream, "{h}".toCharArray())',
               'pw.xml': '<resources><string name="admin_password">{h}</string></resources>', 'mail.properties': 'smtp.password={h}',
               'Pin.kt': 'private const val ADMIN_PIN = "{h}"', 'Short.kt': 'const val OMDB_API_KEY = "{s}"',
+              'Fb.kt': 'auth.signInWithEmailAndPassword("admin@example.com", "{h}")', 'Jdbc.kt': 'DriverManager.getConnection("jdbc:mysql://10.0.2.2:3306/shop", "root", "{h}")',
+              'Cipher.kt': 'val f = SupportFactory(SQLiteDatabase.getBytes("{h}".toCharArray()))', 'Login.kt': 'api.login(LoginRequest("admin", "{h}"))',
+              'Esc.gradle.kts': 'buildConfigField("String", "NEWS_API", "\\"{x}\\"")', 'EscShort.gradle.kts': 'buildConfigField("String", "OMDB", "\\"{s}\\"")',
+              'EscJson.kt': 'val body = "{{\\"api_key\\":\\"{l2}\\",\\"q\\":\\"london\\"}}"',
           }.items():
               g = ' '.join(rnd(4, string.ascii_lowercase) for _ in range(4))
               h = r.choice(['Sunshine', 'Falcon', 'mustang_', 'Golden']) + str(r.randint(10, 2025))
-              (d / 'pw' / f).write_text(t.format(p=pw(), g=g, l=rnd(32, string.ascii_lowercase), h=h, s=rnd(8, '0123456789abcdef')) + '\n')
+              (d / 'pw' / f).write_text(t.format(p=pw(), g=g, l=rnd(32, string.ascii_lowercase), h=h, s=rnd(8, '0123456789abcdef'), x=hexkey(), l2=rnd(32)) + '\n')
           (d / 'routes').mkdir()
           (d / 'routes/Routes.kt').write_text(
               'const val REFRESH_TOKEN_ENDPOINT = "api/v1/auth/refresh-token"\nconst val CHANGE_PASSWORD_ROUTE = "settings/change-password"\n'
@@ -338,7 +342,8 @@ jobs:
           for f in ('gradle.properties', '.env', 'config.json', 'app.yaml'):
               assert any(p == 'cfg/' + f for _, p in found), ('config key missed', f)
           for f in ('SmtpPass.kt', 'DbPass.kt', 'PassPair.kt', 'Mail.kt', 'Transport.kt', 'AppPw.kt', 'Letters.kt', 'Human.kt', 'HumanPair.kt',
-                    'Ftp.kt', 'Prop.kt', 'Dollar.java', 'Store.kt', 'pw.xml', 'mail.properties', 'Pin.kt', 'Short.kt'):
+                    'Ftp.kt', 'Prop.kt', 'Dollar.java', 'Store.kt', 'pw.xml', 'mail.properties', 'Pin.kt', 'Short.kt',
+                    'Fb.kt', 'Jdbc.kt', 'Cipher.kt', 'Login.kt', 'Esc.gradle.kts', 'EscShort.gradle.kts', 'EscJson.kt'):
               assert any(p == 'pw/' + f for _, p in found), ('password missed', f)
           assert not any(p.startswith('routes/') for _, p in found), ('a name or route was flagged', [x for x in found if x[1].startswith('routes/')])
           PY
